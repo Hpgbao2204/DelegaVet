@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = sorted(p for d in ("delegavet", "collect", "pipeline", "baselines") for p in (ROOT / d).glob("*.py"))
+FILES = sorted(p for d in ("delegavet", "collect", "pipeline", "baselines", "experiments") for p in (ROOT / d).glob("*.py"))
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: str(p.relative_to(ROOT)))
