@@ -38,6 +38,12 @@ if [ ! -d $GIGAHORSE_DIR/.git ]; then
   git clone --recursive --depth 1 https://github.com/nevillegrech/gigahorse-toolchain $GIGAHORSE_DIR
 fi
 git -C $GIGAHORSE_DIR log -1 --format='gigahorse %h %cd'
+# Z3 for souffle-addon (Boost comes from the cluster module boost/1.81.0)
+if [ ! -e $SOUFFLE_ROOT/usr/include/z3.h ]; then
+  (cd $dl && apt-get download libz3-dev libz3-4 && for d in libz3-dev_*.deb libz3-4_*.deb; do dpkg -x "$d" $SOUFFLE_ROOT; done)
+fi
+# Gigahorse's own Python environment (pinned CPython 3.13 in $GIGAHORSE_DIR/.venv)
+(cd $GIGAHORSE_DIR && uv sync -q)
 
 # Python 3.12 venv for the analysis code
 if [ ! -x $VENV/bin/python ]; then
