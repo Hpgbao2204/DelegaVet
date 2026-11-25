@@ -29,7 +29,7 @@ def test_example_a_from_relations(tmp_path):
     write(tmp_path, "DV_SelfCall", [("ping",)])
     write(tmp_path, "DV_Write", [("init", "g:0x0")])
     p, dcalls = load_program(tmp_path)
-    assert dcalls == []
+    assert dcalls == {}
     assert analyze_code(p).verdict is Verdict.BLOCK
 
 
@@ -62,3 +62,25 @@ def test_unbound_signature_without_bound_relation(tmp_path):
     write(tmp_path, "DV_Effect", [("b", "call")])
     p, _ = load_program(tmp_path)
     assert analyze_code(p).verdict is Verdict.UNDECIDED
+
+
+def test_library_merge_brings_third_party_path_into_p(tmp_path):
+    from delegavet.gigahorse import mark_unresolved, merge_library
+
+    lib_out = tmp_path / "lib"
+    lib_out.mkdir()
+    base(lib_out, ["0x0", "send"], [("0x0", "send")])
+    write(lib_out, "DV_Effect", [("send", "call")])
+    main_out = tmp_path / "main"
+    main_out.mkdir()
+    base(main_out, ["0x0", "f", "g"], [("0x0", "f"), ("f", "g")])
+    write(main_out, "DV_DelegateConst", [("f", "0x77a7")])
+    p, dcalls = load_program(main_out)
+    assert list(dcalls) == ["0x" + "0" * 36 + "77a7"]
+    lib, _ = load_program(lib_out)
+    merge_library(p, lib, "Lib", dcalls["0x" + "0" * 36 + "77a7"])
+    assert analyze_code(p).verdict is Verdict.BLOCK  # unguarded path reaches the library's call
+
+    q, dq = load_program(main_out)
+    mark_unresolved(q, next(iter(dq.values())))
+    assert analyze_code(q).verdict is Verdict.BLOCK

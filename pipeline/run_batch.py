@@ -18,7 +18,8 @@ import time
 from pathlib import Path
 
 from delegavet.analysis import Verdict, analyze_code
-from delegavet.gigahorse import load_program
+from delegavet.atoms import normalize_const
+from delegavet.gigahorse import load_program, mark_unresolved, merge_library
 
 CLIENT = Path(__file__).resolve().parent.parent / "datalog" / "delegavet.dl"
 
@@ -37,12 +38,26 @@ def run_gigahorse(gdir: Path, hex_files: list[Path], work: Path, jobs: int, time
     subprocess.run(cmd, check=False, cwd=gdir)
 
 
-def analyse(work: Path, name: str) -> dict:
-    out = work / name / "out"
+def resolve(work: Path, name: str, addresses: dict[str, str], seen: frozenset[str] = frozenset()):
+    """Program P of a contract: its code plus, transitively, the code of constant delegate-call targets."""
+    program, dcalls = load_program(work / name / "out", code_hash=name)
+    resolved = []
+    for target, blocks in sorted(dcalls.items()):
+        lib = addresses.get(target)
+        if lib is None or lib in seen or lib == name:
+            mark_unresolved(program, blocks)
+            continue
+        lib_program, lib_resolved = resolve(work, lib, addresses, seen | {name})
+        merge_library(program, lib_program, lib, blocks)
+        resolved += [lib, *lib_resolved]
+    return program, resolved
+
+
+def analyse(work: Path, name: str, addresses: dict[str, str] | None = None) -> dict:
     rec: dict = {"name": name}
     t0 = time.perf_counter()
     try:
-        program, dcalls = load_program(out, code_hash=name)
+        program, libs = resolve(work, name, addresses or {})
     except Exception as exc:  # missing or incomplete graph
         rec.update(verdict=str(Verdict.UNDECIDED), reasons=[f"no graph: {exc}"], top=True)
         return rec
@@ -55,13 +70,11 @@ def analyse(work: Path, name: str) -> dict:
         unauthorized=len(res.unauthorized),
         owner_locations=sorted(res.owner_locations),
         key_locations=sorted(res.key_locations),
-        delegatecall_constants=dcalls,
+        libraries=libs,
         storage_selected=program.storage_selected,
         top=any(n.top for n in program.nodes.values()),
         analysis_ms=round((time.perf_counter() - t0) * 1000, 2),
     )
-    if dcalls:  # resolution of constant delegate-call targets is done by the caller with merge_library
-        rec["needs_resolution"] = True
     return rec
 
 
@@ -80,10 +93,13 @@ def main(argv: list[str] | None = None) -> int:
     hex_files = sorted(p for p in args.hex_dir.iterdir() if p.suffix == ".hex")
     if not args.skip_decompile:
         run_gigahorse(args.gigahorse.resolve(), hex_files, work.resolve(), args.jobs, args.timeout, extra)
+    # Optional map from deployed address to hex-file stem, used to resolve constant delegate calls.
+    addr_file = args.hex_dir / "addresses.json"
+    addresses = {normalize_const(k): v for k, v in json.loads(addr_file.read_text()).items()} if addr_file.exists() else {}
     counts: dict[str, int] = {}
     with args.out.open("w") as fh:
         for h in hex_files:
-            rec = analyse(work, h.stem)
+            rec = analyse(work, h.stem, addresses)
             counts[rec["verdict"]] = counts.get(rec["verdict"], 0) + 1
             fh.write(json.dumps(rec) + "\n")
     print(json.dumps({"contracts": len(hex_files), **counts}), flush=True)

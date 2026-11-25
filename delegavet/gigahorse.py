@@ -11,6 +11,7 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
+from .atoms import normalize_const
 from .ir import COMPUTED, Effect, EffectKind, Edge, Guard, GuardKind, Node, Program
 
 KIND = {
@@ -32,8 +33,9 @@ def _rows(out: Path, name: str) -> list[list[str]]:
     return []
 
 
-def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, list[str]]:
-    """Return the program and the constant delegate-call targets that resolution must add to P."""
+def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict[str, list[str]]]:
+    """Return the program and, per constant delegate-call target, the blocks that call it.
+    Resolution must add each target's code to P (merge_library) or mark the calls as effects."""
     out = Path(out)
     blocks = {r[0] for r in _rows(out, "DV_Block")}
     entries = [r[0] for r in _rows(out, "DV_Entry")]
@@ -82,9 +84,17 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, list
         p.nodes[b].writes.append(COMPUTED if loc == "*" else loc)
     p.validation_success = {r[0] for r in _rows(out, "DV_ValidationSuccess")}
     p.storage_selected = bool(_rows(out, "DV_StorSel"))
-    dcall_targets = sorted({r[1] for r in _rows(out, "DV_DelegateConst")})
+    dcall_targets: dict[str, list[str]] = defaultdict(list)
+    for b, k in _rows(out, "DV_DelegateConst"):
+        dcall_targets[normalize_const(k)].append(b)
     p.validate()
-    return p, dcall_targets
+    return p, dict(dcall_targets)
+
+
+def mark_unresolved(program: Program, call_blocks: list[str]) -> None:
+    """A delegate call whose target code is unknown runs code outside P: an effect."""
+    for b in call_blocks:
+        program.nodes[b].effects.append(Effect(EffectKind.DELEGATECALL, "unresolved constant target"))
 
 
 def merge_library(program: Program, library: Program, prefix: str, call_blocks: list[str]) -> None:
