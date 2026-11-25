@@ -33,3 +33,15 @@ def test_recovers_signer_of_authorization():
                                   "yParity": hex(v), "r": hex(r), "s": hex(s)}]}
     (row,) = list(rows_for(1, tx))
     assert row[1] == 16 and row[7] == expected and row[8] == delegate
+
+
+def test_decodes_binary_authorization_list():
+    from collect.hypersync_type4 import decode_authorization_list
+
+    def s(x: str) -> bytes:
+        return len(x).to_bytes(8, "little") + x.encode()
+
+    vals = ["0x1", "0x" + "ee" * 20, "0x7c6", "0x1", "0x" + "7" * 63, "0x" + "5" * 64]
+    blob = "0x" + ((1).to_bytes(8, "little") + b"".join(s(v) for v in vals)).hex()
+    (a,) = decode_authorization_list(blob)
+    assert a == dict(zip(("chainId", "address", "nonce", "yParity", "r", "s"), vals))

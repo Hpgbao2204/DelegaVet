@@ -133,7 +133,41 @@ def transactions(page: dict) -> Iterator[dict]:
     data = page.get("data", [])
     batches = data if isinstance(data, list) else [data]
     for batch in batches:
-        yield from batch.get("transactions", []) or []
+        for tx in batch.get("transactions", []) or []:
+            al = tx.get("authorization_list")
+            if isinstance(al, str):
+                tx["authorization_list"] = decode_authorization_list(al)
+            yield tx
+
+
+_AUTH_FIELDS = ("chainId", "address", "nonce", "yParity", "r", "s")
+
+
+def decode_authorization_list(blob: str) -> list[dict]:
+    """The JSON API returns the list as a hex blob in binary (bincode-style) form: a u64 little-endian
+    count, then per authorization six u64-length-prefixed UTF-8 hex strings in the order
+    chainId, address, nonce, yParity, r, s."""
+    raw = bytes.fromhex(blob.removeprefix("0x"))
+    pos = 0
+
+    def u64() -> int:
+        nonlocal pos
+        v = int.from_bytes(raw[pos:pos + 8], "little")
+        pos += 8
+        return v
+
+    count = u64()
+    out = []
+    for _ in range(count):
+        item = {}
+        for f in _AUTH_FIELDS:
+            n = u64()
+            item[f] = raw[pos:pos + n].decode()
+            pos += n
+        out.append(item)
+    if pos != len(raw):
+        raise ValueError(f"authorization list blob: {len(raw) - pos} trailing bytes")
+    return out
 
 
 def rows_for(chain: int, tx: dict) -> Iterator[list]:
