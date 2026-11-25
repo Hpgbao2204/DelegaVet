@@ -31,3 +31,10 @@ def test_b5_answer_parsing_fails_closed():
     assert parse("MALICIOUS\nanyone can call sweep") == "block"
     assert parse("benign. Only the owner...") == "allow"
     assert parse("I cannot tell") == "block"
+
+
+def test_cohen_kappa():
+    from collect.annotation_sample import cohen_kappa
+
+    assert cohen_kappa(["m", "b", "m", "b"], ["m", "b", "m", "b"]) == 1.0
+    assert abs(cohen_kappa(["m", "m", "b", "b"], ["m", "b", "m", "b"])) < 1e-9
