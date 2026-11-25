@@ -27,8 +27,7 @@ def main(out_dir: str, hex_dir: str, foundry_toml: str | None = None) -> None:
         n += 1
     print(f"exported {n} contracts to {dst}")
     if libraries:
-        (dst / "addresses.json").write_text(json.dumps(libraries, indent=2) + "
-")
+        (dst / "addresses.json").write_text(json.dumps(libraries, indent=2) + "\n")
 
 
 if __name__ == "__main__":
