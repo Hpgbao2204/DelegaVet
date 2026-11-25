@@ -17,7 +17,7 @@ cd $DV_CODE
 uv pip install --python $VENV/bin/python -q -e .
 RUN=$DV/runs/e2e_smoke; rm -rf $RUN; mkdir -p $RUN
 (cd adversarial && forge build --quiet --out $RUN/forge-out --cache-path $RUN/forge-cache) || exit 1
-$VENV/bin/python -m pipeline.export_runtime $RUN/forge-out $RUN/hex
+$VENV/bin/python -m pipeline.export_runtime $RUN/forge-out $RUN/hex adversarial/foundry.toml
 time $VENV/bin/python -m pipeline.run_batch --hex-dir $RUN/hex --out $RUN/results.jsonl \
   --gigahorse $GIGAHORSE_DIR --jobs 8 --timeout 600 ${DV_GH_FLAGS:-}
 $VENV/bin/python -m pipeline.check_expected $RUN/results.jsonl adversarial/expected.json

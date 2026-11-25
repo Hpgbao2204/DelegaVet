@@ -12,5 +12,7 @@
   "P6ComputedWriteFlawed": "block",
   "P6ComputedWriteRepaired": "allow",
   "ExampleBWallet": "allow",
-  "ExampleASweeper": "block"
+  "ExampleASweeper": "block",
+  "P7LibraryPathFlawed": "block",
+  "P7LibraryPathRepaired": "allow"
 }
