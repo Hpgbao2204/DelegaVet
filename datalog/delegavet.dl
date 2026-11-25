@@ -100,6 +100,10 @@ ConstVar(v, k) :- Variable_Value(v, k), !CallerVar(v), !SelfVar(v), !StoredVar(v
 .decl CondEq(cond: Variable, a: Variable, b: Variable, pol: number)
 CondEq(c, a, b, 1) :- EQ(_, a, b, c).
 CondEq(c, a, b, 1) :- EQ(_, b, a, c).
+CondEq(c, a, b, 0) :- SUB(_, a, b, c).
+CondEq(c, a, b, 0) :- SUB(_, b, a, c).
+CondEq(c, a, b, 0) :- XOR(_, a, b, c).
+CondEq(c, a, b, 0) :- XOR(_, b, a, c).
 CondEq(c, a, b, 1 - p) :- ISZERO(_, x, c), CondEq(x, a, b, p), p <= 1.
 
 // Passing branch of the jump in block b for a condition that holds with polarity pol.
@@ -116,6 +120,8 @@ NonzeroBranch(t, v) :- JUMPI(s, _, v), Statement_Block(s, b), JumpTarget(b, t).
 NonzeroBranch(f, v) :- JUMPI(s, _, c), ISZERO(_, v, c), Statement_Block(s, b), FallthroughEdge(b, f).
 NonzeroBranch(t, v) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, v, z, 0), Variable_Value(z, "0x0"), JumpTarget(b, t).
 NonzeroBranch(f, v) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, v, z, 1), Variable_Value(z, "0x0"), FallthroughEdge(b, f).
+NonzeroBranch(t, v) :- JUMPI(s, _, c), GT(_, v, z, c), Variable_Value(z, "0x0"), Statement_Block(s, b), JumpTarget(b, t).
+NonzeroBranch(t, v) :- JUMPI(s, _, c), LT(_, z, v, c), Variable_Value(z, "0x0"), Statement_Block(s, b), JumpTarget(b, t).
 
 // ---------------------------------------------------------------- guards
 // DV_Guard(from, to, kind, loc, const, call); empty fields are "-".
@@ -215,11 +221,14 @@ Incremented(slot) :- StoreGlobalVariable(_, slot, w), LoadGlobalVariable(_, slot
 ValidationFunction(f) :- PublicFunctionSelector(f, sel), (sel = "0x19822f7c" ; sel = "0x3a871cdd").
 
 .decl Digest(call: Statement, d: Variable)
-Digest(call, d) :- Precompile(call, 1), MemoryStatement_ActualArg(call, d, 0).
-Digest(call, d) :- Precompile(call, 1), StatementUsesMemory_ActualMemoryArg(call, _, 0, d).
+.decl DigestPrimary(call: Statement, d: Variable)
+DigestPrimary(call, d) :- Precompile(call, 1), MemoryStatement_ActualArg(call, d, 0).
+.decl HasPrimaryDigest(call: Statement)
+HasPrimaryDigest(call) :- DigestPrimary(call, _).
+Digest(call, d) :- DigestPrimary(call, d).
 // Fallback when memory modeling leaves the input unresolved: the word stored at the input start.
 Digest(call, d) :-
-  Precompile(call, 1), STATICCALL(call, _, _, inStart, _, _, _, _),
+  Precompile(call, 1), STATICCALL(call, _, _, inStart, _, _, _, _), !HasPrimaryDigest(call),
   MSTORE(st, a, d), (a = inStart ; FpOff(a, o), FpOff(inStart, o)),
   Statement_Block(st, bs), Statement_Block(call, bc), (bs = bc ; Dominates(bs, bc)).
 
