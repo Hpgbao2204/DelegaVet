@@ -58,10 +58,23 @@ StoredVar(f, cat("g:", slot)) :- LoadGlobalVariable(_, slot, f).
 StoredVar(v, cat("m:", id)) :- LoadFromDataStructure(_, id, _, f), AddrFlow(f, v).
 StoredVar(f, cat("m:", id)) :- LoadFromDataStructure(_, id, _, f).
 
+// Calls to precompiles. The clientlib relation covers CALL only; solc emits STATICCALL for ecrecover.
+.decl Precompile(call: Statement, n: number)
+Precompile(call, n) :- CALL(call, _, t, _, _, _, _, _, _), Variable_NumericValue(t, n), n > 0, n < 10.
+Precompile(call, n) :- STATICCALL(call, _, t, _, _, _, _, _), Variable_NumericValue(t, n), n > 0, n < 10.
+
+.decl EcrecoverReturn(call: Statement, v: Variable)
+EcrecoverReturn(call, f) :- Precompile(call, 1), ExternalCall_ActualReturn(call, f, 0).
+// Fallback: the word loaded from the call's return buffer after the call.
+EcrecoverReturn(call, f) :-
+  Precompile(call, 1), STATICCALL(call, _, _, _, _, retStart, _, _),
+  MLOAD(load, addr, f), Statement_Block(call, b), Statement_Block(load, b2),
+  (b = b2 ; Dominates(b, b2)), DataFlows(retStart, addr).
+
 // Signer recovered by the ecrecover precompile (address 1).
 .decl SignerVar(v: Variable, call: Statement)
-SignerVar(v, call) :- CALLToPrecompiledFunction(call, 1), ExternalCall_ActualReturn(call, f, 0), AddrFlow(f, v).
-SignerVar(f, call) :- CALLToPrecompiledFunction(call, 1), ExternalCall_ActualReturn(call, f, 0).
+SignerVar(v, call) :- EcrecoverReturn(call, f), AddrFlow(f, v).
+SignerVar(f, call) :- EcrecoverReturn(call, f).
 
 .decl ConstVar(v: Variable, k: Value)
 ConstVar(v, k) :- Variable_Value(v, k), !CallerVar(v), !SelfVar(v), !StoredVar(v, _), !SignerVar(v, _).
@@ -145,7 +158,8 @@ Incremented(slot) :- StoreGlobalVariable(_, slot, w), LoadGlobalVariable(_, slot
 ValidationFunction(f) :- PublicFunctionSelector(f, sel), (sel = "0x19822f7c" ; sel = "0x3a871cdd").
 
 .decl Digest(call: Statement, d: Variable)
-Digest(call, d) :- CALLToPrecompiledFunction(call, 1), MemoryStatement_ActualArg(call, d, 0).
+Digest(call, d) :- Precompile(call, 1), MemoryStatement_ActualArg(call, d, 0).
+Digest(call, d) :- Precompile(call, 1), StatementUsesMemory_ActualMemoryArg(call, _, 0, d).
 
 .decl DV_Bound(call: Statement)
 .output DV_Bound
@@ -156,7 +170,7 @@ DV_Bound(call) :- Digest(call, d), SliceHas(d, "userophash").
 
 .decl DV_Effect(b: Block, kind: symbol)
 .output DV_Effect
-DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !CALLToPrecompiledFunction(s, _).
+DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _).
 DV_Effect(b, "call") :- CALLCODE(s, _, _, _, _, _, _, _, _), Statement_Block(s, b).
 DV_Effect(b, "delegatecall") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), !Variable_Value(t, _), !StoredVar(t, _).
 DV_Effect(b, "create") :- CREATE(s, _, _, _, _), Statement_Block(s, b).
@@ -195,3 +209,18 @@ DV_ValidationSuccess(b) :-
 .decl ReturnsNonzeroConstant(s: Statement)
 ReturnsNonzeroConstant(s) :-
   RETURN(s, _, _), MemoryStatement_ActualArg(s, v, 0), Variable_Value(v, k), k != "0x0".
+
+// ---------------------------------------------------------------- debugging aids (small relations)
+
+.decl DV_Dbg_Precompile(call: Statement, n: number)
+.output DV_Dbg_Precompile
+DV_Dbg_Precompile(c, n) :- Precompile(c, n).
+
+.decl DV_Dbg_Signer(call: Statement, v: Variable)
+.output DV_Dbg_Signer
+DV_Dbg_Signer(c, v) :- EcrecoverReturn(c, v).
+
+.decl DV_Dbg_Digest(call: Statement, d: Variable, what: symbol)
+.output DV_Dbg_Digest
+DV_Dbg_Digest(c, d, "-") :- Digest(c, d), !SliceHas(d, _).
+DV_Dbg_Digest(c, d, w) :- Digest(c, d), SliceHas(d, w).
