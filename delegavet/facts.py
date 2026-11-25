@@ -17,25 +17,29 @@ from dataclasses import dataclass, field
 
 from .atoms import OWN, SIG, SIGW, Atom, cst, key
 from .ir import Edge, Guard, GuardKind, Program
+from .options import FULL, Options
 
 EXT = "ext"
 SELF = "self"
 CONTEXTS = (EXT, SELF)
 
 
-def guard_atoms(guard: Guard | None, context: str) -> frozenset[Atom]:
+def guard_atoms(guard: Guard | None, context: str, opts: Options = FULL) -> frozenset[Atom]:
     """g_k(m -> n): atoms established on the passing branch of a recognized guard."""
     if guard is None:
         return frozenset()
+    if not opts.self_context:
+        context = EXT  # frame-based ablation: a self frame is judged like an external one
     k = guard.kind
     if k is GuardKind.CALLER_EQ_ADDRESS:
         return frozenset({OWN}) if context == EXT else frozenset()
     if k is GuardKind.CALLER_EQ_SLOAD:
         return frozenset({key(guard.location)}) if context == EXT else frozenset()
     if k is GuardKind.REC_EQ_ADDRESS:
-        return frozenset({SIG if guard.bound else SIGW})
+        return frozenset({SIG if (guard.bound or not opts.digest_check) else SIGW})
     if k is GuardKind.REC_EQ_SLOAD:
-        return frozenset({key(guard.location)}) if guard.nonzero else frozenset()
+        ok = guard.nonzero or not opts.nonzero_check
+        return frozenset({key(guard.location)}) if ok else frozenset()
     if k is GuardKind.CALLER_EQ_CONST:
         return frozenset({cst(guard.constant)}) if context == EXT else frozenset()
     if k is GuardKind.REC_EQ_CONST:
@@ -43,12 +47,12 @@ def guard_atoms(guard: Guard | None, context: str) -> frozenset[Atom]:
     return frozenset()  # ORIGIN and anything unrecognized
 
 
-def atom_universe(program: Program) -> frozenset[Atom]:
+def atom_universe(program: Program, opts: Options = FULL) -> frozenset[Atom]:
     """T = {own, sig, sigw} U {key(s)} U {cst(k)} over locations and constants that appear in guards."""
     atoms: set[Atom] = {OWN, SIG, SIGW}
     for e in program.edges:
         for ctx in CONTEXTS:
-            atoms |= guard_atoms(e.guard, ctx)
+            atoms |= guard_atoms(e.guard, ctx, opts)
     return frozenset(atoms)
 
 
@@ -90,10 +94,10 @@ def _reachability(program: Program) -> tuple[set[tuple[str, str]], set[tuple[str
     return reachable, sites
 
 
-def infer(program: Program) -> Facts:
+def infer(program: Program, opts: Options = FULL) -> Facts:
     """Greatest solution of the fact equations by chaotic iteration from F = T."""
     program.validate()
-    universe = atom_universe(program)
+    universe = atom_universe(program, opts)
     reachable, sites = _reachability(program)
     preds = program.preds()
     succs = program.succs()
@@ -102,7 +106,7 @@ def infer(program: Program) -> Facts:
 
     def evaluate(n: str, ctx: str) -> frozenset[Atom]:
         if n == program.entry:
-            if ctx == EXT:
+            if ctx == EXT or not opts.self_context:
                 return frozenset()
             acc = universe
             for site in sites:
@@ -112,7 +116,7 @@ def infer(program: Program) -> Facts:
         for e in preds[n]:
             if (e.src, ctx) not in reachable:
                 continue
-            acc = acc & (F[(e.src, ctx)] | guard_atoms(e.guard, ctx))
+            acc = acc & (F[(e.src, ctx)] | guard_atoms(e.guard, ctx, opts))
         return acc
 
     work = list(reachable)

@@ -5,9 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import IntEnum
 
-from .atoms import ENTRY_POINTS, SIGW, Atom, authority_atoms, cst
+from .atoms import ENTRY_POINTS, SIG, SIGW, Atom, authority_atoms, cst
 from .facts import EXT, Facts, infer
 from .ir import COMPUTED, Program
+from .options import FULL, Options
 
 
 class Verdict(IntEnum):
@@ -38,11 +39,18 @@ def storage_locations(facts: Facts) -> frozenset[str]:
     return frozenset(a.arg for a in facts.universe if a.kind == "key")
 
 
-def compose(facts: Facts, entry_points: frozenset[str] = ENTRY_POINTS) -> dict[tuple[str, str], frozenset[Atom]]:
-    """Fc(n, k): add the facts common to all validation success nodes to effects guarded only by cst(E)."""
+def compose(
+    facts: Facts, entry_points: frozenset[str] = ENTRY_POINTS, opts: Options = FULL
+) -> dict[tuple[str, str], frozenset[Atom]]:
+    """Fc(n, k): add the facts common to all validation success nodes to effects guarded only by cst(E).
+
+    With composition disabled (ablation), the entry-point guard is trusted outright, as an exemption.
+    """
     program = facts.program
     all_auth = authority_atoms(storage_locations(facts))
     eps = {cst(e) for e in entry_points}
+    if not opts.composition:
+        return {nk: (facts[nk] | {SIG}) if facts[nk] & eps else facts[nk] for nk in facts.reachable}
     success = [v for v in program.validation_success if facts.is_reachable(v, EXT)]
     if success:
         validated = facts.universe
@@ -59,10 +67,14 @@ def compose(facts: Facts, entry_points: frozenset[str] = ENTRY_POINTS) -> dict[t
     return out
 
 
-def writer_closure(facts: Facts, composed: dict[tuple[str, str], frozenset[Atom]]) -> frozenset[str]:
+def writer_closure(
+    facts: Facts, composed: dict[tuple[str, str], frozenset[Atom]], opts: Options = FULL
+) -> frozenset[str]:
     """O = gfp(Psi): keep a location only if every reachable writer holds an authority atom relative to O."""
     program = facts.program
     locations = storage_locations(facts)
+    if not opts.writer_closure:
+        return locations
     writers: dict[str, list[tuple[str, str]]] = {s: [] for s in locations}
     for (n, ctx) in facts.reachable:
         for loc in program.nodes[n].writes:
@@ -82,10 +94,12 @@ def writer_closure(facts: Facts, composed: dict[tuple[str, str], frozenset[Atom]
     return frozenset(O)
 
 
-def analyze_code(program: Program, entry_points: frozenset[str] = ENTRY_POINTS) -> CodeResult:
-    facts = infer(program)
-    composed = compose(facts, entry_points)
-    O = writer_closure(facts, composed)
+def analyze_code(
+    program: Program, entry_points: frozenset[str] = ENTRY_POINTS, opts: Options = FULL
+) -> CodeResult:
+    facts = infer(program, opts)
+    composed = compose(facts, entry_points, opts)
+    O = writer_closure(facts, composed, opts)
     auth = authority_atoms(O)
     effects = sorted(nk for nk in facts.reachable if program.nodes[nk[0]].effects)
     unauthorized = [nk for nk in effects if not (composed[nk] & auth)]

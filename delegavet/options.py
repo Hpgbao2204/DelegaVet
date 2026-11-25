@@ -1,0 +1,28 @@
+"""Switches for the ablation of RQ3. FULL is the analysis of the paper; each variant removes one element."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+
+@dataclass(frozen=True)
+class Options:
+    self_context: bool = True  # two contexts; off = frame-based analysis
+    composition: bool = True  # validation composition; off = trust the entry-point guard outright
+    writer_closure: bool = True  # off = every guarded location counts as owner-installed
+    nonzero_check: bool = True  # off = signer-vs-slot comparison yields key(s) without a nonzero check
+    digest_check: bool = True  # off = any signature of A yields sig
+    context_check: bool = True  # off = skip the storage check of the account
+
+
+FULL = Options()
+
+ABLATIONS: dict[str, Options] = {
+    "full": FULL,
+    "no self context": replace(FULL, self_context=False),
+    "no validation composition": replace(FULL, composition=False),
+    "no writer closure": replace(FULL, writer_closure=False),
+    "no nonzero check on signers": replace(FULL, nonzero_check=False),
+    "no digest check": replace(FULL, digest_check=False),
+    "no context check": replace(FULL, context_check=False),
+}

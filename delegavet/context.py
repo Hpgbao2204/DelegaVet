@@ -7,6 +7,7 @@ from typing import Callable, Mapping, Protocol
 
 from .analysis import CodeResult, Verdict
 from .atoms import normalize_const
+from .options import FULL, Options
 
 
 class ChainState(Protocol):
@@ -47,6 +48,7 @@ def vet(
     analyze: Callable[[int, str], CodeResult],
     wallet_addresses: frozenset[str] = frozenset(),
     delegate_verdict: Callable[[int, str], Verdict] | None = None,
+    opts: Options = FULL,
 ) -> Decision:
     """Vet the authorization (chain scope, delegate) for account.
 
@@ -67,6 +69,8 @@ def vet(
         res = analyze(j, hashes[j])
         verdict = max(verdict, res.verdict)
         reasons += [f"chain {j}: {r}" for r in res.reasons]
+        if not opts.context_check:
+            continue
         for s in sorted(res.key_locations):
             word = state.storage(account, s)
             if not _is_zero(word) and _as_address(word) not in wallet:
