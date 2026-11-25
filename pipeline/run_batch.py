@@ -25,6 +25,9 @@ CLIENT = Path(__file__).resolve().parent.parent / "datalog" / "delegavet.dl"
 
 def run_gigahorse(gdir: Path, hex_files: list[Path], work: Path, jobs: int, timeout: int, extra: list[str]) -> None:
     shutil.copy(CLIENT, gdir / "clients" / "delegavet.dl")
+    if "-M" not in extra:
+        # Souffle 2.5 turns an empty macro list into a bare "-D", which the preprocessor rejects.
+        extra = ["-M", "DELEGAVET=1", *extra]
     cmd = [
         "uv", "run", "--project", str(gdir), str(gdir / "gigahorse.py"),
         "-j", str(jobs), "-T", str(timeout), "-w", str(work), "-r", str(work / "results.json"),
