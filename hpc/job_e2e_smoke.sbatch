@@ -3,12 +3,12 @@
 #SBATCH --output=/datastore/%u/delegavet/logs/e2e_%j.out
 #SBATCH --error=/datastore/%u/delegavet/logs/e2e_%j.err
 #SBATCH --account=uit
-#SBATCH --partition=large
+#SBATCH --partition=normal
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=16
+#SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=03:00:00
-#SBATCH --gres=gpu:3g.71gb:1
+#SBATCH --gres=gpu:2g.35gb:1
 # Compile the smoke delegates, decompile them with the DelegaVet client, and compare verdicts.
 set -uo pipefail
 source /datastore/$USER/delegavet/code/hpc/env.sh
@@ -23,5 +23,5 @@ for v in ${DV_VARIANTS:-1 2 3 4 5 6}; do
   $VENV/bin/python -m pipeline.export_runtime $RUN/forge-$v $RUN/hex adversarial/foundry.toml _v$v
 done
 time $VENV/bin/python -m pipeline.run_batch --hex-dir $RUN/hex --out $RUN/results.jsonl \
-  --gigahorse $GIGAHORSE_DIR --jobs 16 --timeout 600 ${DV_GH_FLAGS:-}
+  --gigahorse $GIGAHORSE_DIR --jobs 8 --timeout 600 ${DV_GH_FLAGS:-}
 $VENV/bin/python -m pipeline.check_expected $RUN/results.jsonl adversarial/expected.json --variants
