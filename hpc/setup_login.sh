@@ -1,0 +1,47 @@
+#!/bin/bash -l
+# Light, network-bound setup on the login node (downloads and unpacking only; builds run in jobs).
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+mkdir -p $DV/{envs,cache,models,data,runs,logs} $UV_INSTALL_DIR
+dl=$DV/cache/downloads; mkdir -p $dl
+
+# uv (Astral's official installer)
+if ! command -v uv >/dev/null; then
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=$UV_INSTALL_DIR UV_NO_MODIFY_PATH=1 sh
+fi
+uv --version
+
+# Souffle 2.5 for Ubuntu 24.04, unpacked without root; sqlite3/ffi dev headers for compiled mode
+SOUFFLE_DEB=x86_64-ubuntu-2404-souffle-2.5-Linux.deb
+if [ ! -x $SOUFFLE_ROOT/usr/bin/souffle ]; then
+  cd $dl
+  curl -fsSLO https://github.com/souffle-lang/souffle/releases/download/2.5/$SOUFFLE_DEB
+  curl -fsSL https://github.com/souffle-lang/souffle/releases/download/2.5/sha512sum.txt -o souffle-2.5.sha512
+  grep " $SOUFFLE_DEB\$" souffle-2.5.sha512 | sha512sum -c -
+  dpkg -x $SOUFFLE_DEB $SOUFFLE_ROOT
+  apt-get download libsqlite3-dev libffi-dev libncurses-dev zlib1g-dev 2>/dev/null || true
+  for d in libsqlite3-dev_*.deb libffi-dev_*.deb libncurses-dev_*.deb zlib1g-dev_*.deb; do
+    [ -f "$d" ] && dpkg -x "$d" $SOUFFLE_ROOT
+  done
+fi
+souffle --version | head -2
+
+# Foundry (official installer), installed under $FOUNDRY_DIR
+if [ ! -x $FOUNDRY_DIR/bin/anvil ]; then
+  curl -fsSL https://foundry.paradigm.xyz | FOUNDRY_DIR=$FOUNDRY_DIR bash
+  FOUNDRY_DIR=$FOUNDRY_DIR $FOUNDRY_DIR/bin/foundryup
+fi
+anvil --version
+
+# Gigahorse toolchain (sources; clients are compiled in a job)
+if [ ! -d $GIGAHORSE_DIR/.git ]; then
+  git clone --recursive --depth 1 https://github.com/nevillegrech/gigahorse-toolchain $GIGAHORSE_DIR
+fi
+git -C $GIGAHORSE_DIR log -1 --format='gigahorse %h %cd'
+
+# Python 3.12 venv for the analysis code
+if [ ! -x $VENV/bin/python ]; then
+  uv venv --python 3.12 $VENV
+fi
+$VENV/bin/python --version
+echo "setup_login: done"
