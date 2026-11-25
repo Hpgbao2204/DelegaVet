@@ -1,0 +1,238 @@
+from __future__ import annotations
+
+import pytest
+
+from delegavet.analysis import Verdict, analyze_code
+from delegavet.atoms import OWN, SIG, SIGW, cst, key
+from delegavet.facts import EXT, SELF, infer
+from delegavet.ir import (
+    COMPUTED,
+    EffectKind,
+    ProgramBuilder,
+    caller_is,
+    caller_is_self,
+    caller_is_stored,
+    origin_check,
+    signer_is_self,
+)
+from delegavet.patterns import EP, suite
+
+from .conftest import ACCOUNT, DELEGATE, FakeChain
+
+CALL = EffectKind.CALL
+
+
+# ---------------------------------------------------------------- running examples of the paper
+
+
+def example_a():
+    b = ProgramBuilder()
+    b.node("init", writes=["s0"]).edge("entry", "init")
+    b.node("exec", effects=[CALL]).edge("entry", "exec", caller_is_stored("s0"))
+    b.node("sweep", effects=[CALL]).edge("entry", "sweep", caller_is_self())
+    b.node("ping", selfcall=True).edge("entry", "ping")
+    return b.build()
+
+
+def example_b():
+    b = ProgramBuilder()
+    b.edge("entry", "validate", caller_is(EP))
+    b.node("validate_ok").edge("validate", "validate_ok", signer_is_self(bound=True))
+    b.node("execute", effects=[CALL]).edge("entry", "execute", caller_is(EP))
+    b.node("set_key", writes=["s1"]).edge("entry", "set_key", caller_is_self())
+    b.node("exec_key", effects=[CALL]).edge("entry", "exec_key", caller_is_stored("s1"))
+    p = b.build()
+    p.validation_success = {"validate_ok"}
+    return p
+
+
+def test_example_a_blocks_relay_and_unbound_init():
+    r = analyze_code(example_a())
+    f = r.facts
+    assert f[("entry", SELF)] == frozenset()  # ping is reachable externally with no facts
+    assert f[("sweep", EXT)] == {OWN}
+    assert f[("sweep", SELF)] == frozenset()  # caller guard adds nothing in a self frame
+    assert "s0" not in r.owner_locations
+    assert r.verdict is Verdict.BLOCK
+    assert ("sweep", SELF) in r.unauthorized and ("exec", EXT) in r.unauthorized
+
+
+def test_example_b_allows_aa_wallet():
+    r = analyze_code(example_b())
+    assert r.facts[("validate_ok", EXT)] == {SIG, cst(EP)}
+    assert SIG in r.composed[("execute", EXT)]  # refined by validation composition
+    assert r.owner_locations == {"s1"}
+    assert r.key_locations == {"s1"}
+    assert r.verdict is Verdict.ALLOW
+
+
+# ---------------------------------------------------------------- adversarial suite (IR models)
+
+
+@pytest.mark.parametrize("case", suite(), ids=lambda c: c.name)
+def test_suite_case(case, run_vet):
+    decision = run_vet(case.program, storage=case.storage)
+    assert decision.verdict is case.expected, decision.reasons
+
+
+def test_no_flawed_case_is_allowed(run_vet):
+    for case in suite():
+        if case.flawed:
+            assert run_vet(case.program, storage=case.storage).verdict is not Verdict.ALLOW, case.name
+
+
+# ---------------------------------------------------------------- individual rules
+
+
+def test_self_context_inherits_caller_facts():
+    # Owner-only entry into a self-call keeps OWN in the self frame.
+    b = ProgramBuilder()
+    b.node("relay", selfcall=True).edge("entry", "relay", caller_is_self())
+    b.node("pay", effects=[CALL]).edge("entry", "pay", caller_is_self())
+    r = analyze_code(b.build())
+    assert r.facts[("entry", SELF)] == {OWN}
+    assert r.verdict is Verdict.ALLOW
+
+
+def test_no_self_context_without_self_call_sites():
+    b = ProgramBuilder()
+    b.node("pay", effects=[CALL]).edge("entry", "pay", caller_is_self())
+    f = infer(b.build())
+    assert not any(ctx == SELF for _, ctx in f.reachable)
+
+
+def test_origin_guard_establishes_nothing():
+    b = ProgramBuilder()
+    b.node("pay", effects=[CALL]).edge("entry", "pay", origin_check())
+    assert analyze_code(b.build()).verdict is Verdict.BLOCK
+
+
+def test_merge_takes_intersection():
+    b = ProgramBuilder()
+    b.node("pay", effects=[CALL])
+    b.edge("entry", "a", caller_is_self()).edge("a", "pay")
+    b.edge("entry", "pay")  # second, unguarded path
+    r = analyze_code(b.build())
+    assert r.facts[("pay", EXT)] == frozenset()
+    assert r.verdict is Verdict.BLOCK
+
+
+def test_loop_reaches_greatest_fixpoint():
+    b = ProgramBuilder()
+    b.edge("entry", "head", caller_is_self())
+    b.node("body", effects=[CALL])
+    b.edge("head", "body").edge("body", "head")
+    r = analyze_code(b.build())
+    assert r.facts[("body", EXT)] == {OWN}
+    assert r.verdict is Verdict.ALLOW
+
+
+def test_unbound_signature_is_undecided_not_block():
+    b = ProgramBuilder()
+    b.node("pay", effects=[CALL]).edge("entry", "pay", signer_is_self(bound=False))
+    r = analyze_code(b.build())
+    assert SIGW in r.composed[("pay", EXT)]
+    assert r.verdict is Verdict.UNDECIDED
+
+
+def test_top_node_is_undecided():
+    b = ProgramBuilder()
+    b.node("pay", effects=[CALL]).edge("entry", "pay", caller_is_self())
+    b.node("jump", top=True).edge("entry", "jump")
+    assert analyze_code(b.build()).verdict is Verdict.UNDECIDED
+
+
+def test_storage_selected_code_is_undecided():
+    b = ProgramBuilder()
+    b.node("pay", effects=[CALL]).edge("entry", "pay", caller_is_self())
+    p = b.build()
+    p.storage_selected = True
+    assert analyze_code(p).verdict is Verdict.UNDECIDED
+
+
+def test_guardian_owner_cycle_admitted_by_gfp():
+    # Owner key s0 and guardian s1 can rotate each other; the cycle is entered only through OWN.
+    b = ProgramBuilder()
+    b.node("set_owner_by_guardian", writes=["s0"]).edge("entry", "set_owner_by_guardian", caller_is_stored("s1"))
+    b.node("set_guardian_by_owner", writes=["s1"]).edge("entry", "set_guardian_by_owner", caller_is_stored("s0"))
+    b.node("set_owner_by_self", writes=["s0"]).edge("entry", "set_owner_by_self", caller_is_self())
+    b.node("exec", effects=[CALL]).edge("entry", "exec", caller_is_stored("s0"))
+    r = analyze_code(b.build())
+    assert r.owner_locations == {"s0", "s1"}
+    assert r.verdict is Verdict.ALLOW
+
+
+def test_computed_write_removes_every_location():
+    b = ProgramBuilder()
+    b.node("set_owner", writes=["s0"]).edge("entry", "set_owner", caller_is_self())
+    b.node("set_guardian", writes=["s1"]).edge("entry", "set_guardian", caller_is_self())
+    b.node("poke", writes=[COMPUTED]).edge("entry", "poke")
+    r = analyze_code(b.build())
+    assert r.owner_locations == frozenset()
+
+
+def test_validation_without_success_nodes_does_not_authorize():
+    b = ProgramBuilder()
+    b.node("execute", effects=[CALL]).edge("entry", "execute", caller_is(EP))
+    assert analyze_code(b.build()).verdict is Verdict.BLOCK
+
+
+def test_non_entry_point_constant_is_not_composed():
+    other = "0x000000000000000000000000000000000000beef"
+    b = ProgramBuilder()
+    b.edge("entry", "validate", caller_is(other))
+    b.node("validate_ok").edge("validate", "validate_ok", signer_is_self(bound=True))
+    b.node("execute", effects=[CALL]).edge("entry", "execute", caller_is(other))
+    p = b.build()
+    p.validation_success = {"validate_ok"}
+    assert analyze_code(p).verdict is Verdict.BLOCK
+
+
+def test_key_atom_requires_owner_installed_location():
+    b = ProgramBuilder()
+    b.node("exec", effects=[CALL]).edge("entry", "exec", caller_is_stored("s0"))
+    r = analyze_code(b.build())
+    assert key("s0") in r.composed[("exec", EXT)]
+    # no writer at all: s0 is in O (it can only be unset or set before), and the context check decides
+    assert r.owner_locations == {"s0"} and r.verdict is Verdict.ALLOW
+
+
+# ---------------------------------------------------------------- context check
+
+
+def owner_key_program():
+    b = ProgramBuilder()
+    b.node("set_key", writes=["s0"]).edge("entry", "set_key", caller_is_self())
+    b.node("exec", effects=[CALL]).edge("entry", "exec", caller_is_stored("s0"))
+    return b.build()
+
+
+def test_context_blocks_planted_key(run_vet):
+    planted = "0x" + "0" * 24 + "11" * 20
+    assert run_vet(owner_key_program(), storage={"s0": planted}).verdict is Verdict.BLOCK
+
+
+def test_context_accepts_wallet_address(run_vet):
+    w = "0x" + "22" * 20
+    word = "0x" + "0" * 24 + "22" * 20
+    assert run_vet(owner_key_program(), storage={"s0": word}, wallet=frozenset({w})).verdict is Verdict.ALLOW
+
+
+def test_context_undecided_when_current_delegate_not_allowed(run_vet):
+    other = "0x" + "33" * 20
+    d = run_vet(owner_key_program(), current=other, current_verdict=Verdict.BLOCK)
+    assert d.verdict is Verdict.UNDECIDED
+    d = run_vet(owner_key_program(), current=other, current_verdict=Verdict.ALLOW)
+    assert d.verdict is Verdict.ALLOW
+
+
+def test_resolution_blocks_missing_or_different_code():
+    from delegavet.context import vet
+
+    r = analyze_code(owner_key_program())
+    a = FakeChain(codes={DELEGATE: "h1"})
+    missing = FakeChain()
+    other = FakeChain(codes={DELEGATE: "h2"})
+    assert vet(ACCOUNT, DELEGATE, {1: a, 10: missing}, lambda j, h: r).verdict is Verdict.BLOCK
+    assert vet(ACCOUNT, DELEGATE, {1: a, 10: other}, lambda j, h: r).verdict is Verdict.BLOCK
+    assert vet(ACCOUNT, DELEGATE, {1: a, 10: FakeChain(codes={DELEGATE: "h1"})}, lambda j, h: r).verdict is Verdict.ALLOW
