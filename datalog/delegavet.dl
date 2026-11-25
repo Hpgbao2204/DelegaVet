@@ -167,7 +167,25 @@ MemFrom(s, a) :- MemFrom(s, b), ADD(_, c, b, a), Variable_Value(c, _).
 
 Slice(r, u) :- Slice(r, v), Sha3Base(v, start), MemFrom(start, a), MSTORE(_, a, u).
 
+// solc re-reads the free pointer between encoding and hashing, so base addresses are different
+// variables with the same value: compare (free pointer + constant offset) instead, for stores in
+// blocks that dominate the hash.
+.decl FpOff(v: Variable, off: number)
+FpOff(v, 0) :- FreePtr(v).
+FpOff(v, o + n) :- FpOff(a, o), ADD(_, a, c, v), Variable_NumericValue(c, n), n < 4096, o < 8192.
+FpOff(v, o + n) :- FpOff(a, o), ADD(_, c, a, v), Variable_NumericValue(c, n), n < 4096, o < 8192.
+
+.decl HashBuffer(v: Variable, hashBlock: Block, off: number)
+HashBuffer(v, bh, o0) :- SHA3(s, start, _, v), FpOff(start, o0), Statement_Block(s, bh).
+
+Slice(r, u) :-
+  Slice(r, v), HashBuffer(v, bh, o0), MSTORE(st, a, u), FpOff(a, o), o >= o0, o < o0 + 1024,
+  Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
+
 .decl SliceCalldataCopy(root: Variable)
+SliceCalldataCopy(r) :-
+  Slice(r, v), HashBuffer(v, bh, o0), Statement_Opcode(st, "CALLDATACOPY"), Statement_Uses(st, a, 0),
+  FpOff(a, o), o >= o0, o < o0 + 1024, Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
 SliceCalldataCopy(r) :-
   Slice(r, v), Sha3Base(v, start), MemFrom(start, a),
   Statement_Opcode(st, "CALLDATACOPY"), Statement_Uses(st, a, 0).
@@ -231,17 +249,33 @@ DV_Write(b, cat("m:", id)) :- StoreToDataStructure(s, id, _), Statement_Block(s,
 DV_Write(b, "*") :- SSTORE(s, _, _), Statement_Block(s, b), !StoreGlobalVariable(s, _, _), !StoreToDataStructure(s, _, _).
 
 // ---------------------------------------------------------------- validation success nodes (set V)
-// Over-approximated: every RETURN of validateUserOp except returns of a constant nonzero word.
+// validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and
+// flows to its sources: a source that is a nonzero constant is a failure path and is dropped; the block
+// that defines a zero constant is a success node (its facts are path-specific); any other source keeps
+// the RETURN block itself (the merge of all paths), which is the conservative choice.
+
+.decl ValidationReturn(ret: Statement, b: Block)
+ValidationReturn(ret, b) :- RETURN(ret, _, _), Statement_Block(ret, b), InFunction(b, f), ValidationFunction(f).
+
+.decl RetSource(ret: Statement, v: Variable)
+RetSource(ret, v) :- ValidationReturn(ret, _), MemoryStatement_ActualArg(ret, v, 0).
+RetSource(ret, u) :- RetSource(ret, v), Statement_Defines(phi, v, _), Statement_Opcode(phi, "PHI"), Statement_Uses(phi, u, _).
+RetSource(ret, u) :- RetSource(ret, v), DataFlows(u, v), u != v.
+
+.decl ResolvedReturn(ret: Statement)
+ResolvedReturn(ret) :- RetSource(ret, _).
 
 .decl DV_ValidationSuccess(b: Block)
 .output DV_ValidationSuccess
+DV_ValidationSuccess(db) :-
+  RetSource(_, v), Variable_Value(v, "0x0"), Statement_Defines(d, v, _), Statement_Block(d, db).
 DV_ValidationSuccess(b) :-
-  RETURN(s, _, _), Statement_Block(s, b), InFunction(b, f), ValidationFunction(f),
-  !ReturnsNonzeroConstant(s).
+  ValidationReturn(ret, b), RetSource(ret, v), !Variable_Value(v, _), !PhiOrFlowOnly(v).
+DV_ValidationSuccess(b) :- ValidationReturn(ret, b), !ResolvedReturn(ret).
 
-.decl ReturnsNonzeroConstant(s: Statement)
-ReturnsNonzeroConstant(s) :-
-  RETURN(s, _, _), MemoryStatement_ActualArg(s, v, 0), Variable_Value(v, k), k != "0x0".
+// A variable whose value is only forwarded (phi), so its sources stand for it.
+.decl PhiOrFlowOnly(v: Variable)
+PhiOrFlowOnly(v) :- Statement_Defines(phi, v, _), Statement_Opcode(phi, "PHI").
 
 // ---------------------------------------------------------------- debugging aids (small relations)
 
