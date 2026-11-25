@@ -16,7 +16,7 @@ LLM_VENV=$DV/envs/vllm
 MODEL=${DV_LLM_MODEL:-Qwen/Qwen2.5-Coder-32B-Instruct-AWQ}
 nvidia-smi -L
 [ -x $LLM_VENV/bin/python ] || uv venv -q --python 3.12 $LLM_VENV
-uv pip install -q --python $LLM_VENV/bin/python vllm "huggingface_hub[cli]" 2>&1 | tail -3
+[ -x $LLM_VENV/bin/vllm ] || uv pip install -q --python $LLM_VENV/bin/python vllm "huggingface_hub[cli]" 2>&1 | tail -3
 $LLM_VENV/bin/python -c "import vllm, torch; print('vllm', vllm.__version__, 'torch', torch.__version__, 'cuda', torch.cuda.is_available())"
 time $LLM_VENV/bin/hf download $MODEL --quiet
 du -sh $HF_HOME

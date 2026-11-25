@@ -3,12 +3,12 @@
 #SBATCH --output=/datastore/%u/delegavet/logs/sdbg_%j.out
 #SBATCH --error=/datastore/%u/delegavet/logs/sdbg_%j.out
 #SBATCH --account=uit
-#SBATCH --partition=large
+#SBATCH --partition=normal
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=16
+#SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=01:00:00
-#SBATCH --gres=gpu:3g.71gb:1
+#SBATCH --gres=gpu:2g.35gb:1
 # Compile one Gigahorse Datalog program by hand to see the Souffle/g++ error.
 source /datastore/$USER/delegavet/code/hpc/env.sh
 module load boost/1.81.0
