@@ -15,7 +15,7 @@ source /datastore/$USER/delegavet/code/hpc/env.sh
 module load boost/1.81.0
 cd $DV_CODE
 uv pip install --python $VENV/bin/python -q -e .
-RUN=$DV/runs/e2e_smoke; rm -rf $RUN; mkdir -p $RUN
+RUN=${DV_RUN:-$DV/runs/e2e_smoke}; rm -rf $RUN; mkdir -p $RUN
 # Variants: v1 = default profile, v2..v6 = the other compiler profiles (DV_VARIANTS="1" for a quick run).
 for v in ${DV_VARIANTS:-1 2 3 4 5 6}; do
   prof=default; [ "$v" = 1 ] || prof=v$v
