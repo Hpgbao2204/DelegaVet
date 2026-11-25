@@ -50,7 +50,7 @@ def huang_rows(artifact: Path) -> list[dict]:
     for line in (artifact / "eoa_detect" / "detect_result.jsonl").read_text().splitlines():
         if not line.strip():
             continue
-        rec = json.loads(line)
+        rec = json.loads(line.strip().rstrip(","))  # the file has a trailing comma per line
         chain_name = Path(rec["path"]).parent.name.lower()
         chain = CHAIN_IDS.get(chain_name)
         if chain is None:
