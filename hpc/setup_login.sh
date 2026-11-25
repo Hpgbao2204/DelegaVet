@@ -30,7 +30,7 @@ L=$SOUFFLE_ROOT/usr/lib/x86_64-linux-gnu
 ln -sf /usr/lib/x86_64-linux-gnu/libsqlite3.so.0 $L/libsqlite3.so
 ln -sf /usr/lib/x86_64-linux-gnu/libffi.so.8 $L/libffi.so
 ln -sf /usr/lib/x86_64-linux-gnu/libz.so.1 $L/libz.so
-printf 'INPUT(/usr/lib/x86_64-linux-gnu/libncurses.so.6 -ltinfo)
+printf 'INPUT(/usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.6)
 ' > $L/libncurses.so
 sed -i "s#/usr/lib/x86_64-linux-gnu/#$L/#g" $SOUFFLE_ROOT/usr/bin/souffle-compile.py
 souffle --version | head -2
