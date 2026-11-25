@@ -86,6 +86,12 @@ EcrecoverReturn(call, f) :-
   MLOAD(load, addr, f), FreePtrMinus32(addr),
   Statement_Block(call, b), Statement_Block(load, b2), LocalBlockEdge(b, b2).
 
+// The IR pipeline writes the result to a fixed scratch address and reads it back: mload(k) after the call.
+EcrecoverReturn(call, f) :-
+  Precompile(call, 1), STATICCALL(call, _, _, _, _, retStart, _, _), Variable_Value(retStart, k),
+  MLOAD(load, addr, f), Variable_Value(addr, k),
+  Statement_Block(call, b), Statement_Block(load, b2), (LocalBlockEdge(b, b2) ; Dominates(b, b2)), b != b2.
+
 // Signer recovered by the ecrecover precompile (address 1).
 .decl SignerVar(v: Variable, call: Statement)
 SignerVar(v, call) :- EcrecoverReturn(call, f), AddrFlow(f, v).
@@ -222,14 +228,17 @@ ValidationFunction(f) :- PublicFunctionSelector(f, sel), (sel = "0x19822f7c" ; s
 
 .decl Digest(call: Statement, d: Variable)
 .decl DigestPrimary(call: Statement, d: Variable)
-DigestPrimary(call, d) :- Precompile(call, 1), MemoryStatement_ActualArg(call, d, 0).
+// Memory modeling's view of the input: the first word of the call's memory argument (not the gas).
+DigestPrimary(call, d) :- Precompile(call, 1), StatementUsesMemory_ActualMemoryArg(call, _, 0, d), !GasVar(d).
+.decl GasVar(v: Variable)
+GasVar(v) :- Statement_Opcode(s, "GAS"), Statement_Defines(s, v, _).
 .decl HasPrimaryDigest(call: Statement)
 HasPrimaryDigest(call) :- DigestPrimary(call, _).
 Digest(call, d) :- DigestPrimary(call, d).
 // Fallback when memory modeling leaves the input unresolved: the word stored at the input start.
 Digest(call, d) :-
   Precompile(call, 1), STATICCALL(call, _, _, inStart, _, _, _, _), !HasPrimaryDigest(call),
-  MSTORE(st, a, d), (a = inStart ; FpOff(a, o), FpOff(inStart, o)),
+  MSTORE(st, a, d), !GasVar(d), (a = inStart ; FpOff(a, o), FpOff(inStart, o)),
   Statement_Block(st, bs), Statement_Block(call, bc), (bs = bc ; Dominates(bs, bc)).
 
 // Bound only if every digest candidate is bound: an ambiguous extraction stays unbound.
