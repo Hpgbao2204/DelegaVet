@@ -1,0 +1,171 @@
+"""Program representation consumed by the analysis.
+
+The IR is a control-flow graph over the closure P (delegate code plus code reached by delegate calls to
+constants). It is produced from decompiler output (Gigahorse TAC) by an adapter, or written by hand in
+tests. Facts that need data-flow slices of the decompiled code (digest binding, nonzero dominance,
+mapping recognition) are computed by the adapter and recorded here as booleans or location names.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+
+COMPUTED = "*"
+"""Location of a write whose slot is computed from input and is not an element of a recognized mapping.
+It counts as a write to every location."""
+
+
+class EffectKind(str, Enum):
+    CALL = "call"  # non-static call to an address other than A, with or without value
+    DELEGATECALL = "delegatecall"  # delegate call to code outside P
+    CREATE = "create"
+    SELFDESTRUCT = "selfdestruct"
+
+
+@dataclass(frozen=True)
+class Effect:
+    kind: EffectKind
+    note: str = ""
+
+
+class GuardKind(str, Enum):
+    CALLER_EQ_ADDRESS = "caller==address"
+    CALLER_EQ_SLOAD = "caller==sload"
+    REC_EQ_ADDRESS = "ecrecover==address"
+    REC_EQ_SLOAD = "ecrecover==sload"
+    CALLER_EQ_CONST = "caller==const"
+    REC_EQ_CONST = "ecrecover==const"
+    ORIGIN = "origin"
+
+
+@dataclass(frozen=True)
+class Guard:
+    """A recognized guard; the edge that carries it is the passing branch.
+
+    location  -- storage location for *_EQ_SLOAD guards (a slot, or a mapping name standing for its elements)
+    constant  -- constant for *_EQ_CONST guards
+    bound     -- REC_EQ_ADDRESS: digest passes the static binding test (equation boundhat)
+    nonzero   -- REC_EQ_SLOAD: the edge source is dominated by a nonzero check of the signer or the slot
+    """
+
+    kind: GuardKind
+    location: str | None = None
+    constant: str | None = None
+    bound: bool = False
+    nonzero: bool = False
+
+
+@dataclass
+class Node:
+    id: str
+    effects: list[Effect] = field(default_factory=list)
+    writes: list[str] = field(default_factory=list)  # storage locations written (COMPUTED for computed slots)
+    selfcall: bool = False  # the node calls the address of A
+    top: bool = False  # unresolved jump or incomplete graph
+
+
+@dataclass(frozen=True)
+class Edge:
+    src: str
+    dst: str
+    guard: Guard | None = None
+
+
+@dataclass
+class Program:
+    entry: str
+    nodes: dict[str, Node] = field(default_factory=dict)
+    edges: list[Edge] = field(default_factory=list)
+    validation_success: set[str] = field(default_factory=set)
+    """Nodes at which validateUserOp returns success (the set V)."""
+    storage_selected: bool = False
+    """Code that runs is selected by a storage location or beacon (StorSel)."""
+    code_hash: str | None = None
+
+    def preds(self) -> dict[str, list[Edge]]:
+        out: dict[str, list[Edge]] = {n: [] for n in self.nodes}
+        for e in self.edges:
+            out[e.dst].append(e)
+        return out
+
+    def succs(self) -> dict[str, list[Edge]]:
+        out: dict[str, list[Edge]] = {n: [] for n in self.nodes}
+        for e in self.edges:
+            out[e.src].append(e)
+        return out
+
+    def validate(self) -> None:
+        if self.entry not in self.nodes:
+            raise ValueError(f"entry {self.entry!r} is not a node")
+        for e in self.edges:
+            if e.src not in self.nodes or e.dst not in self.nodes:
+                raise ValueError(f"edge {e.src}->{e.dst} references an unknown node")
+        for v in self.validation_success:
+            if v not in self.nodes:
+                raise ValueError(f"validation success node {v!r} is not a node")
+
+
+class ProgramBuilder:
+    """Small helper for writing programs by hand (tests, adversarial suite models)."""
+
+    def __init__(self, entry: str = "entry") -> None:
+        self.p = Program(entry=entry)
+        self.node(entry)
+
+    def node(self, id: str, *, effects=(), writes=(), selfcall=False, top=False) -> "ProgramBuilder":
+        effs = [e if isinstance(e, Effect) else Effect(EffectKind(e)) for e in effects]
+        if id in self.p.nodes:
+            n = self.p.nodes[id]
+            n.effects += effs
+            n.writes += list(writes)
+            n.selfcall |= selfcall
+            n.top |= top
+        else:
+            self.p.nodes[id] = Node(id, effs, list(writes), selfcall, top)
+        return self
+
+    def edge(self, src: str, dst: str, guard: Guard | None = None) -> "ProgramBuilder":
+        for n in (src, dst):
+            if n not in self.p.nodes:
+                self.node(n)
+        self.p.edges.append(Edge(src, dst, guard))
+        return self
+
+    def path(self, *ids: str) -> "ProgramBuilder":
+        for a, b in zip(ids, ids[1:]):
+            self.edge(a, b)
+        return self
+
+    def build(self) -> Program:
+        self.p.validate()
+        return self.p
+
+
+# Guard shorthands
+def caller_is_self() -> Guard:
+    return Guard(GuardKind.CALLER_EQ_ADDRESS)
+
+
+def caller_is_stored(location: str) -> Guard:
+    return Guard(GuardKind.CALLER_EQ_SLOAD, location=location)
+
+
+def signer_is_self(bound: bool) -> Guard:
+    return Guard(GuardKind.REC_EQ_ADDRESS, bound=bound)
+
+
+def signer_is_stored(location: str, nonzero: bool) -> Guard:
+    return Guard(GuardKind.REC_EQ_SLOAD, location=location, nonzero=nonzero)
+
+
+def caller_is(constant: str) -> Guard:
+    return Guard(GuardKind.CALLER_EQ_CONST, constant=constant)
+
+
+def signer_is(constant: str) -> Guard:
+    return Guard(GuardKind.REC_EQ_CONST, constant=constant)
+
+
+def origin_check() -> Guard:
+    return Guard(GuardKind.ORIGIN)

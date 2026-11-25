@@ -1,0 +1,81 @@
+"""Context check and the combined verdict over the chains in scope (equations vctx, final; Algorithm 1)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Callable, Mapping, Protocol
+
+from .analysis import CodeResult, Verdict
+from .atoms import normalize_const
+
+
+class ChainState(Protocol):
+    """Read access to one chain at decision time."""
+
+    def code_hash(self, address: str) -> str | None:
+        """Hash of the program P resolved at address (None if the address has no code)."""
+
+    def storage(self, account: str, location: str) -> str:
+        """Content of a location of the account as a hex word (mappings: the element for the account's key)."""
+
+    def current_delegate(self, account: str) -> str | None:
+        """Delegate address that the account currently points to, or None."""
+
+
+@dataclass
+class Decision:
+    verdict: Verdict
+    reasons: list[str] = field(default_factory=list)
+
+
+ZERO = {"0x0", "0x" + "0" * 40, "0x" + "0" * 64, "0", ""}
+
+
+def _is_zero(word: str) -> bool:
+    w = word.strip().lower()
+    return w in ZERO or (w.startswith("0x") and int(w, 16) == 0)
+
+
+def _as_address(word: str) -> str:
+    return normalize_const("0x" + word.lower().removeprefix("0x")[-40:])
+
+
+def vet(
+    account: str,
+    delegate: str,
+    chains: Mapping[int, ChainState],
+    analyze: Callable[[int, str], CodeResult],
+    wallet_addresses: frozenset[str] = frozenset(),
+    delegate_verdict: Callable[[int, str], Verdict] | None = None,
+) -> Decision:
+    """Vet the authorization (chain scope, delegate) for account.
+
+    analyze(chain_id, code_hash) returns the (cached) code-level result for the resolved program.
+    delegate_verdict(chain_id, address) returns the cached verdict of the account's current delegate.
+    """
+    wallet = {normalize_const(w) for w in wallet_addresses}
+    reasons: list[str] = []
+    verdict = Verdict.ALLOW
+    hashes = {j: s.code_hash(delegate) for j, s in chains.items()}
+    if not chains:
+        return Decision(Verdict.BLOCK, ["empty chain scope"])
+    if any(h is None for h in hashes.values()):
+        return Decision(Verdict.BLOCK, [f"delegate has no code on chain {j}" for j, h in hashes.items() if h is None])
+    if len(set(hashes.values())) > 1:
+        return Decision(Verdict.BLOCK, ["delegate code differs across chains in scope"])
+    for j, state in chains.items():
+        res = analyze(j, hashes[j])
+        verdict = max(verdict, res.verdict)
+        reasons += [f"chain {j}: {r}" for r in res.reasons]
+        for s in sorted(res.key_locations):
+            word = state.storage(account, s)
+            if not _is_zero(word) and _as_address(word) not in wallet:
+                verdict = Verdict.BLOCK
+                reasons.append(f"chain {j}: key location {s} already holds {word}")
+        current = state.current_delegate(account)
+        if current is not None and normalize_const(current) != normalize_const(delegate):
+            v_cur = delegate_verdict(j, current) if delegate_verdict else Verdict.UNDECIDED
+            if v_cur != Verdict.ALLOW:
+                verdict = max(verdict, Verdict.UNDECIDED)
+                reasons.append(f"chain {j}: current delegate {current} is not allowed; storage may change")
+    return Decision(verdict, reasons)
