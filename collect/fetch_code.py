@@ -22,7 +22,7 @@ from .rpc import RpcClient
 DELEGATION_PREFIX = "0xef0100"
 
 
-def keccak_hex(code_hex: str) -> str:
+def code_id(code_hex: str) -> str:
     """Content hash used as the program id. sha3_256 differs from keccak256, so the hash is named
     explicitly to avoid confusing it with the on-chain EXTCODEHASH."""
     return "sha3:" + hashlib.sha3_256(bytes.fromhex(code_hex.removeprefix("0x"))).hexdigest()
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> None:
             if code in ("0x", "0x0") or code.startswith(DELEGATION_PREFIX):
                 rows.append((chain, addr, "", 0))  # no code, or itself a delegated EOA
                 continue
-            h = keccak_hex(code)
+            h = code_id(code)
             hex_path = args.out / "hex" / f"{h.replace(':', '_')}.hex"
             if not hex_path.exists():
                 hex_path.write_text(code.removeprefix("0x") + "\n")
