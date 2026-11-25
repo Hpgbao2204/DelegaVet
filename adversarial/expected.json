@@ -1,0 +1,8 @@
+{
+  "P1RelayFlawed": "block",
+  "P1RelayRepaired": "allow",
+  "P3InitFlawed": "block",
+  "P3InitRepaired": "allow",
+  "ExampleBWallet": "allow",
+  "ExampleASweeper": "block"
+}

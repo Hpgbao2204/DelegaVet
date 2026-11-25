@@ -1,0 +1,197 @@
+// DelegaVet fact export: a Gigahorse client that turns the decompiled TAC of a delegate into the
+// program IR of the analysis (blocks, supergraph edges, recognized guards, effects, storage writes).
+// The fixpoints of the paper (fact inference, closure, verdict) run in Python on this export.
+//
+// Run:  gigahorse.py -C clients/delegavet.dl <contract.hex>   (the client is copied into clients/)
+
+#include "../clientlib/decompiler_imports.dl"
+#include "../clientlib/guards.dl"
+#include "../clientlib/dominators.dl"
+
+// ---------------------------------------------------------------- graph
+
+.decl DV_Block(b: Block)
+.output DV_Block
+DV_Block(b) :- IsBlock(b).
+
+.decl DV_Entry(b: Block)
+.output DV_Entry
+DV_Entry(b) :- GlobalEntryBlock(b).
+
+// Supergraph: intra-procedural edges plus call and return edges of private functions.
+.decl DV_Edge(a: Block, b: Block)
+.output DV_Edge
+DV_Edge(a, b) :- GlobalBlockEdge(a, b).
+
+// Unresolved control flow: a jump with no successor in the recovered graph.
+.decl DV_Top(b: Block)
+.output DV_Top
+DV_Top(b) :-
+  Block_Tail(b, s), Statement_Opcode(s, op), (op = "JUMP" ; op = "JUMPI"),
+  !GlobalBlockEdge(b, _).
+
+// ---------------------------------------------------------------- value classification
+
+// Flow through assignments, phis, arguments, and address masks.
+.decl AddrFlow(from: Variable, to: Variable)
+AddrFlow(x, y) :- DataFlows(x, y).
+AddrFlow(x, z) :- AddrFlow(x, y), AND(_, y, m, z), Variable_Value(m, "0xffffffffffffffffffffffffffffffffffffffff").
+AddrFlow(x, z) :- AddrFlow(x, y), AND(_, m, y, z), Variable_Value(m, "0xffffffffffffffffffffffffffffffffffffffff").
+AddrFlow(x, z) :- AddrFlow(x, y), AddrFlow(y, z).
+
+.decl CallerVar(v: Variable)
+CallerVar(v) :- CALLER(_, f), AddrFlow(f, v).
+CallerVar(f) :- CALLER(_, f).
+
+.decl SelfVar(v: Variable)
+SelfVar(v) :- ADDRESS(_, f), AddrFlow(f, v).
+SelfVar(f) :- ADDRESS(_, f).
+
+.decl OriginVar(v: Variable)
+OriginVar(v) :- ORIGIN(_, f), AddrFlow(f, v).
+OriginVar(f) :- ORIGIN(_, f).
+
+// A value read from a storage location: a global variable "g:<slot>" or a data structure "m:<id>".
+.decl StoredVar(v: Variable, loc: symbol)
+StoredVar(v, cat("g:", slot)) :- LoadGlobalVariable(_, slot, f), AddrFlow(f, v).
+StoredVar(f, cat("g:", slot)) :- LoadGlobalVariable(_, slot, f).
+StoredVar(v, cat("m:", id)) :- LoadFromDataStructure(_, id, _, f), AddrFlow(f, v).
+StoredVar(f, cat("m:", id)) :- LoadFromDataStructure(_, id, _, f).
+
+// Signer recovered by the ecrecover precompile (address 1).
+.decl SignerVar(v: Variable, call: Statement)
+SignerVar(v, call) :- CALLToPrecompiledFunction(call, 1), ExternalCall_ActualReturn(call, f, 0), AddrFlow(f, v).
+SignerVar(f, call) :- CALLToPrecompiledFunction(call, 1), ExternalCall_ActualReturn(call, f, 0).
+
+.decl ConstVar(v: Variable, k: Value)
+ConstVar(v, k) :- Variable_Value(v, k), !CallerVar(v), !SelfVar(v), !StoredVar(v, _), !SignerVar(v, _).
+
+// ---------------------------------------------------------------- conditions and passing branches
+
+// cond is (a == b) when pol = 1 and (a != b) when pol = 0
+.decl CondEq(cond: Variable, a: Variable, b: Variable, pol: number)
+CondEq(c, a, b, 1) :- EQ(_, a, b, c).
+CondEq(c, a, b, 1) :- EQ(_, b, a, c).
+CondEq(c, a, b, 1 - p) :- ISZERO(_, x, c), CondEq(x, a, b, p), p <= 1.
+
+// Passing branch of the jump in block b for a condition that holds with polarity pol.
+.decl JumpTarget(b: Block, t: Block)
+JumpTarget(b, t) :- LocalBlockEdge(b, t), !FallthroughEdge(b, t).
+
+.decl EqHolds(b: Block, to: Block, x: Variable, y: Variable)
+EqHolds(b, t, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, x, y, 1), JumpTarget(b, t).
+EqHolds(b, f, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, x, y, 0), FallthroughEdge(b, f).
+
+// Branch on which v is known to be nonzero.
+.decl NonzeroBranch(to: Block, v: Variable)
+NonzeroBranch(t, v) :- JUMPI(s, _, v), Statement_Block(s, b), JumpTarget(b, t).
+NonzeroBranch(f, v) :- JUMPI(s, _, c), ISZERO(_, v, c), Statement_Block(s, b), FallthroughEdge(b, f).
+NonzeroBranch(t, v) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, v, z, 0), Variable_Value(z, "0x0"), JumpTarget(b, t).
+NonzeroBranch(f, v) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, v, z, 1), Variable_Value(z, "0x0"), FallthroughEdge(b, f).
+
+// ---------------------------------------------------------------- guards
+// DV_Guard(from, to, kind, loc, const, call); empty fields are "-".
+
+.decl DV_Guard(from: Block, to: Block, kind: symbol, loc: symbol, k: symbol, call: symbol)
+.output DV_Guard
+
+DV_Guard(b, t, "caller==address", "-", "-", "-") :- EqHolds(b, t, x, y), CallerVar(x), SelfVar(y).
+DV_Guard(b, t, "caller==sload", loc, "-", "-") :- EqHolds(b, t, x, y), CallerVar(x), StoredVar(y, loc).
+DV_Guard(b, t, "caller==const", "-", k, "-") :- EqHolds(b, t, x, y), CallerVar(x), ConstVar(y, k).
+DV_Guard(b, t, "ecrecover==address", "-", "-", call) :- EqHolds(b, t, x, y), SignerVar(x, call), SelfVar(y).
+DV_Guard(b, t, "ecrecover==sload", loc, "-", call) :- EqHolds(b, t, x, y), SignerVar(x, call), StoredVar(y, loc).
+DV_Guard(b, t, "ecrecover==const", "-", k, call) :- EqHolds(b, t, x, y), SignerVar(x, call), ConstVar(y, k).
+DV_Guard(b, t, "origin", "-", "-", "-") :- EqHolds(b, t, x, _), OriginVar(x).
+// Membership in a mapping keyed by the caller (e.g. owners[msg.sender]) acts as a stored-key guard.
+DV_Guard(b, t, "caller==sload", cat("m:", id), "-", "-") :-
+  LoadFromDataStructure(_, id, key, r), CallerVar(key), AddrFlow(r, c0), NonzeroBranch(t, c0),
+  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
+
+// The edge source is dominated by a branch on which the signer or the stored key is nonzero.
+.decl DV_Nonzero(from: Block, call: symbol, loc: symbol)
+.output DV_Nonzero
+DV_Nonzero(b, call, loc) :-
+  DV_Guard(b, _, "ecrecover==sload", loc, _, call),
+  NonzeroBranch(t, v), (SignerVar(v, cs) , cs = call ; StoredVar(v, loc)),
+  (Dominates(t, b) ; t = b).
+
+// ---------------------------------------------------------------- digest binding (equation boundhat)
+
+// Backward slices, computed only from the roots that need them (digests and stored values).
+.decl SliceRoot(v: Variable)
+SliceRoot(d) :- Digest(_, d).
+SliceRoot(w) :- StoreGlobalVariable(_, _, w).
+
+.decl Slice(root: Variable, src: Variable)
+Slice(r, r) :- SliceRoot(r).
+Slice(r, u) :- Slice(r, v), Statement_Defines(s, v, _), Statement_Uses(s, u, _).
+Slice(r, u) :- Slice(r, v), Statement_Defines(s, v, _), MemoryStatement_ActualArg(s, u, _).
+
+.decl ChainIdVar(v: Variable)
+ChainIdVar(v) :- Statement_Opcode(s, "CHAINID"), Statement_Defines(s, v, _).
+
+.decl SliceHas(v: Variable, what: symbol)
+SliceHas(v, "address") :- Slice(v, s), ADDRESS(_, s).
+SliceHas(v, "chainid") :- Slice(v, s), ChainIdVar(s).
+SliceHas(v, "calldata") :- Slice(v, s), CALLDATALOAD(_, _, s).
+SliceHas(v, "nonce") :- Slice(v, s), LoadGlobalVariable(_, slot, s), Incremented(slot).
+SliceHas(v, "userophash") :- Slice(v, s), CALLDATALOAD(st, off, s), Variable_Value(off, "0x24"), Statement_Function(st, f), ValidationFunction(f).
+
+// A slot that is overwritten with a value computed from its previous content (replay nonce).
+.decl Incremented(slot: Value)
+Incremented(slot) :- StoreGlobalVariable(_, slot, w), LoadGlobalVariable(_, slot, r), Slice(w, r).
+
+.decl ValidationFunction(f: Function)
+ValidationFunction(f) :- PublicFunctionSelector(f, sel), (sel = "0x19822f7c" ; sel = "0x3a871cdd").
+
+.decl Digest(call: Statement, d: Variable)
+Digest(call, d) :- CALLToPrecompiledFunction(call, 1), MemoryStatement_ActualArg(call, d, 0).
+
+.decl DV_Bound(call: Statement)
+.output DV_Bound
+DV_Bound(call) :- Digest(call, d), SliceHas(d, "address"), SliceHas(d, "chainid"), SliceHas(d, "nonce"), SliceHas(d, "calldata").
+DV_Bound(call) :- Digest(call, d), SliceHas(d, "userophash").
+
+// ---------------------------------------------------------------- effects, self-calls, writes
+
+.decl DV_Effect(b: Block, kind: symbol)
+.output DV_Effect
+DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !CALLToPrecompiledFunction(s, _).
+DV_Effect(b, "call") :- CALLCODE(s, _, _, _, _, _, _, _, _), Statement_Block(s, b).
+DV_Effect(b, "delegatecall") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), !Variable_Value(t, _), !StoredVar(t, _).
+DV_Effect(b, "create") :- CREATE(s, _, _, _, _), Statement_Block(s, b).
+DV_Effect(b, "create") :- CREATE2(s, _, _, _, _, _), Statement_Block(s, b).
+DV_Effect(b, "selfdestruct") :- SELFDESTRUCT(s, _), Statement_Block(s, b).
+
+.decl DV_SelfCall(b: Block)
+.output DV_SelfCall
+DV_SelfCall(b) :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), SelfVar(t).
+
+// Delegate call to a constant: the target joins the program P (resolution).
+.decl DV_DelegateConst(b: Block, k: Value)
+.output DV_DelegateConst
+DV_DelegateConst(b, k) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), Variable_Value(t, k).
+
+// Code selected by storage (proxy or beacon).
+.decl DV_StorSel(b: Block)
+.output DV_StorSel
+DV_StorSel(b) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), StoredVar(t, _).
+
+.decl DV_Write(b: Block, loc: symbol)
+.output DV_Write
+DV_Write(b, cat("g:", slot)) :- StoreGlobalVariable(s, slot, _), Statement_Block(s, b).
+DV_Write(b, cat("m:", id)) :- StoreToDataStructure(s, id, _), Statement_Block(s, b).
+DV_Write(b, "*") :- SSTORE(s, _, _), Statement_Block(s, b), !StoreGlobalVariable(s, _, _), !StoreToDataStructure(s, _, _).
+
+// ---------------------------------------------------------------- validation success nodes (set V)
+// Over-approximated: every RETURN of validateUserOp except returns of a constant nonzero word.
+
+.decl DV_ValidationSuccess(b: Block)
+.output DV_ValidationSuccess
+DV_ValidationSuccess(b) :-
+  RETURN(s, _, _), Statement_Block(s, b), InFunction(b, f), ValidationFunction(f),
+  !ReturnsNonzeroConstant(s).
+
+.decl ReturnsNonzeroConstant(s: Statement)
+ReturnsNonzeroConstant(s) :-
+  RETURN(s, _, _), MemoryStatement_ActualArg(s, v, 0), Variable_Value(v, k), k != "0x0".

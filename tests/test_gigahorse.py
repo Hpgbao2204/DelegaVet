@@ -1,0 +1,64 @@
+"""The adapter turns DV_* relations into the IR (fixtures mimic the client output for example A and B)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from delegavet.analysis import Verdict, analyze_code
+from delegavet.gigahorse import load_program
+from delegavet.patterns import EP
+
+
+def write(out: Path, rel: str, rows: list[tuple[str, ...]]) -> None:
+    (out / f"{rel}.csv").write_text("".join("\t".join(r) + "\n" for r in rows))
+
+
+def base(out: Path, blocks: list[str], edges: list[tuple[str, str]]) -> None:
+    write(out, "DV_Block", [(b,) for b in blocks])
+    write(out, "DV_Entry", [("0x0",)])
+    write(out, "DV_Edge", edges)
+
+
+def test_example_a_from_relations(tmp_path):
+    blocks = ["0x0", "init", "exec_chk", "exec", "sweep_chk", "sweep", "ping"]
+    base(tmp_path, blocks, [("0x0", "init"), ("0x0", "exec_chk"), ("exec_chk", "exec"),
+                            ("0x0", "sweep_chk"), ("sweep_chk", "sweep"), ("0x0", "ping")])
+    write(tmp_path, "DV_Guard", [("exec_chk", "exec", "caller==sload", "g:0x0", "-", "-"),
+                                 ("sweep_chk", "sweep", "caller==address", "-", "-", "-")])
+    write(tmp_path, "DV_Effect", [("exec", "call"), ("sweep", "call")])
+    write(tmp_path, "DV_SelfCall", [("ping",)])
+    write(tmp_path, "DV_Write", [("init", "g:0x0")])
+    p, dcalls = load_program(tmp_path)
+    assert dcalls == []
+    assert analyze_code(p).verdict is Verdict.BLOCK
+
+
+def test_example_b_from_relations_with_chained_guards(tmp_path):
+    blocks = ["0x0", "v", "v_ok", "x", "x_go", "k", "k_set", "e", "e_go"]
+    base(tmp_path, blocks, [("0x0", "v"), ("v", "v_ok"), ("0x0", "x"), ("x", "x_go"),
+                            ("0x0", "k"), ("k", "k_set"), ("0x0", "e"), ("e", "e_go")])
+    write(tmp_path, "DV_Guard", [
+        ("0x0", "v", "caller==const", "-", EP, "-"),
+        ("v", "v_ok", "ecrecover==address", "-", "-", "c1"),
+        ("v", "v_ok", "caller==const", "-", EP, "-"),  # two guards on one edge: chained
+        ("x", "x_go", "caller==const", "-", EP, "-"),
+        ("k", "k_set", "caller==address", "-", "-", "-"),
+        ("e", "e_go", "caller==sload", "g:0x1", "-", "-"),
+    ])
+    write(tmp_path, "DV_Bound", [("c1",)])
+    write(tmp_path, "DV_Effect", [("x_go", "call"), ("e_go", "call")])
+    write(tmp_path, "DV_Write", [("k_set", "g:0x1")])
+    write(tmp_path, "DV_ValidationSuccess", [("v_ok",)])
+    p, _ = load_program(tmp_path)
+    assert any("#" in n for n in p.nodes)  # intermediate node of the guard chain
+    r = analyze_code(p)
+    assert r.verdict is Verdict.ALLOW, r.reasons
+    assert r.key_locations == {"g:0x1"}
+
+
+def test_unbound_signature_without_bound_relation(tmp_path):
+    base(tmp_path, ["0x0", "a", "b"], [("0x0", "a"), ("a", "b")])
+    write(tmp_path, "DV_Guard", [("a", "b", "ecrecover==address", "-", "-", "c9")])
+    write(tmp_path, "DV_Effect", [("b", "call")])
+    p, _ = load_program(tmp_path)
+    assert analyze_code(p).verdict is Verdict.UNDECIDED
