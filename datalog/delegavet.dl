@@ -171,7 +171,13 @@ Slice(r, u) :- Slice(r, v), Sha3Base(v, start), MemFrom(start, a), MSTORE(_, a, 
 // variables with the same value: compare (free pointer + constant offset) instead, for stores in
 // blocks that dominate the hash.
 .decl FpOff(v: Variable, off: number)
-FpOff(v, 0) :- FreePtr(v).
+FpOff(v, 0) :- FreePtr(v), !FreePtrAlias(v, _).
+// A load of the free pointer after a store to it in the same block reads the stored value.
+.decl FreePtrAlias(v: Variable, x: Variable)
+FreePtrAlias(v, x) :-
+  MLOAD(l, p, v), Variable_Value(p, "0x40"), MSTORE(s, p2, x), Variable_Value(p2, "0x40"),
+  LocalStatementPathInBlock(s, l).
+FpOff(v, o) :- FreePtrAlias(v, x), FpOff(x, o).
 FpOff(v, o + n) :- FpOff(a, o), ADD(_, a, c, v), Variable_NumericValue(c, n), n < 4096, o < 8192.
 FpOff(v, o + n) :- FpOff(a, o), ADD(_, c, a, v), Variable_NumericValue(c, n), n < 4096, o < 8192.
 
@@ -217,10 +223,17 @@ Digest(call, d) :-
   MSTORE(st, a, d), (a = inStart ; FpOff(a, o), FpOff(inStart, o)),
   Statement_Block(st, bs), Statement_Block(call, bc), (bs = bc ; Dominates(bs, bc)).
 
+// Bound only if every digest candidate is bound: an ambiguous extraction stays unbound.
+.decl DigestBound(call: Statement, d: Variable)
+DigestBound(call, d) :- Digest(call, d), SliceHas(d, "address"), SliceHas(d, "chainid"), SliceHas(d, "nonce"), SliceHas(d, "calldata").
+DigestBound(call, d) :- Digest(call, d), SliceHas(d, "userophash").
+
+.decl DigestUnbound(call: Statement)
+DigestUnbound(call) :- Digest(call, d), !DigestBound(call, d).
+
 .decl DV_Bound(call: Statement)
 .output DV_Bound
-DV_Bound(call) :- Digest(call, d), SliceHas(d, "address"), SliceHas(d, "chainid"), SliceHas(d, "nonce"), SliceHas(d, "calldata").
-DV_Bound(call) :- Digest(call, d), SliceHas(d, "userophash").
+DV_Bound(call) :- Digest(call, _), !DigestUnbound(call).
 
 // ---------------------------------------------------------------- effects, self-calls, writes
 

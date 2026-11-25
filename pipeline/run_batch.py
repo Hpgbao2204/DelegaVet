@@ -42,8 +42,11 @@ def resolve(work: Path, name: str, addresses: dict[str, str], seen: frozenset[st
     """Program P of a contract: its code plus, transitively, the code of constant delegate-call targets."""
     program, dcalls = load_program(work / name / "out", code_hash=name)
     resolved = []
+    variant = name[name.rfind("_v"):] if "_v" in name else ""
     for target, blocks in sorted(dcalls.items()):
         lib = addresses.get(target)
+        if lib is not None and (work / f"{lib}{variant}").exists():
+            lib = f"{lib}{variant}"
         if lib is None or lib in seen or lib == name:
             mark_unresolved(program, blocks)
             continue

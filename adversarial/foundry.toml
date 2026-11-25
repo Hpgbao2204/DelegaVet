@@ -1,3 +1,5 @@
+# Each delegate is built in six variants (the 6 of "8 patterns x 6 variants"): the same source under
+# different compiler pipelines, so the bytecode shape changes while the semantics stay fixed.
 [profile.default]
 src = "src"
 out = "out"
@@ -5,4 +7,44 @@ solc_version = "0.8.28"
 evm_version = "prague"
 optimizer = true
 optimizer_runs = 200
+libraries = ["src/LibraryPath.sol:SendLib:0x00000000000000000000000000000000000077a7"]
+
+[profile.v2]          # no optimizer
+src = "src"
+solc_version = "0.8.28"
+evm_version = "prague"
+optimizer = false
+libraries = ["src/LibraryPath.sol:SendLib:0x00000000000000000000000000000000000077a7"]
+
+[profile.v3]          # IR pipeline (Yul optimizer, different code layout and inlining)
+src = "src"
+solc_version = "0.8.28"
+evm_version = "prague"
+optimizer = true
+via_ir = true
+libraries = ["src/LibraryPath.sol:SendLib:0x00000000000000000000000000000000000077a7"]
+
+[profile.v4]          # aggressive runtime optimization
+src = "src"
+solc_version = "0.8.28"
+evm_version = "prague"
+optimizer = true
+optimizer_runs = 1000000
+libraries = ["src/LibraryPath.sol:SendLib:0x00000000000000000000000000000000000077a7"]
+
+[profile.v5]          # older compiler, pre-Shanghai target (no PUSH0)
+src = "src"
+solc_version = "0.8.24"
+evm_version = "paris"
+optimizer = true
+optimizer_runs = 200
+libraries = ["src/LibraryPath.sol:SendLib:0x00000000000000000000000000000000000077a7"]
+
+[profile.v6]          # size-optimized IR pipeline
+src = "src"
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 1
+via_ir = true
 libraries = ["src/LibraryPath.sol:SendLib:0x00000000000000000000000000000000000077a7"]

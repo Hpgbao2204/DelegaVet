@@ -6,8 +6,11 @@ import json
 import sys
 
 
-def main(results: str, expected: str) -> int:
+def main(results: str, expected: str, variants: bool = False) -> int:
     exp = json.loads(open(expected).read())
+    if variants:  # expand each name to the variants present in the results
+        names = [json.loads(l)["name"] for l in open(results) if l.strip()]
+        exp = {n: exp[n.rsplit("_v", 1)[0]] for n in names if n.rsplit("_v", 1)[0] in exp}
     got = {json.loads(l)["name"]: json.loads(l) for l in open(results) if l.strip()}
     bad = 0
     for name, verdict in exp.items():
@@ -21,4 +24,4 @@ def main(results: str, expected: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:3]))
+    sys.exit(main(sys.argv[1], sys.argv[2], "--variants" in sys.argv[3:]))
