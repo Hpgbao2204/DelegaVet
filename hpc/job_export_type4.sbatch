@@ -19,18 +19,28 @@ OUT=$DV/data/type4; mkdir -p $OUT
 CUTOFF=${DV_CUTOFF:-2026-09-30T23:59:59}
 # Start blocks are on or before each chain's EIP-7702 activation; earlier blocks simply hold no type 4.
 declare -A START=([1]=22400000 [56]=47000000 [8453]=29000000 [42161]=330000000 [10]=135000000)
+export_chain() {  # retries a chain until it finishes; the exporter resumes from its checkpoint
+  local chain=$1 end=$2
+  for attempt in $(seq 1 30); do
+    $VENV/bin/python -m collect.hypersync_type4 --chain $chain --from-block ${START[$chain]}       --to-block $((end + 1)) --out $OUT/auths_$chain.csv >> $OUT/export_$chain.log 2>&1
+    tail -1 $OUT/export_$chain.log | grep -q '^done:' && { date > $OUT/auths_$chain.csv.done; return 0; }
+    echo "chain $chain attempt $attempt failed, retrying" >> $OUT/export_$chain.log
+    sleep 30
+  done
+  return 1
+}
 for chain in ${DV_CHAINS:-1 56 8453 42161 10}; do
+  [ -e $OUT/auths_$chain.csv.done ] && { echo "chain $chain already exported"; continue; }
   END=$($VENV/bin/python -m collect.block_at $chain $CUTOFF)
   echo "chain $chain: blocks ${START[$chain]}..$END (cut-off $CUTOFF)"
-  [ -s $OUT/auths_$chain.csv.done ] && { echo "chain $chain already exported"; continue; }
-  $VENV/bin/python -m collect.hypersync_type4 --chain $chain --from-block ${START[$chain]} \
-    --to-block $((END + 1)) --out $OUT/auths_$chain.csv > $OUT/export_$chain.log 2>&1 &
+  export_chain $chain $END &
 done
 wait
+missing=0
 for chain in ${DV_CHAINS:-1 56 8453 42161 10}; do
-  tail -1 $OUT/export_$chain.log
-  tail -1 $OUT/export_$chain.log | grep -q '^done:' && date > $OUT/auths_$chain.csv.done
+  if [ -e $OUT/auths_$chain.csv.done ]; then tail -1 $OUT/export_$chain.log; else echo "chain $chain NOT exported"; missing=1; fi
 done
+[ $missing = 0 ] || exit 1   # downstream jobs wait on afterok
 # Delegate code, one RPC batch per 50 addresses, cached
 $VENV/bin/python - <<'PY'
 import csv, glob, os

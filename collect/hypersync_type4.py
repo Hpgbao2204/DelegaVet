@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import http.client
 import json
 import os
 import time
@@ -110,15 +111,16 @@ def query_pages(url: str, token: str, from_block: int, to_block: int | None, tim
             data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
         )
-        for attempt in range(6):
+        for attempt in range(8):
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
                     page = json.loads(resp.read())
                 break
-            except (urllib.error.URLError, TimeoutError) as exc:
-                if attempt == 5:
+            except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException,
+                    json.JSONDecodeError) as exc:
+                if attempt == 7:
                     raise
-                time.sleep(2**attempt)
+                time.sleep(min(2**attempt, 60))
         yield page
         new_next = page.get("next_block")
         height = page.get("archive_height")
@@ -191,16 +193,34 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit("set ENVIO_API_TOKEN or HYPERSYNC_TOKEN")
     url = args.url or URLS[args.chain]
     n_tx = n_auth = 0
-    with args.out.open("w", newline="") as fh:
+    # Resumable: after each page the checkpoint holds "<next_block> <csv byte offset>". A restart cuts the
+    # CSV back to that offset (dropping a partially written page) and continues from that block.
+    ckpt = args.out.with_suffix(args.out.suffix + ".ckpt")
+    start = args.from_block
+    if ckpt.exists() and args.out.exists():
+        nb, offset = map(int, ckpt.read_text().split())
+        with args.out.open("r+b") as fh:
+            fh.truncate(offset)
+        start, mode = nb, "a"
+        print(f"resuming at block {nb}", flush=True)
+    else:
+        mode = "w"
+    with args.out.open(mode, newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["chain", "block", "tx_hash", "tx_index", "sender", "auth_index", "auth_chain_id",
-                    "account", "delegate", "auth_nonce", "status"])
-        for page in query_pages(url, token, args.from_block, args.to_block):
+        if mode == "w":
+            w.writerow(["chain", "block", "tx_hash", "tx_index", "sender", "auth_index", "auth_chain_id",
+                        "account", "delegate", "auth_nonce", "status"])
+        for page in query_pages(url, token, start, args.to_block):
             for tx in transactions(page):
                 n_tx += 1
                 for row in rows_for(args.chain, tx):
                     n_auth += 1
                     w.writerow(row)
+            fh.flush()
+            if page.get("next_block") is not None:
+                tmp = ckpt.with_suffix(".tmp")
+                tmp.write_text(f"{page['next_block']} {fh.tell()}")
+                tmp.replace(ckpt)
             print(f"next_block={page.get('next_block')} txs={n_tx} auths={n_auth}", flush=True)
     print(f"done: {n_tx} type-4 transactions, {n_auth} authorizations -> {args.out}")
 
