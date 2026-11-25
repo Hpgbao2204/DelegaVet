@@ -1,8 +1,16 @@
 {
   "P1RelayFlawed": "block",
   "P1RelayRepaired": "allow",
+  "P2PermissiveValidationFlawed": "block",
+  "P2PermissiveValidationRepaired": "allow",
   "P3InitFlawed": "block",
   "P3InitRepaired": "allow",
+  "P4FailedRecoveryFlawed": "block",
+  "P4FailedRecoveryRepaired": "allow",
+  "P5UnboundSignatureFlawed": "undecided",
+  "P5UnboundSignatureRepaired": "allow",
+  "P6ComputedWriteFlawed": "block",
+  "P6ComputedWriteRepaired": "allow",
   "ExampleBWallet": "allow",
   "ExampleASweeper": "block"
 }
