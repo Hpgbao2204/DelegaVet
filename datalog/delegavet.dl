@@ -71,6 +71,21 @@ EcrecoverReturn(call, f) :-
   MLOAD(load, addr, f), Statement_Block(call, b), Statement_Block(load, b2),
   (b = b2 ; Dominates(b, b2)), DataFlows(retStart, addr).
 
+// solc writes the result below the free memory pointer and reads it back as mload(fmp - 32),
+// recomputing fmp in the next block: match both sides of that pattern.
+.decl FreePtr(v: Variable)
+FreePtr(v) :- MLOAD(_, p, v), Variable_Value(p, "0x40").
+
+.decl FreePtrMinus32(v: Variable)
+FreePtrMinus32(v) :- SUB(_, m, c, v), FreePtr(m), Variable_Value(c, "0x20").
+FreePtrMinus32(v) :- ADD(_, m, c, v), FreePtr(m), Variable_Value(c, "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe0").
+FreePtrMinus32(v) :- ADD(_, c, m, v), FreePtr(m), Variable_Value(c, "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe0").
+
+EcrecoverReturn(call, f) :-
+  Precompile(call, 1), STATICCALL(call, _, _, _, _, retStart, _, _), FreePtrMinus32(retStart),
+  MLOAD(load, addr, f), FreePtrMinus32(addr),
+  Statement_Block(call, b), Statement_Block(load, b2), LocalBlockEdge(b, b2).
+
 // Signer recovered by the ecrecover precompile (address 1).
 .decl SignerVar(v: Variable, call: Statement)
 SignerVar(v, call) :- EcrecoverReturn(call, f), AddrFlow(f, v).
@@ -140,6 +155,23 @@ Slice(r, r) :- SliceRoot(r).
 Slice(r, u) :- Slice(r, v), Statement_Defines(s, v, _), Statement_Uses(s, u, _).
 Slice(r, u) :- Slice(r, v), Statement_Defines(s, v, _), MemoryStatement_ActualArg(s, u, _).
 
+// Hash inputs that memory modeling cannot resolve (e.g. abi.encode with dynamic bytes): take every
+// word stored at the hash's base address or at a constant-offset address derived from it.
+.decl Sha3Base(v: Variable, start: Variable)
+Sha3Base(v, start) :- SHA3(_, start, _, v).
+
+.decl MemFrom(start: Variable, a: Variable)
+MemFrom(s, s) :- Sha3Base(_, s).
+MemFrom(s, a) :- MemFrom(s, b), ADD(_, b, c, a), Variable_Value(c, _).
+MemFrom(s, a) :- MemFrom(s, b), ADD(_, c, b, a), Variable_Value(c, _).
+
+Slice(r, u) :- Slice(r, v), Sha3Base(v, start), MemFrom(start, a), MSTORE(_, a, u).
+
+.decl SliceCalldataCopy(root: Variable)
+SliceCalldataCopy(r) :-
+  Slice(r, v), Sha3Base(v, start), MemFrom(start, a),
+  Statement_Opcode(st, "CALLDATACOPY"), Statement_Uses(st, a, 0).
+
 .decl ChainIdVar(v: Variable)
 ChainIdVar(v) :- Statement_Opcode(s, "CHAINID"), Statement_Defines(s, v, _).
 
@@ -147,6 +179,7 @@ ChainIdVar(v) :- Statement_Opcode(s, "CHAINID"), Statement_Defines(s, v, _).
 SliceHas(v, "address") :- Slice(v, s), ADDRESS(_, s).
 SliceHas(v, "chainid") :- Slice(v, s), ChainIdVar(s).
 SliceHas(v, "calldata") :- Slice(v, s), CALLDATALOAD(_, _, s).
+SliceHas(v, "calldata") :- SliceCalldataCopy(v).
 SliceHas(v, "nonce") :- Slice(v, s), LoadGlobalVariable(_, slot, s), Incremented(slot).
 SliceHas(v, "userophash") :- Slice(v, s), CALLDATALOAD(st, off, s), Variable_Value(off, "0x24"), Statement_Function(st, f), ValidationFunction(f).
 
