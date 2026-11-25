@@ -24,6 +24,15 @@ if [ ! -x $SOUFFLE_ROOT/usr/bin/souffle ]; then
     [ -f "$d" ] && dpkg -x "$d" $SOUFFLE_ROOT
   done
 fi
+# The .deb hardcodes /usr/lib/x86_64-linux-gnu/*.so development links that the cluster lacks:
+# point the links in our root at the system runtime libraries and make the compile script use them.
+L=$SOUFFLE_ROOT/usr/lib/x86_64-linux-gnu
+ln -sf /usr/lib/x86_64-linux-gnu/libsqlite3.so.0 $L/libsqlite3.so
+ln -sf /usr/lib/x86_64-linux-gnu/libffi.so.8 $L/libffi.so
+ln -sf /usr/lib/x86_64-linux-gnu/libz.so.1 $L/libz.so
+printf 'INPUT(/usr/lib/x86_64-linux-gnu/libncurses.so.6 -ltinfo)
+' > $L/libncurses.so
+sed -i "s#/usr/lib/x86_64-linux-gnu/#$L/#g" $SOUFFLE_ROOT/usr/bin/souffle-compile.py
 souffle --version | head -2
 
 # Foundry (official installer), installed under $FOUNDRY_DIR
