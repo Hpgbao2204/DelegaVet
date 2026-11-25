@@ -152,9 +152,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--url", default=None)
     args = ap.parse_args(argv)
-    token = os.environ.get("ENVIO_API_TOKEN")
+    token = os.environ.get("ENVIO_API_TOKEN") or os.environ.get("HYPERSYNC_TOKEN")
     if not token:
-        raise SystemExit("set ENVIO_API_TOKEN")
+        raise SystemExit("set ENVIO_API_TOKEN or HYPERSYNC_TOKEN")
     url = args.url or URLS[args.chain]
     n_tx = n_auth = 0
     with args.out.open("w", newline="") as fh:
