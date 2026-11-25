@@ -34,7 +34,7 @@ def read_delegates(index: Path) -> dict[int, set[str]]:
         for row in csv.DictReader(fh):
             d = row["delegate"].strip().lower()
             if d and int(d, 16) != 0:  # delegation to the zero address clears the code
-                by_chain[int(row["chain_id"])].add(d)
+                by_chain[int(row.get("chain_id") or row["chain"])].add(d)
     return by_chain
 
 
