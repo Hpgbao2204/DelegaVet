@@ -6,6 +6,7 @@
 #SBATCH --partition=small
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
+# 30 exporter processes are I/O-bound; 4 CPUs are enough
 #SBATCH --mem=32G
 #SBATCH --time=2-00:00:00
 #SBATCH --gres=gpu:1g.18gb:1
@@ -19,26 +20,35 @@ OUT=$DV/data/type4; mkdir -p $OUT
 CUTOFF=${DV_CUTOFF:-2026-09-30T23:59:59}
 # Start blocks are on or before each chain's EIP-7702 activation; earlier blocks simply hold no type 4.
 declare -A START=([1]=22400000 [56]=47000000 [8453]=29000000 [42161]=330000000 [10]=135000000)
-export_chain() {  # retries a chain until it finishes; the exporter resumes from its checkpoint
-  local chain=$1 end=$2
+SEG=${DV_SEGMENTS:-6}   # each chain's block range is split into SEG segments exported concurrently
+export_segment() {  # retries a segment until it finishes; the exporter resumes from its checkpoint
+  local chain=$1 from=$2 to=$3 tag=$4
+  local csv=$OUT/auths_${chain}_$tag.csv log=$OUT/export_${chain}_$tag.log
+  [ -e $csv.done ] && return 0
   for attempt in $(seq 1 30); do
-    $VENV/bin/python -m collect.hypersync_type4 --chain $chain --from-block ${START[$chain]}       --to-block $((end + 1)) --out $OUT/auths_$chain.csv >> $OUT/export_$chain.log 2>&1
-    tail -1 $OUT/export_$chain.log | grep -q '^done:' && { date > $OUT/auths_$chain.csv.done; return 0; }
-    echo "chain $chain attempt $attempt failed, retrying" >> $OUT/export_$chain.log
+    $VENV/bin/python -m collect.hypersync_type4 --chain $chain --from-block $from --to-block $to --out $csv >> $log 2>&1
+    tail -1 $log | grep -q '^done:' && { date > $csv.done; return 0; }
+    echo "attempt $attempt failed, retrying" >> $log
     sleep 30
   done
   return 1
 }
 for chain in ${DV_CHAINS:-1 56 8453 42161 10}; do
-  [ -e $OUT/auths_$chain.csv.done ] && { echo "chain $chain already exported"; continue; }
-  END=$($VENV/bin/python -m collect.block_at $chain $CUTOFF)
-  echo "chain $chain: blocks ${START[$chain]}..$END (cut-off $CUTOFF)"
-  export_chain $chain $END &
+  END=$(( $($VENV/bin/python -m collect.block_at $chain $CUTOFF) + 1 ))   # exclusive
+  echo "chain $chain: blocks ${START[$chain]}..$END in $SEG segments (cut-off $CUTOFF)"
+  step=$(( (END - ${START[$chain]} + SEG - 1) / SEG ))
+  for k in $(seq 0 $((SEG - 1))); do
+    a=$(( ${START[$chain]} + k * step )); b=$(( a + step < END ? a + step : END ))
+    export_segment $chain $a $b $k &
+  done
 done
 wait
 missing=0
 for chain in ${DV_CHAINS:-1 56 8453 42161 10}; do
-  if [ -e $OUT/auths_$chain.csv.done ]; then tail -1 $OUT/export_$chain.log; else echo "chain $chain NOT exported"; missing=1; fi
+  for k in $(seq 0 $((SEG - 1))); do
+    [ -e $OUT/auths_${chain}_$k.csv.done ] || { echo "chain $chain segment $k NOT exported"; missing=1; }
+  done
+  echo "chain $chain: $(cat $OUT/auths_${chain}_*.csv | grep -vc '^chain,') authorizations"
 done
 [ $missing = 0 ] || exit 1   # downstream jobs wait on afterok
 # Delegate code, one RPC batch per 50 addresses, cached
