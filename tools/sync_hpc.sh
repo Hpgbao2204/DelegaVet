@@ -5,4 +5,4 @@ HOST=${DV_HOST:-dungtrt@hpc.uit.edu.vn}
 PLINK=${PLINK:-"/c/Program Files/PuTTY/plink.exe"}
 cd "$(git rev-parse --show-toplevel)"
 git archive --format=tar HEAD | "$PLINK" -batch -agent "$HOST" \
-  'D=/datastore/$USER/delegavet/code; mkdir -p $D && tar -x -C $D && echo "synced $(ls $D | wc -l) entries to $D"'
+  'D=/datastore/$USER/delegavet/code; mkdir -p $D && tar -xm -C $D && echo "synced $(ls $D | wc -l) entries to $D"'
