@@ -8,13 +8,14 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 collect = ["coincurve>=20", "pycryptodome>=3.20"]
+baselines = ["scikit-learn>=1.4", "numpy>=1.26"]
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["delegavet*", "collect*", "pipeline*"]
+include = ["delegavet*", "collect*", "pipeline*", "baselines*", "experiments*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
