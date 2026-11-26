@@ -236,3 +236,47 @@ def test_resolution_blocks_missing_or_different_code():
     assert vet(ACCOUNT, DELEGATE, {1: a, 10: missing}, lambda j, h: r).verdict is Verdict.BLOCK
     assert vet(ACCOUNT, DELEGATE, {1: a, 10: other}, lambda j, h: r).verdict is Verdict.BLOCK
     assert vet(ACCOUNT, DELEGATE, {1: a, 10: FakeChain(codes={DELEGATE: "h1"})}, lambda j, h: r).verdict is Verdict.ALLOW
+
+
+# ---------------------------------------------------------------- path sets (guards combined with "or")
+
+
+def or_guarded(second):
+    b = ProgramBuilder()
+    b.edge("entry", "j", caller_is_self())        # first disjunct passes
+    b.edge("entry", "b1")
+    b.edge("b1", "j", second)                     # second disjunct passes
+    b.node("pay", effects=[CALL]).edge("j", "pay")
+    b.edge("entry", "validate", caller_is(EP))
+    b.node("validate_ok").edge("validate", "validate_ok", signer_is_self(bound=True))
+    p = b.build()
+    p.validation_success = {"validate_ok"}
+    return p
+
+
+def test_or_guard_with_entry_point_is_allowed_only_with_path_sets():
+    from dataclasses import replace
+
+    from delegavet.options import FULL
+
+    p = or_guarded(caller_is(EP))
+    assert analyze_code(p).verdict is Verdict.BLOCK  # intersection of {own} and {cst(E)} is empty
+    assert analyze_code(p, opts=replace(FULL, path_sets=True)).verdict is Verdict.ALLOW
+
+
+def test_or_guard_with_operator_constant_stays_blocked():
+    from dataclasses import replace
+
+    from delegavet.options import FULL
+
+    p = or_guarded(caller_is("0x" + "77" * 20))
+    assert analyze_code(p, opts=replace(FULL, path_sets=True)).verdict is Verdict.BLOCK
+
+
+@pytest.mark.parametrize("case", suite(), ids=lambda c: c.name)
+def test_path_sets_agree_on_suite(case, run_vet):
+    from dataclasses import replace
+
+    from delegavet.options import FULL
+
+    assert analyze_code(case.program, opts=replace(FULL, path_sets=True)).verdict is analyze_code(case.program).verdict

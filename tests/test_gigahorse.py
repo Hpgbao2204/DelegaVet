@@ -84,3 +84,21 @@ def test_library_merge_brings_third_party_path_into_p(tmp_path):
     q, dq = load_program(main_out)
     mark_unresolved(q, next(iter(dq.values())))
     assert analyze_code(q).verdict is Verdict.BLOCK
+
+
+def test_phi_guard_splits_block_per_predecessor(tmp_path):
+    # require(msg.sender == address(this) || msg.sender == E): b0 jumps to j on caller==self;
+    # b1 computes caller==E; j jumps on phi(c0, c1) to the effect.
+    base(tmp_path, ["0x0", "b0", "b1", "j", "go"], [("0x0", "b0"), ("b0", "j"), ("b0", "b1"), ("b1", "j"), ("j", "go")])
+    write(tmp_path, "DV_Guard", [("b0", "j", "caller==address", "-", "-", "-")])
+    write(tmp_path, "DV_PhiGuard", [("b1", "j", "go", "caller==const", "-", EP, "-"),
+                                    ("b0", "j", "go", "caller==address", "-", "-", "-")])
+    write(tmp_path, "DV_Effect", [("go", "call")])
+    p, _ = load_program(tmp_path)
+    assert {"j@b0", "j@b1"} <= set(p.nodes)
+    from delegavet.facts import EXT, infer
+    from delegavet.atoms import OWN, cst
+
+    f = infer(p)
+    assert f[("j@b0", EXT)] == {OWN}
+    assert cst(EP) in f[("go", EXT)] or f[("go", EXT)] == frozenset()  # intersection loses the "or"

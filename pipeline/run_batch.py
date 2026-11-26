@@ -88,6 +88,13 @@ def analyse(work: Path, name: str, addresses: dict[str, str] | None = None) -> d
         rec.update(verdict=str(Verdict.UNDECIDED), reasons=[f"no graph: {exc}"], top=True)
         return rec
     res = analyze_code(program)
+    # Both modes until the paper settles: path sets decide guards combined with "or" per path.
+    from dataclasses import replace as _replace
+
+    from delegavet.options import FULL as _FULL
+
+    rp = analyze_code(program, opts=_replace(_FULL, path_sets=True))
+    rec["verdict_paths"] = str(rp.verdict)
     if res.unauthorized:
         from delegavet.witness import plans
 

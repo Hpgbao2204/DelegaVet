@@ -32,6 +32,7 @@ class CodeResult:
     effects: list[tuple[str, str]]  # reachable (node, context) pairs with an effect
     unauthorized: list[tuple[str, str]]  # E^-
     reasons: list[str] = field(default_factory=list)
+    disjuncts: dict[tuple[str, str], tuple[frozenset[Atom], ...]] | None = None  # composed path sets
 
 
 def storage_locations(facts: Facts) -> frozenset[str]:
@@ -94,20 +95,69 @@ def writer_closure(
     return frozenset(O)
 
 
+def _compose_paths(facts: Facts, paths, entry_points, opts):
+    """Composition per path fact set; validated facts are those common to every path of every success node."""
+    eps = {cst(e) for e in entry_points}
+    all_auth = authority_atoms(storage_locations(facts))
+    if not opts.composition:
+        return {nk: tuple((d | {SIG}) if d & eps else d for d in ps) for nk, ps in paths.items()}
+    success = [v for v in facts.program.validation_success if facts.is_reachable(v, EXT)]
+    validated = facts.universe
+    for v in success:
+        for d in paths[(v, EXT)]:
+            validated = validated & d
+    if not success:
+        validated = frozenset()
+    return {nk: tuple((d | validated) if (d & eps) and not (d & all_auth) else d for d in ps) for nk, ps in paths.items()}
+
+
+def _closure_paths(facts: Facts, disj, opts) -> frozenset[str]:
+    program = facts.program
+    locations = storage_locations(facts)
+    if not opts.writer_closure:
+        return locations
+    writers: dict[str, list[tuple[str, str]]] = {s: [] for s in locations}
+    for (n, ctx) in facts.reachable:
+        for loc in program.nodes[n].writes:
+            for s in (locations if loc == COMPUTED else ([loc] if loc in writers else [])):
+                writers[s].append((n, ctx))
+    O = set(locations)
+    changed = True
+    while changed:
+        changed = False
+        auth = authority_atoms(O)
+        for s in sorted(O):
+            if any(not (d & auth) for w in writers[s] for d in disj[w]):
+                O.discard(s)
+                changed = True
+                break
+    return frozenset(O)
+
+
 def analyze_code(
     program: Program, entry_points: frozenset[str] = ENTRY_POINTS, opts: Options = FULL
 ) -> CodeResult:
-    facts = infer(program, opts)
-    composed = compose(facts, entry_points, opts)
-    O = writer_closure(facts, composed, opts)
+    if opts.path_sets:
+        from .paths import infer_paths
+
+        facts, paths = infer_paths(program, opts)
+        disj = _compose_paths(facts, paths, entry_points, opts)
+        O = _closure_paths(facts, disj, opts)
+        composed = {nk: (frozenset.intersection(*ds) if ds else facts.universe) for nk, ds in disj.items()}
+    else:
+        facts = infer(program, opts)
+        composed = compose(facts, entry_points, opts)
+        O = writer_closure(facts, composed, opts)
+        disj = {nk: (f,) for nk, f in composed.items()}
     auth = authority_atoms(O)
     effects = sorted(nk for nk in facts.reachable if program.nodes[nk[0]].effects)
-    unauthorized = [nk for nk in effects if not (composed[nk] & auth)]
+    unauthorized = [nk for nk in effects if any(not (d & auth) for d in disj[nk])]
     s_key = frozenset(
-        a.arg for nk in effects for a in composed[nk] if a.kind == "key" and a.arg in O
+        a.arg for nk in effects for d in disj[nk] for a in d if a.kind == "key" and a.arg in O
     )
     reasons: list[str] = []
-    hard = [nk for nk in unauthorized if SIGW not in composed[nk]]
+    # block: some path to an effect has no authority and no (unbound) signature either
+    hard = [nk for nk in unauthorized if any(not (d & auth) and SIGW not in d for d in disj[nk])]
     tops = sorted(n for n, node in program.nodes.items() if node.top)
     if hard:
         verdict = Verdict.BLOCK
@@ -122,4 +172,5 @@ def analyze_code(
             reasons.append("code selected by storage or beacon")
     else:
         verdict = Verdict.ALLOW
-    return CodeResult(verdict, facts, composed, O, s_key, effects, unauthorized, reasons)
+    return CodeResult(verdict, facts, composed, O, s_key, effects, unauthorized, reasons,
+                      disj if opts.path_sets else None)

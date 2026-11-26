@@ -147,6 +147,28 @@ DV_Guard(b, t, "caller==sload", cat("m:", id), "-", "-") :-
   LoadFromDataStructure(_, id, key, r), CallerVar(key), AddrFlow(r, c0), NonzeroBranch(t, c0),
   JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
 
+// Guards combined with "or" compile to a jump on a phi of conditions, one per incoming path:
+// require(msg.sender == address(this) || msg.sender == entryPoint). DV_PhiGuard(pred, b, to, ...)
+// says: on a path that enters b from pred and takes b -> to, the operand of pred holds. The adapter
+// splits b per predecessor so that each path carries its own guard.
+.decl PhiOperandFrom(c: Variable, pred: Block, v: Variable)
+PhiOperandFrom(c, d, v) :-
+  Statement_Defines(phi, c, _), Statement_Opcode(phi, "PHI"), Statement_Uses(phi, v, _),
+  Statement_Defines(dv, v, _), Statement_Block(dv, d), Statement_Block(phi, b), LocalBlockEdge(d, b).
+
+.decl PhiEqHolds(pred: Block, b: Block, to: Block, x: Variable, y: Variable)
+PhiEqHolds(d, b, t, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), PhiOperandFrom(c, d, v), CondEq(v, x, y, 1), JumpTarget(b, t).
+PhiEqHolds(d, b, f, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), PhiOperandFrom(c, d, v), CondEq(v, x, y, 0), FallthroughEdge(b, f).
+
+.decl DV_PhiGuard(pred: Block, from: Block, to: Block, kind: symbol, loc: symbol, k: symbol, call: symbol)
+.output DV_PhiGuard
+DV_PhiGuard(d, b, t, "caller==address", "-", "-", "-") :- PhiEqHolds(d, b, t, x, y), CallerVar(x), SelfVar(y).
+DV_PhiGuard(d, b, t, "caller==sload", loc, "-", "-") :- PhiEqHolds(d, b, t, x, y), CallerVar(x), StoredVar(y, loc).
+DV_PhiGuard(d, b, t, "caller==const", "-", k, "-") :- PhiEqHolds(d, b, t, x, y), CallerVar(x), ConstVar(y, k).
+DV_PhiGuard(d, b, t, "ecrecover==address", "-", "-", call) :- PhiEqHolds(d, b, t, x, y), SignerVar(x, call), SelfVar(y).
+DV_PhiGuard(d, b, t, "ecrecover==sload", loc, "-", call) :- PhiEqHolds(d, b, t, x, y), SignerVar(x, call), StoredVar(y, loc).
+DV_PhiGuard(d, b, t, "ecrecover==const", "-", k, call) :- PhiEqHolds(d, b, t, x, y), SignerVar(x, call), ConstVar(y, k).
+
 // The edge source is dominated by a branch on which the signer or the stored key is nonzero.
 .decl DV_Nonzero(from: Block, call: symbol, loc: symbol)
 .output DV_Nonzero

@@ -61,7 +61,33 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict
         )
         guards[(frm, to)].add(g)
 
-    for a, b in {(r[0], r[1]) for r in _rows(out, "DV_Edge")}:
+    raw = {(r[0], r[1]) for r in _rows(out, "DV_Edge")}
+    # Split each block that jumps on a phi of conditions into one copy per predecessor, so the operand
+    # that holds on that path guards the copy's outgoing edge (guards combined with "or").
+    phi: dict[str, dict[tuple[str, str], set[Guard]]] = defaultdict(lambda: defaultdict(set))
+    for d, frm, to, kind, loc, k, call in _rows(out, "DV_PhiGuard"):
+        phi[frm][(d, to)].add(Guard(KIND[kind], location=None if loc == "-" else loc,
+                                    constant=None if k == "-" else k, bound=call in bound,
+                                    nonzero=(frm, call, loc) in nonzero))
+    clones: dict[str, list[str]] = {}
+    for b, by_pred in phi.items():
+        preds = sorted(a for a, x in raw if x == b)
+        succs = sorted(y for x, y in raw if x == b)
+        if not preds:
+            continue
+        clones[b] = []
+        raw -= {(a, b) for a in preds} | {(b, y) for y in succs}
+        for a in preds:
+            c = f"{b}@{a}"
+            clones[b].append(c)
+            p.nodes[c] = Node(c)
+            raw.add((a, c))
+            guards[(a, c)] |= guards.get((a, b), set())
+            for y in succs:
+                raw.add((c, y))
+                guards[(c, y)] |= guards.get((b, y), set()) | by_pred.get((a, y), set())
+
+    for a, b in raw:
         gs = sorted(guards.get((a, b), ()), key=lambda g: (g.kind.value, g.location or "", g.constant or ""))
         if len(gs) <= 1:
             p.edges.append(Edge(a, b, gs[0] if gs else None))
@@ -90,6 +116,16 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict
         p.proxy_slots.setdefault(loc, []).append(b)
     p.storage_selected = bool(p.proxy_slots)
     p.dynamic_selected = bool(_rows(out, "DV_DynSel"))
+    for b, cs in clones.items():  # the copies of a split block carry its attributes
+        src = p.nodes[b]
+        for c in cs:
+            n = p.nodes[c]
+            n.effects, n.writes, n.selfcall, n.top = list(src.effects), list(src.writes), src.selfcall, src.top
+            if b in p.block_selectors:
+                p.block_selectors[c] = set(p.block_selectors[b])
+            if b in p.validation_success:
+                p.validation_success.add(c)
+        src.effects, src.writes, src.selfcall = [], [], False  # the original is now unreachable
     dcall_targets: dict[str, list[str]] = defaultdict(list)
     for b, k in _rows(out, "DV_DelegateConst"):
         dcall_targets[normalize_const(k)].append(b)

@@ -14,6 +14,7 @@ class Options:
     digest_check: bool = True  # off = any signature of A yields sig
     context_check: bool = True  # off = skip the storage check of the account
     proxy_resolution: bool = True  # off = code selected by a fixed slot stays undecided (no resolution)
+    path_sets: bool = False  # on = decide authorization per path class (guards combined with "or")
 
 
 FULL = Options()
