@@ -85,6 +85,8 @@ class Program:
     """Code selected by a beacon or a mapping element: not resolvable at the signing state (undecided)."""
     proxy_slots: dict[str, list[str]] = field(default_factory=dict)
     """Storage location -> blocks whose delegate call targets the address stored there (proxies)."""
+    block_selectors: dict[str, set[str]] = field(default_factory=dict)
+    """Node -> public selectors through which it is reached (for witness construction in E2)."""
     extra_locations: set[str] = field(default_factory=set)
     """Locations added to Sloc_P besides guard locations (resolved proxy slots, for the writer closure)."""
     code_hash: str | None = None

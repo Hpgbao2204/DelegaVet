@@ -65,6 +65,10 @@ def analyse(work: Path, name: str, addresses: dict[str, str] | None = None) -> d
         rec.update(verdict=str(Verdict.UNDECIDED), reasons=[f"no graph: {exc}"], top=True)
         return rec
     res = analyze_code(program)
+    if res.unauthorized:
+        from delegavet.witness import plans
+
+        rec["witness"] = plans(res)[:20]
     if program.proxy_slots:
         # Both modes, so that either choice needs no rerun: without a resolver the verdict above stands
         # (undecided); with one, the code-level part is the proxy with its slot in the closure, here with

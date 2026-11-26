@@ -96,3 +96,14 @@ def test_beacon_selected_code_is_undecided():
     p = b.build()
     p.dynamic_selected = True
     assert analyze_code(p).verdict is Verdict.UNDECIDED
+
+
+def test_witness_plan_names_writer_then_effect():
+    from delegavet.patterns import p3_unbound_init
+    from delegavet.witness import plans
+
+    p = p3_unbound_init(flawed=True)
+    p.block_selectors = {"init": {"0x19ab453c"}, "exec": {"0xb61d27f6"}}
+    (w,) = plans(analyze_code(p))
+    assert w["effect_selectors"] == ["0xb61d27f6"] and w["writer_selectors"] == ["0x19ab453c"]
+    assert w["keys"] == ["s0"]

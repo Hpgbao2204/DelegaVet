@@ -351,3 +351,10 @@ DV_Dbg_Signer(c, v) :- EcrecoverReturn(c, v).
 .output DV_Dbg_Digest
 DV_Dbg_Digest(c, d, "-") :- Digest(c, d), !SliceHas(d, _).
 DV_Dbg_Digest(c, d, w) :- Digest(c, d), SliceHas(d, w).
+
+// ---------------------------------------------------------------- witness construction (E2)
+// Public selectors through which a block is reached, so a block verdict can name the calls to make.
+.decl DV_BlockSelector(b: Block, selector: symbol)
+.output DV_BlockSelector
+DV_BlockSelector(b, sel) :- InFunction(b, f), PublicFunctionSelector(f, sel).
+DV_BlockSelector(b, sel) :- InFunction(b, f), FunctionReachableFromPublic(f, sel, _).

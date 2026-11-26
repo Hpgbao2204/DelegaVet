@@ -83,6 +83,8 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict
     for b, loc in _rows(out, "DV_Write"):
         p.nodes[b].writes.append(COMPUTED if loc == "*" else loc)
     p.validation_success = {r[0] for r in _rows(out, "DV_ValidationSuccess")}
+    for b, sel in _rows(out, "DV_BlockSelector"):
+        p.block_selectors.setdefault(b, set()).add(sel)
     for row in _rows(out, "DV_StorSel"):
         b, loc = row[0], (row[1] if len(row) > 1 else "?")
         p.proxy_slots.setdefault(loc, []).append(b)

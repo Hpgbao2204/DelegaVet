@@ -168,11 +168,35 @@ class Outcome:
     calls: int = 0
     effects: list[str] = field(default_factory=list)
     witness: str | None = None
+    mode: str | None = None  # "guided" (from the block verdict's witness plan) or "random"
+    guided_calls: int = 0
     seconds: float = 0.0
 
 
+def guided_sequences(plan: dict) -> list[list[str]]:
+    """Call sequences from a witness plan: install the attacker through each writer, then the effect."""
+    att = int(ATTACKER, 16)
+    arg_sets = [[att], [att, att], [att, att, att], [0, att], [att, 0], [0, att, 0]]
+    effect_args = [[att, 1, 0x60, 0], [att, 0, 0x60, 0], [att], [att, 1], []]
+    if plan.get("computed_write"):
+        arg_sets += [[slot, att] for slot in range(0, 6)]
+
+    def enc(sel: str, words: list[int]) -> str:
+        return "0x" + sel.removeprefix("0x").rjust(8, "0") + "".join(f"{w:064x}" for w in words)
+
+    seqs = []
+    writers = plan.get("writer_selectors") or [None]
+    for w in writers:
+        for wa in (arg_sets if w else [None]):
+            for e in plan.get("effect_selectors", []):
+                for ea in effect_args:
+                    seqs.append(([enc(w, wa)] if w else []) + [enc(e, ea)])
+    return seqs[:400]
+
+
 def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: list[str], calls: int,
-            rng: random.Random, libraries: dict[str, str], entry_points: dict[str, str] | None = None) -> Outcome:
+            rng: random.Random, libraries: dict[str, str], entry_points: dict[str, str] | None = None,
+            plans: list[dict] | None = None) -> Outcome:
     snap = anvil.rpc("evm_snapshot")
     t0 = time.time()
     out = Outcome(name, verdict)
@@ -183,6 +207,24 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
         anvil.rpc("anvil_setCode", ACCOUNT, "0xef0100" + DELEGATE.removeprefix("0x"))
         anvil.rpc("anvil_setBalance", ACCOUNT, hex(FUND))
         sels = selectors or ["0x00000000"]
+        # Witness-guided first: the calls that the block verdict names, each sequence on a fresh state.
+        for plan in plans or []:
+            for seq in guided_sequences(plan):
+                snap2 = anvil.rpc("evm_snapshot")
+                for data in seq:
+                    tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": ACCOUNT, "data": data, "gas": hex(5_000_000)})
+                    out.guided_calls += 1
+                    rcpt = anvil.rpc("eth_getTransactionReceipt", tx)
+                    if rcpt is None or int(rcpt["status"], 16) != 1:
+                        continue
+                    eff = effects_of(anvil.rpc("debug_traceTransaction", tx, {"tracer": "callTracer"}), ACCOUNT)
+                    if eff:
+                        out.effects += eff
+                        out.witness, out.mode = " ; ".join(seq), "guided"
+                        break
+                anvil.rpc("evm_revert", snap2)
+                if out.effects:
+                    return out
         # An account-abstraction delegate is also driven through the entry point it trusts: the third
         # party submits a user operation for the account with an arbitrary signature.
         # solc pushes the constant without leading zero bytes (PUSH16 for the v0.7 address)
@@ -210,7 +252,7 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
             eff = effects_of(trace, ACCOUNT)
             if eff:
                 out.effects += eff
-                out.witness = data
+                out.witness, out.mode = data, "random"
                 break  # one third-party effect decides both cases
     finally:
         anvil.rpc("evm_revert", snap)
@@ -245,6 +287,7 @@ def main(argv: list[str] | None = None) -> None:
         eps = {p.stem.lower(): p.read_text().strip() for p in args.entrypoints.glob("0x*.hex")}
     anvil = Anvil(args.anvil)
     summary = {"allow": [0, 0], "block": [0, 0]}  # [tested, effect observed]
+    modes = {"guided": 0, "random": 0}
     try:
         with args.out.open("w") as fh:
             for rec in recs:
@@ -261,16 +304,20 @@ def main(argv: list[str] | None = None) -> None:
                         libs[addr] = p.read_text().strip()
                 rng = random.Random(f"{args.seed}:{name}")
                 budget = args.calls if v == "allow" else args.block_calls
-                o = run_one(anvil, name, v, code, selectors_of(args.work / name / "out"), budget, rng, libs, eps)
+                o = run_one(anvil, name, v, code, selectors_of(args.work / name / "out"), budget, rng, libs, eps,
+                            rec.get("witness") if v == "block" else None)
                 summary[v][0] += 1
                 summary[v][1] += bool(o.effects)
+                if o.mode:
+                    modes[o.mode] += 1
                 fh.write(json.dumps(o.__dict__) + "\n")
                 fh.flush()
                 print(f"{name:40s} {v:6s} calls={o.calls:6d} effect={'yes' if o.effects else 'no '} {o.seconds}s", flush=True)
     finally:
         anvil.close()
     a, b = summary["allow"], summary["block"]
-    print(json.dumps({"allow_tested": a[0], "allow_refuted": a[1], "block_tested": b[0], "block_confirmed": b[1]}))
+    print(json.dumps({"allow_tested": a[0], "allow_refuted": a[1], "block_tested": b[0], "block_confirmed": b[1],
+                      "confirmed_guided": modes["guided"], "confirmed_random": modes["random"]}))
 
 
 if __name__ == "__main__":
