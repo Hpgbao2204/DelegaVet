@@ -379,6 +379,9 @@ OpBase(b) :- CALLDATALOAD(st, f4, o), Variable_Value(f4, "0x4"), Statement_Funct
 
 // the operation passed on to a private function (e.g. getPackedUserOperationHash(op))
 OpBase(f) :- OpBase(b), ActualArgs(cb, b, i), CallGraphEdge(cb, fn), FormalArgs(fn, f, i).
+// and returned unchanged by it (ABI decoding helpers that check the offset and return it)
+OpBase(r) :- OpBase(b), ActualArgs(cb, b, i), CallGraphEdge(cb, fn), FormalArgs(fn, f, i),
+  FormalReturnArgs(fn, f, j), ActualReturnArgs(cb, r, j).
 
 .decl OpFieldOff(off: Variable, k: number)
 OpFieldOff(b, 0) :- OpBase(b).
