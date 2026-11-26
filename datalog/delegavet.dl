@@ -552,6 +552,17 @@ DV_ValidationSuccess(b) :- ValidationReturn(ret, b), !ResolvedReturn(ret).
 // A variable whose value is only forwarded (phi), so its sources stand for it.
 .decl PhiOrFlowOnly(v: Variable)
 PhiOrFlowOnly(v) :- Statement_Defines(phi, v, _), Statement_Opcode(phi, "PHI").
+// Cleanup of a narrow return type (uint8 ternary `ok ? 0 : 1`): and(x, 0xff..ff) keeps zero and the
+// sources of x stand for it. A nonzero constant source wider than the mask may become zero: it counts
+// as a success node too (conservative).
+.decl FullMask(m: Value)
+FullMask("0xff"). FullMask("0xffff"). FullMask("0xffffffff"). FullMask("0xffffffffffffffff").
+FullMask("0xffffffffffffffffffffffffffffffff"). FullMask("0xffffffffffffffffffffffffffffffffffffffff").
+PhiOrFlowOnly(v) :- (AND(_, x, mc, v) ; AND(_, mc, x, v)), Variable_Value(mc, m), FullMask(m), !Variable_Value(x, _).
+.decl RetMask(ret: Statement, m: Value)
+RetMask(ret, m) :- RetSource(ret, v), (AND(_, _, mc, v) ; AND(_, mc, _, v)), Variable_Value(mc, m), FullMask(m).
+DV_ValidationSuccess(db) :- RetSource(ret, v), Variable_Value(v, c), c != "0x0", RetMask(ret, m),
+  strlen(c) > strlen(m), Statement_Defines(d, v, _), Statement_Block(d, db).
 
 // ---------------------------------------------------------------- debugging aids (small relations)
 
