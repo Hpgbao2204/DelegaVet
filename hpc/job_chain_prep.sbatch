@@ -3,12 +3,12 @@
 #SBATCH --output=/datastore/%u/delegavet/logs/prep_%j.out
 #SBATCH --error=/datastore/%u/delegavet/logs/prep_%j.err
 #SBATCH --account=uit
-#SBATCH --partition=small
+#SBATCH --partition=normal
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=4
+#SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=12:00:00
-#SBATCH --gres=gpu:1g.18gb:1
+#SBATCH --gres=gpu:2g.35gb:1
 # One chain: compress rows to Parquet, aggregate per delegate, and download the code of each delegate.
 set -uo pipefail
 source /datastore/$USER/delegavet/code/hpc/env.sh

@@ -3,13 +3,13 @@
 #SBATCH --output=/datastore/%u/delegavet/logs/type4_%j.out
 #SBATCH --error=/datastore/%u/delegavet/logs/type4_%j.err
 #SBATCH --account=uit
-#SBATCH --partition=small
+#SBATCH --partition=normal
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=4
+#SBATCH --cpus-per-task=8
 # 30 exporter processes are I/O-bound; 4 CPUs are enough
 #SBATCH --mem=32G
 #SBATCH --time=3-00:00:00
-#SBATCH --gres=gpu:1g.18gb:1
+#SBATCH --gres=gpu:2g.35gb:1
 # Export every type-4 transaction with its authorizations, activation to the cut-off, for each chain,
 # then download the code of every delegate. Network-bound; the GPU slice is only the mandatory minimum.
 set -uo pipefail
