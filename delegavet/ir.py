@@ -34,6 +34,7 @@ class Effect:
 class GuardKind(str, Enum):
     CALLER_EQ_ADDRESS = "caller==address"
     CALLER_EQ_SLOAD = "caller==sload"
+    CALLER_MEMBER = "caller-member"  # m[CALLER] != 0: atom mem(m)
     REC_EQ_ADDRESS = "ecrecover==address"
     REC_EQ_SLOAD = "ecrecover==sload"
     CALLER_EQ_CONST = "caller==const"
@@ -163,6 +164,10 @@ class ProgramBuilder:
 # Guard shorthands
 def caller_is_self() -> Guard:
     return Guard(GuardKind.CALLER_EQ_ADDRESS)
+
+
+def caller_is_member(mapping: str) -> Guard:
+    return Guard(GuardKind.CALLER_MEMBER, location=mapping)
 
 
 def caller_is_stored(location: str) -> Guard:

@@ -43,9 +43,14 @@ def normalize_const(constant: str) -> str:
     return "0x" + (digits.rjust(40, "0") if len(digits) <= 40 else digits)
 
 
+def mem(mapping: str) -> Atom:
+    return Atom("mem", mapping)
+
+
 def authority_atoms(locations: Iterable[str]) -> frozenset[Atom]:
-    """T_a(X) = {own, sig} U {key(s) : s in X}  (equation authatoms)."""
-    return frozenset({OWN, SIG, *(key(s) for s in locations)})
+    """T_a(X) = {own, sig} U {key(s), mem(s) : s in X}  (equation authatoms, with membership)."""
+    locs = list(locations)
+    return frozenset({OWN, SIG, *(key(s) for s in locs), *(mem(s) for s in locs)})
 
 
 # Canonical ERC-4337 entry points (v0.6, v0.7, v0.8).

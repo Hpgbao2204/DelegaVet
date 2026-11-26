@@ -22,6 +22,10 @@ class ChainState(Protocol):
     def current_delegate(self, account: str) -> str | None:
         """Delegate address that the account currently points to, or None."""
 
+    def delegation_history(self, account: str) -> list[str | None] | None:
+        """Resolved code hashes of every earlier delegate of the account on this chain (None for a
+        delegation to no code), or None if the history is unknown."""
+
 
 @dataclass
 class Decision:
@@ -94,6 +98,15 @@ def vet(
             if not _is_zero(word) and _as_address(word) not in wallet:
                 verdict = Verdict.BLOCK
                 reasons.append(f"chain {j}: key location {s} already holds {word}")
+        if res.mem_locations:
+            # Elements of an owner-installed mapping cannot be enumerated from storage. They were all
+            # written by D's own code under owner authority only if every earlier delegation of A on this
+            # chain was to the same code (or to none).
+            hist = getattr(state, "delegation_history", lambda a: None)(account)
+            if hist is None or any(h is not None and h != hashes[j] for h in hist):
+                verdict = max(verdict, Verdict.UNDECIDED)
+                known = "unknown" if hist is None else sorted({h for h in hist if h})
+                reasons.append(f"chain {j}: mem_history (membership in {sorted(res.mem_locations)}; earlier {known})")
         current = state.current_delegate(account)
         if current is not None and normalize_const(current) != normalize_const(delegate):
             v_cur = delegate_verdict(j, current) if delegate_verdict else Verdict.UNDECIDED

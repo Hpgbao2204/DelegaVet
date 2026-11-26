@@ -170,9 +170,20 @@ DV_Guard(b, t, "ecrecover==address", "-", "-", call) :- EqHolds(b, t, x, y), Sig
 DV_Guard(b, t, "ecrecover==sload", loc, "-", call) :- EqHolds(b, t, x, y), SignerVar(x, call), StoredVar(y, loc).
 DV_Guard(b, t, "ecrecover==const", "-", k, call) :- EqHolds(b, t, x, y), SignerVar(x, call), ConstVar(y, k).
 DV_Guard(b, t, "origin", "-", "-", "-") :- EqHolds(b, t, x, _), OriginVar(x).
-// Membership in a mapping keyed by the caller (e.g. owners[msg.sender]) acts as a stored-key guard.
-DV_Guard(b, t, "caller==sload", cat("m:", id), "-", "-") :-
-  LoadFromDataStructure(_, id, key, r), CallerVar(key), AddrFlow(r, c0), NonzeroBranch(t, c0),
+// Membership of the caller in a mapping (privileges[msg.sender] != 0, isOwner[abi.encode(msg.sender)]):
+// atom mem(m), external context only. The key is the caller, or a memory buffer holding the caller
+// (bytes keys). The tested value may come back through a private function (DataFlows) or be a packed
+// field of the entry (MemberFlag).
+.decl KeyFromCaller(k: Variable)
+KeyFromCaller(k) :- CallerVar(k).
+KeyFromCaller(arr) :- MSTORE(_, a, c), CallerVar(c), (a = arr ; ADD(_, arr, _, a) ; ADD(_, _, arr, a)),
+  LoadFromDataStructure(_, _, arr, _).
+
+DV_Guard(b, t, "caller-member", cat("m:", id), "-", "-") :-
+  MemberFlag(v0, id, key), KeyFromCaller(key), DataFlows(v0, c0), NonzeroBranch(t, c0),
+  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
+DV_Guard(b, t, "caller-member", cat("m:", id), "-", "-") :-
+  MemberFlag(c0, id, key), KeyFromCaller(key), NonzeroBranch(t, c0),
   JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
 
 // Guards combined with "or" compile to a jump on a phi of conditions, one per incoming path:

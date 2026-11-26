@@ -17,6 +17,7 @@ from .ir import COMPUTED, Effect, EffectKind, Edge, Guard, GuardKind, Node, Prog
 KIND = {
     "caller==address": GuardKind.CALLER_EQ_ADDRESS,
     "caller==sload": GuardKind.CALLER_EQ_SLOAD,
+    "caller-member": GuardKind.CALLER_MEMBER,
     "caller==const": GuardKind.CALLER_EQ_CONST,
     "ecrecover==address": GuardKind.REC_EQ_ADDRESS,
     "ecrecover==sload": GuardKind.REC_EQ_SLOAD,

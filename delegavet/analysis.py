@@ -33,11 +33,12 @@ class CodeResult:
     unauthorized: list[tuple[str, str]]  # E^-
     reasons: list[str] = field(default_factory=list)
     disjuncts: dict[tuple[str, str], tuple[frozenset[Atom], ...]] | None = None  # composed path sets
+    mem_locations: frozenset[str] = frozenset()  # S_mem: owner-installed mappings whose membership authorizes
 
 
 def storage_locations(facts: Facts) -> frozenset[str]:
     """Sloc_P: locations that appear in guards, plus resolved proxy slots."""
-    return frozenset(a.arg for a in facts.universe if a.kind == "key") | frozenset(facts.program.extra_locations)
+    return frozenset(a.arg for a in facts.universe if a.kind in ("key", "mem")) | frozenset(facts.program.extra_locations)
 
 
 def compose(
@@ -218,5 +219,6 @@ def analyze_code(
             reasons.append("code selected by storage or beacon")
     else:
         verdict = Verdict.ALLOW
+    s_mem = frozenset(a.arg for nk in effects for d in disj[nk] for a in d if a.kind == "mem" and a.arg in O)
     return CodeResult(verdict, facts, composed, O, s_key, effects, unauthorized, reasons,
-                      disj if opts.path_sets else None)
+                      disj if opts.path_sets else None, s_mem)

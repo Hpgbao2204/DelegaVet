@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .atoms import OWN, SIG, SIGW, Atom, cst, key
+from .atoms import OWN, SIG, SIGW, Atom, cst, key, mem
 from .ir import Edge, Guard, GuardKind, Program
 from .options import FULL, Options
 
@@ -33,6 +33,8 @@ def guard_atoms(guard: Guard | None, context: str, opts: Options = FULL) -> froz
     k = guard.kind
     if k is GuardKind.CALLER_EQ_ADDRESS:
         return frozenset({OWN}) if context == EXT else frozenset()
+    if k is GuardKind.CALLER_MEMBER:  # in a self frame the caller is A: the test says nothing
+        return frozenset({mem(guard.location)}) if context == EXT else frozenset()
     if k is GuardKind.CALLER_EQ_SLOAD:
         return frozenset({key(guard.location)}) if context == EXT else frozenset()
     if k is GuardKind.REC_EQ_ADDRESS:

@@ -54,3 +54,13 @@ def run_vet():
         )
 
     return _run
+
+
+FakeChain.history = None  # type: ignore[attr-defined]
+
+
+def _delegation_history(self, account):
+    return getattr(self, "history", None)
+
+
+FakeChain.delegation_history = _delegation_history  # type: ignore[attr-defined]
