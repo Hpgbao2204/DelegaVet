@@ -90,10 +90,22 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     exits: dict[str, set[str]] = defaultdict(set)
     for x, e in _rows(out, "DV_Exit") if calls_rows else []:
         exits[x].add(e)
-    if calls_rows:  # intra-procedural edges; calls and returns are added per context below
-        raw = {(r[0], r[1]) for r in _rows(out, "DV_LocalEdge") if r[0] not in calls}
+    global_edges = {(r[0], r[1]) for r in _rows(out, "DV_Edge")}
+    if calls_rows:
+        # Every supergraph edge except calls and the returns that match them is context-preserving:
+        # local edges and the dispatcher's jumps into public functions alike. Calls and returns are
+        # added per context below.
+        call_edges = {(c, e) for c, pairs in calls.items() for e, _ in pairs}
+        rets_of_entry: dict[str, set[str]] = defaultdict(set)
+        for c, pairs in calls.items():
+            for e, r in pairs:
+                rets_of_entry[e].add(r)
+        return_edges = {(x, r) for x, es in exits.items() for e in es for r in rets_of_entry.get(e, ())}
+        local = {(r[0], r[1]) for r in _rows(out, "DV_LocalEdge")}
+        raw = {(a, b) for (a, b) in (global_edges | local) if (a, b) not in call_edges
+               and (a, b) not in return_edges and not (a in calls and (a, b) in local)}
     else:
-        raw = {(r[0], r[1]) for r in _rows(out, "DV_Edge")}
+        raw = set(global_edges)
     # Split each block that jumps on a phi of conditions into one copy per predecessor, so the operand
     # that holds on that path guards the copy's outgoing edge (guards combined with "or").
     phi: dict[str, dict[tuple[str, str], set[Guard]]] = defaultdict(lambda: defaultdict(set))
@@ -168,9 +180,26 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
         dcall_targets[normalize_const(k)].append(b)
     p.validate()
     if calls_rows:
-        p, clone_of = _expand_call_strings(p, calls, exits)
+        q, clone_of = _expand_call_strings(p, calls, exits)
+        if not _keeps_relevant_blocks(out, code_hash, q):
+            raise _Fallback()
+        p = q
         dcall_targets = {k: [c for b in bs for c in clone_of.get(b, [])] for k, bs in dcall_targets.items()}
     return p, dict(dcall_targets)
+
+
+def _keeps_relevant_blocks(out: Path, code_hash: str | None, q: Program) -> bool:
+    """Safety net: call strings may only remove infeasible paths. If any block with an effect, a write,
+    a self-call, or a guard source that the context-insensitive graph reaches is unreachable in the
+    cloned graph, the expansion lost an edge kind it does not model: use the context-insensitive graph."""
+    from .facts import infer
+
+    ci, _ = _load(out, code_hash, [])
+    reach_ci = {n for (n, _) in infer(ci).reachable}
+    reach_cs = {n.split("|")[0] for (n, _) in infer(q).reachable}
+    relevant = {n for n, node in ci.nodes.items() if node.effects or node.writes or node.selfcall}
+    relevant |= {e.src for e in ci.edges if e.guard is not None}
+    return not ((relevant & reach_ci) - reach_cs)
 
 
 def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
