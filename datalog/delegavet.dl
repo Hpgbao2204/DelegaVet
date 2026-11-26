@@ -318,11 +318,31 @@ DV_Bound(call) :- Digest(call, _), !DigestUnbound(call).
 
 .decl DV_Effect(b: Block, kind: symbol)
 .output DV_Effect
-DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), !StoredVar(t, _).
+DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), !StoredVar(t, _), !MembershipChecked(s, _).
 // A call to an address read from the account's storage (a module of a modular account, ERC-6900/7579):
 // what it does depends on the installed module, which the code alone does not determine.
+// Membership-checked targets (ERC-6900 runtime validation): the call target is a key whose entry in a
+// storage mapping was checked to be set on a branch that dominates the call. The mapping is the
+// selecting location; when it is owner-installed (in O), the call is undecided rather than a block.
+.decl MemberFlag(v: Variable, id: Value, key: Variable)
+MemberFlag(r, id, k) :- LoadFromDataStructure(_, id, k, r).
+MemberFlag(v, id, k) :- MemberFlag(x, id, k), AddrFlow(x, v).
+MemberFlag(v, id, k) :- MemberFlag(x, id, k), (SHR(_, c, x, v) ; AND(_, x, c, v) ; AND(_, c, x, v)), Variable_Value(c, _).
+
+.decl SameValue(a: Variable, b: Variable)
+SameValue(a, a) :- isVariable(a).
+SameValue(a, b) :- AddrFlow(a, b).
+SameValue(a, b) :- AddrFlow(b, a).
+SameValue(a, b) :- CALLDATALOAD(_, o, a), CALLDATALOAD(_, o2, b), Variable_Value(o, k), Variable_Value(o2, k).
+
+.decl MembershipChecked(call: Statement, id: Value)
+MembershipChecked(s, id) :-
+  CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b),
+  MemberFlag(v, id, k), SameValue(k, t), NonzeroBranch(tb, v), (Dominates(tb, b) ; tb = b).
+
 .decl DV_ModuleCall(b: Block, loc: symbol)
 .output DV_ModuleCall
+DV_ModuleCall(b, cat("m:", id)) :- MembershipChecked(s, id), Statement_Block(s, b), !Precompile(s, _).
 DV_ModuleCall(b, loc) :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), StoredVar(t, loc).
 DV_Effect(b, "call") :- CALLCODE(s, _, _, _, _, _, _, _, _), Statement_Block(s, b).
 DV_Effect(b, "delegatecall") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), !Variable_Value(t, _), !StoredVar(t, _), !BeaconVar(t).
