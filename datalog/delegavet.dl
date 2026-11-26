@@ -71,6 +71,12 @@ StoredVar(v, cat("g:", slot)) :- LoadGlobalVariable(_, slot, f), AddrFlow(f, v).
 StoredVar(f, cat("g:", slot)) :- LoadGlobalVariable(_, slot, f).
 StoredVar(v, cat("m:", id)) :- LoadFromDataStructure(_, id, _, f), AddrFlow(f, v).
 StoredVar(f, cat("m:", id)) :- LoadFromDataStructure(_, id, _, f).
+// Packed values (e.g. an ERC-6900 ModuleEntity = address || entityId): the address taken out of a stored
+// word by a constant shift or mask, and a stored value passed through memory at the same address.
+StoredVar(v, loc) :- StoredVar(x, loc), SHR(_, c, x, v), Variable_Value(c, _).
+StoredVar(v, loc) :- StoredVar(x, loc), AND(_, x, m, v), Variable_Value(m, _).
+StoredVar(v, loc) :- StoredVar(x, loc), AND(_, m, x, v), Variable_Value(m, _).
+StoredVar(v, loc) :- StoredVar(x, loc), MSTORE(_, a, x), MLOAD(_, a, v).
 
 // Calls to precompiles. The clientlib relation covers CALL only; solc emits STATICCALL for ecrecover.
 .decl Precompile(call: Statement, n: number)
