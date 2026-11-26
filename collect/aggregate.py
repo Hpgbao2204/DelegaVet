@@ -25,15 +25,15 @@ def main(argv: list[str] | None = None) -> None:
     src = str(args.type4 / f"auths_{args.chain}_*.csv")
     con = duckdb.connect()
     con.execute(f"SET threads={args.threads}")
-    con.execute(f"""CREATE VIEW a AS SELECT * FROM read_csv('{src}', header=true, union_by_name=true,
-        columns={{'chain':'INTEGER','block':'BIGINT','tx_hash':'VARCHAR','tx_index':'INTEGER','sender':'VARCHAR',
-                  'auth_index':'INTEGER','auth_chain_id':'BIGINT','account':'VARCHAR','delegate':'VARCHAR',
-                  'auth_nonce':'BIGINT','status':'INTEGER'}})""")
+    con.execute(f"""CREATE VIEW a AS SELECT * FROM read_csv('{src}', header=true, auto_detect=false,
+        columns={{'chain':'BIGINT','block':'BIGINT','tx_hash':'VARCHAR','tx_index':'BIGINT','sender':'VARCHAR',
+                  'auth_index':'BIGINT','auth_chain_id':'VARCHAR','account':'VARCHAR','delegate':'VARCHAR',
+                  'auth_nonce':'VARCHAR','status':'BIGINT'}})""")
     con.execute(f"COPY a TO '{args.out / 'auths.parquet'}' (FORMAT parquet, COMPRESSION zstd)")
     con.execute(f"""COPY (
         SELECT {args.chain} AS chain, lower(delegate) AS delegate, count(*) AS n_auth,
                count(DISTINCT account) AS n_accounts, min(block) AS first_block, max(block) AS last_block,
-               sum(CASE WHEN auth_chain_id = 0 THEN 1 ELSE 0 END) AS n_any_chain
+               sum(CASE WHEN auth_chain_id = '0' THEN 1 ELSE 0 END) AS n_any_chain
         FROM a WHERE delegate IS NOT NULL GROUP BY 2 ORDER BY n_auth DESC
     ) TO '{args.out / 'delegates.csv'}' (HEADER, DELIMITER ',')""")
     n_rows, n_del, n_acc = con.execute(
