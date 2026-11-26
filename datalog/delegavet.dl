@@ -377,7 +377,13 @@ MembershipChecked(s, id) :-
 DV_ModuleCall(b, cat("m:", id)) :- MembershipChecked(s, id), Statement_Block(s, b), !Precompile(s, _).
 DV_ModuleCall(b, loc) :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), StoredVar(t, loc).
 DV_Effect(b, "call") :- CALLCODE(s, _, _, _, _, _, _, _, _), Statement_Block(s, b).
-DV_Effect(b, "delegatecall") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), !Variable_Value(t, _), !StoredVar(t, _), !BeaconVar(t).
+DV_Effect(b, "delegatecall") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), !Variable_Value(t, _), !StoredVar(t, _), !BeaconVar(t), !SelfVar(t).
+
+// delegatecall(address(this), data) (multicall): the account runs its own code in the same frame, with
+// the same caller, so it re-enters the dispatcher in the current context; not an effect.
+.decl DV_SelfDelegate(b: Block)
+.output DV_SelfDelegate
+DV_SelfDelegate(b) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), SelfVar(t).
 DV_Effect(b, "create") :- CREATE(s, _, _, _, _), Statement_Block(s, b).
 DV_Effect(b, "create") :- CREATE2(s, _, _, _, _, _), Statement_Block(s, b).
 DV_Effect(b, "selfdestruct") :- SELFDESTRUCT(s, _), Statement_Block(s, b).

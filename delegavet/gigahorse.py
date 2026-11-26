@@ -91,6 +91,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     for x, e in _rows(out, "DV_Exit") if calls_rows else []:
         exits[x].add(e)
     global_edges = {(r[0], r[1]) for r in _rows(out, "DV_Edge")}
+    reentry = {r[0] for r in _rows(out, "DV_SelfDelegate")}
     if calls_rows:
         # Every supergraph edge except calls and the returns that match them is context-preserving:
         # local edges and the dispatcher's jumps into public functions alike. Calls and returns are
@@ -106,6 +107,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
                and (a, b) not in return_edges and not (a in calls and (a, b) in local)}
     else:
         raw = set(global_edges)
+        raw |= {(b, e) for b in reentry for e in entries}  # re-enter the dispatcher, same context
     # Split each block that jumps on a phi of conditions into one copy per predecessor, so the operand
     # that holds on that path guards the copy's outgoing edge (guards combined with "or").
     phi: dict[str, dict[tuple[str, str], set[Guard]]] = defaultdict(lambda: defaultdict(set))
@@ -182,7 +184,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
         dcall_targets[normalize_const(k)].append(b)
     p.validate()
     if calls_rows:
-        q, clone_of = _expand_call_strings(p, calls, exits)
+        q, clone_of = _expand_call_strings(p, calls, exits, reentry, entries)
         if not _keeps_relevant_blocks(out, code_hash, q):
             raise _Fallback()
         p = q
@@ -205,7 +207,8 @@ def _keeps_relevant_blocks(out: Path, code_hash: str | None, q: Program) -> bool
 
 
 def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
-                         exits: dict[str, set[str]]) -> tuple[Program, dict[str, list[str]]]:
+                         exits: dict[str, set[str]], reentry: set[str] = frozenset(),
+                         entries: list[str] = ()) -> tuple[Program, dict[str, list[str]]]:
     """Clone nodes per call string: a call site pushes itself, an exit of the callee pops and returns
     only to the return block of that site."""
     succs = p.succs()
@@ -239,6 +242,9 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
             if n in ctx or len(ctx) >= MAX_CALL_DEPTH:
                 raise _Fallback()  # recursion or very deep nesting: use the context-insensitive graph
             q.edges.append(Edge(src, visit(entry, ctx + (n,))))
+        if n in reentry:  # self delegate call: the dispatcher again, at top level, same frame context
+            for e in entries:
+                q.edges.append(Edge(src, visit(e, ())))
         if n in exits and ctx:
             site = ctx[-1]
             for entry, ret in calls.get(site, []):

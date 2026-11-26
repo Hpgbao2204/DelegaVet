@@ -121,3 +121,14 @@ def test_call_strings_return_to_the_right_call_site(tmp_path):
     assert analyze_code(p).verdict is Verdict.ALLOW
     q, _ = load_program(tmp_path, call_strings=False)
     assert analyze_code(q).verdict is Verdict.BLOCK
+
+
+def test_self_delegatecall_reenters_dispatcher_in_same_context(tmp_path):
+    # multicall: an unguarded function delegatecalls address(this); the effect is guarded by caller==self.
+    base(tmp_path, ["0x0", "mc", "chk", "pay"], [("0x0", "mc"), ("0x0", "chk"), ("chk", "pay")])
+    write(tmp_path, "DV_Guard", [("chk", "pay", "caller==address", "-", "-", "-")])
+    write(tmp_path, "DV_Effect", [("pay", "call")])
+    write(tmp_path, "DV_SelfDelegate", [("mc",)])
+    p, _ = load_program(tmp_path)
+    assert ("mc", "0x0") in {(e.src, e.dst) for e in p.edges}
+    assert analyze_code(p).verdict is Verdict.ALLOW  # the guard still applies inside the re-entry

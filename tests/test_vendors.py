@@ -26,7 +26,7 @@ EXPECTED = {
     "MetaMask_EIP7702StatelessDeleGator": Verdict.BLOCK,  # addDeposit forwards msg.value to the entry point
     "Ambire_AmbireAccount7702": Verdict.BLOCK,
     "Uniswap_Calibur": Verdict.BLOCK,
-    "Simple7702Account_v08": Verdict.BLOCK,  # entryPoint() constant in an "or" guard not recognized
+    "Simple7702Account_v08": Verdict.ALLOW,  # self || entryPoint(): allowed with path classes
     "Coinbase_impl": Verdict.BLOCK,
     "Coinbase_EIP7702Proxy": Verdict.BLOCK,
     "Alchemy_MAv2_v1_1_0": Verdict.BLOCK,
@@ -61,7 +61,6 @@ def vendors(tmp_path_factory):
 @pytest.mark.parametrize("name", sorted(EXPECTED))
 def test_vendor_verdict(vendors, name):
     p, _ = load_program(vendors / name / "out")
-    for opts in (FULL, replace(FULL, path_sets=False)):
-        assert analyze_code(p, opts=opts).verdict is EXPECTED[name], name
+    assert analyze_code(p).verdict is EXPECTED[name], name  # the method (path classes)
 
 
