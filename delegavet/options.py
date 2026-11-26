@@ -13,6 +13,7 @@ class Options:
     nonzero_check: bool = True  # off = signer-vs-slot comparison yields key(s) without a nonzero check
     digest_check: bool = True  # off = any signature of A yields sig
     context_check: bool = True  # off = skip the storage check of the account
+    proxy_resolution: bool = True  # off = code selected by a fixed slot stays undecided (no resolution)
 
 
 FULL = Options()
@@ -25,4 +26,5 @@ ABLATIONS: dict[str, Options] = {
     "no nonzero check on signers": replace(FULL, nonzero_check=False),
     "no digest check": replace(FULL, digest_check=False),
     "no context check": replace(FULL, context_check=False),
+    "no proxy resolution": replace(FULL, proxy_resolution=False),
 }

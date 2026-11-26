@@ -19,6 +19,7 @@ EXPECTED_LEAKS = {
     "no nonzero check on signers": {"P4"},
     "no digest check": {"P5"},
     "no context check": {"P8"},
+    "no proxy resolution": set(),  # resolution only changes how proxies are decided, never admits a flaw
 }
 
 

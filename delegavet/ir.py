@@ -81,6 +81,8 @@ class Program:
     """Nodes at which validateUserOp returns success (the set V)."""
     storage_selected: bool = False
     """Code that runs is selected by a storage location or beacon (StorSel)."""
+    dynamic_selected: bool = False
+    """Code selected by a beacon or a mapping element: not resolvable at the signing state (undecided)."""
     proxy_slots: dict[str, list[str]] = field(default_factory=dict)
     """Storage location -> blocks whose delegate call targets the address stored there (proxies)."""
     extra_locations: set[str] = field(default_factory=set)

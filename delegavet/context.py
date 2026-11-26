@@ -67,12 +67,14 @@ def vet(
         return Decision(Verdict.BLOCK, ["empty chain scope"])
     if any(h is None for h in hashes.values()):
         return Decision(Verdict.BLOCK, [f"delegate has no code on chain {j}" for j, h in hashes.items() if h is None])
+    # code_hash covers the code of D and of its constant delegate-call targets. Implementations selected
+    # by a proxy slot may differ per chain: each P_j is resolved and analysed on its own chain below.
     if len(set(hashes.values())) > 1:
         return Decision(Verdict.BLOCK, ["delegate code differs across chains in scope"])
     for j, state in chains.items():
         res = analyze(j, hashes[j])
         slots = res.facts.program.proxy_slots
-        if slots and resolve_proxy is not None and opts.context_check:
+        if slots and resolve_proxy is not None and opts.proxy_resolution and opts.context_check:
             impls = {}
             for loc in sorted(slots):
                 word = state.storage(account, loc)

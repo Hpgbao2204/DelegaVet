@@ -270,7 +270,7 @@ DV_Bound(call) :- Digest(call, _), !DigestUnbound(call).
 .output DV_Effect
 DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _).
 DV_Effect(b, "call") :- CALLCODE(s, _, _, _, _, _, _, _, _), Statement_Block(s, b).
-DV_Effect(b, "delegatecall") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), !Variable_Value(t, _), !StoredVar(t, _).
+DV_Effect(b, "delegatecall") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), !Variable_Value(t, _), !StoredVar(t, _), !BeaconVar(t).
 DV_Effect(b, "create") :- CREATE(s, _, _, _, _), Statement_Block(s, b).
 DV_Effect(b, "create") :- CREATE2(s, _, _, _, _, _), Statement_Block(s, b).
 DV_Effect(b, "selfdestruct") :- SELFDESTRUCT(s, _), Statement_Block(s, b).
@@ -289,7 +289,18 @@ DV_DelegateConst(b, k) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(
 // can resolve the implementation from the account's storage
 .decl DV_StorSel(b: Block, loc: symbol)
 .output DV_StorSel
-DV_StorSel(b, loc) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), StoredVar(t, loc).
+DV_StorSel(b, loc) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), StoredVar(t, loc), substr(loc, 0, 2) = "g:".
+
+// Code selected by a beacon (the target comes back from a call) or by a mapping element: not a fixed
+// location of A, so it cannot be resolved at the signing state, and the verdict is undecided.
+.decl BeaconVar(v: Variable)
+BeaconVar(v) :- ExternalCall_ActualReturn(_, f, _), AddrFlow(f, v).
+BeaconVar(f) :- ExternalCall_ActualReturn(_, f, _).
+
+.decl DV_DynSel(b: Block, kind: symbol)
+.output DV_DynSel
+DV_DynSel(b, "beacon") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), BeaconVar(t), !Variable_Value(t, _).
+DV_DynSel(b, "mapping") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), StoredVar(t, loc), substr(loc, 0, 2) = "m:".
 
 .decl DV_Write(b: Block, loc: symbol)
 .output DV_Write

@@ -87,6 +87,7 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict
         b, loc = row[0], (row[1] if len(row) > 1 else "?")
         p.proxy_slots.setdefault(loc, []).append(b)
     p.storage_selected = bool(p.proxy_slots)
+    p.dynamic_selected = bool(_rows(out, "DV_DynSel"))
     dcall_targets: dict[str, list[str]] = defaultdict(list)
     for b, k in _rows(out, "DV_DelegateConst"):
         dcall_targets[normalize_const(k)].append(b)
@@ -118,3 +119,6 @@ def merge_library(program: Program, library: Program, prefix: str, call_blocks: 
         program.edges.append(Edge(b, rename[library.entry]))
     program.validation_success |= {rename[v] for v in library.validation_success}
     program.storage_selected |= library.storage_selected
+    program.dynamic_selected |= library.dynamic_selected
+    for loc, blocks in library.proxy_slots.items():
+        program.proxy_slots.setdefault(loc, []).extend(rename[b] for b in blocks)

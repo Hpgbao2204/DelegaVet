@@ -62,3 +62,37 @@ def test_upgrade_path_without_owner_authority_is_not_allowed():
     d = run(proxy(False), "0x" + "0" * 24 + "11" * 20, impl(True))
     assert d.verdict is not Verdict.ALLOW
     assert any("writable without owner authority" in r for r in d.reasons)
+
+
+def test_implementations_may_differ_per_chain_and_verdicts_join_by_max():
+    res = analyze_code(proxy(True))
+    good = FakeChain(codes={DELEGATE: "h"})
+    good.storage_of[(ACCOUNT, SLOT)] = "0x" + "0" * 24 + "11" * 20
+    bad = FakeChain(codes={DELEGATE: "h"})
+    bad.storage_of[(ACCOUNT, SLOT)] = "0x" + "0" * 24 + "22" * 20
+    impls = {"0x" + "11" * 20: impl(True), "0x" + "22" * 20: impl(False)}
+    resolver = make_resolver(lambda chain, addr: impls[addr])
+    d = vet(ACCOUNT, DELEGATE, {1: good}, lambda j, h: res, resolve_proxy=resolver)
+    assert d.verdict is Verdict.ALLOW
+    d = vet(ACCOUNT, DELEGATE, {1: good, 8453: bad}, lambda j, h: res, resolve_proxy=resolver)
+    assert d.verdict is Verdict.BLOCK  # no cross-chain mismatch block; the bad implementation decides
+    assert not any("differs across chains" in r for r in d.reasons)
+
+
+def test_resolution_switched_off_by_option():
+    from delegavet.options import ABLATIONS
+
+    res = analyze_code(proxy(True))
+    st = FakeChain(codes={DELEGATE: "h"})
+    st.storage_of[(ACCOUNT, SLOT)] = "0x" + "0" * 24 + "11" * 20
+    d = vet(ACCOUNT, DELEGATE, {1: st}, lambda j, h: res, resolve_proxy=make_resolver(lambda c, a: impl(True)),
+            opts=ABLATIONS["no proxy resolution"])
+    assert d.verdict is Verdict.UNDECIDED
+
+
+def test_beacon_selected_code_is_undecided():
+    b = ProgramBuilder()
+    b.node("fallback").edge("entry", "fallback")
+    p = b.build()
+    p.dynamic_selected = True
+    assert analyze_code(p).verdict is Verdict.UNDECIDED

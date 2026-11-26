@@ -112,10 +112,12 @@ def analyze_code(
     if hard:
         verdict = Verdict.BLOCK
         reasons += [f"unauthorized effect at {n} ({ctx})" for n, ctx in hard]
-    elif tops or unauthorized or program.storage_selected:
+    elif tops or unauthorized or program.storage_selected or program.dynamic_selected:
         verdict = Verdict.UNDECIDED
         reasons += [f"unresolved control flow at {n}" for n in tops]
         reasons += [f"effect at {n} ({ctx}) rests on an unbound signature" for n, ctx in unauthorized]
+        if program.dynamic_selected:
+            reasons.append("code selected by a beacon or a mapping element")
         if program.storage_selected:
             reasons.append("code selected by storage or beacon")
     else:
