@@ -16,6 +16,6 @@ set -a; source $DV/.env; set +a
 cd $DV_CODE
 C=${DV_CHAIN:?set DV_CHAIN}
 OUT=$DV/data/chains/$C
-$VENV/bin/python -m collect.aggregate --chain $C --type4 $DV/data/type4 --out $OUT --threads 4 || exit 1
+[ -s $OUT/delegates.csv ] || $VENV/bin/python -m collect.aggregate --chain $C --type4 $DV/data/type4 --out $OUT --threads 4 || exit 1
 $VENV/bin/python -m collect.fetch_code --index $OUT/delegates.csv --out $OUT/code --cache $DV/cache/rpc.sqlite --rate 10 || exit 1
 echo "chain $C: $(ls $OUT/code/hex | wc -l) distinct codes"
