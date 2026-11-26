@@ -20,6 +20,7 @@ EXPECTED_LEAKS = {
     "no digest check": {"P5"},
     "no context check": {"P8"},
     "no proxy resolution": set(),  # resolution only changes how proxies are decided, never admits a flaw
+    "no path classes": set(),  # intersection is coarser: it can only lose admission, never admit a flaw
 }
 
 

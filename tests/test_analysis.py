@@ -260,8 +260,8 @@ def test_or_guard_with_entry_point_is_allowed_only_with_path_sets():
     from delegavet.options import FULL
 
     p = or_guarded(caller_is(EP))
-    assert analyze_code(p).verdict is Verdict.BLOCK  # intersection of {own} and {cst(E)} is empty
-    assert analyze_code(p, opts=replace(FULL, path_sets=True)).verdict is Verdict.ALLOW
+    assert analyze_code(p, opts=replace(FULL, path_sets=False)).verdict is Verdict.BLOCK  # intersection is empty
+    assert analyze_code(p).verdict is Verdict.ALLOW  # path classes are the default
 
 
 def test_or_guard_with_operator_constant_stays_blocked():
@@ -279,4 +279,4 @@ def test_path_sets_agree_on_suite(case, run_vet):
 
     from delegavet.options import FULL
 
-    assert analyze_code(case.program, opts=replace(FULL, path_sets=True)).verdict is analyze_code(case.program).verdict
+    assert analyze_code(case.program, opts=replace(FULL, path_sets=False)).verdict is analyze_code(case.program).verdict

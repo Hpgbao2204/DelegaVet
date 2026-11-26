@@ -14,7 +14,7 @@ class Options:
     digest_check: bool = True  # off = any signature of A yields sig
     context_check: bool = True  # off = skip the storage check of the account
     proxy_resolution: bool = True  # off = code selected by a fixed slot stays undecided (no resolution)
-    path_sets: bool = False  # on = decide authorization per path class (guards combined with "or")
+    path_sets: bool = True  # decide authorization per path class (guards combined with "or"); off = intersection
 
 
 FULL = Options()
@@ -28,4 +28,5 @@ ABLATIONS: dict[str, Options] = {
     "no digest check": replace(FULL, digest_check=False),
     "no context check": replace(FULL, context_check=False),
     "no proxy resolution": replace(FULL, proxy_resolution=False),
+    "no path classes": replace(FULL, path_sets=False),
 }

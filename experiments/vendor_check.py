@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> None:
         except Exception as exc:
             table[h.stem] = {"error": str(exc)}
             continue
-        row = {"intersection": str(analyze_code(p).verdict),
+        row = {"intersection": str(analyze_code(p, opts=replace(FULL, path_sets=False)).verdict),
                "path_sets": str(analyze_code(p, opts=replace(FULL, path_sets=True)).verdict)}
         r = analyze_code(p, opts=replace(FULL, path_sets=True))
         row["reasons_path_sets"] = r.reasons[:3]
@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> None:
             impl = None
             if h.stem == "Coinbase_EIP7702Proxy" and (work / "Coinbase_impl" / "out").exists():
                 impl, _ = load_program(work / "Coinbase_impl" / "out")
-            for mode, opts in (("intersection", FULL), ("path_sets", replace(FULL, path_sets=True))):
+            for mode, opts in (("intersection", replace(FULL, path_sets=False)), ("path_sets", replace(FULL, path_sets=True))):
                 for label, im in (("unset", None), ("impl", impl)):
                     if label == "impl" and im is None:
                         continue
