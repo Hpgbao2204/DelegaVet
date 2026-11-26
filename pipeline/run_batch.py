@@ -63,9 +63,10 @@ def run_gigahorse(gdir: Path, hex_files: list[Path], work: Path, jobs: int, time
             os.replace(tmp, shared / f.name)
 
 
-def resolve(work: Path, name: str, addresses: dict[str, str], seen: frozenset[str] = frozenset()):
+def resolve(work: Path, name: str, addresses: dict[str, str], seen: frozenset[str] = frozenset(),
+            call_strings: bool = True):
     """Program P of a contract: its code plus, transitively, the code of constant delegate-call targets."""
-    program, dcalls = load_program(work / name / "out", code_hash=name)
+    program, dcalls = load_program(work / name / "out", code_hash=name, call_strings=call_strings)
     resolved = []
     variant = name[name.rfind("_v"):] if "_v" in name else ""
     for target, blocks in sorted(dcalls.items()):
@@ -75,7 +76,7 @@ def resolve(work: Path, name: str, addresses: dict[str, str], seen: frozenset[st
         if lib is None or lib in seen or lib == name:
             mark_unresolved(program, blocks)
             continue
-        lib_program, lib_resolved = resolve(work, lib, addresses, seen | {name})
+        lib_program, lib_resolved = resolve(work, lib, addresses, seen | {name}, call_strings)
         merge_library(program, lib_program, lib, blocks)
         resolved += [lib, *lib_resolved]
     return program, resolved

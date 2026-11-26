@@ -21,6 +21,13 @@ EXPECTED_LEAKS = {
     "no context check": {"P8"},
     "no proxy resolution": set(),  # resolution only changes how proxies are decided, never admits a flaw
     "no path classes": set(),  # intersection is coarser: it can only lose admission, never admit a flaw
+    # precision elements: removing them can only turn allow/undecided into block, never admit a flaw
+    "no guard lifting": set(),
+    "no call strings": set(),
+    "K=1": set(),
+    "no T_c": set(),
+    "no mem": set(),
+    "no phi pruning": set(),
 }
 
 

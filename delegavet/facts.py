@@ -34,7 +34,7 @@ def guard_atoms(guard: Guard | None, context: str, opts: Options = FULL) -> froz
     if k is GuardKind.CALLER_EQ_ADDRESS:
         return frozenset({OWN}) if context == EXT else frozenset()
     if k is GuardKind.CALLER_MEMBER:  # in a self frame the caller is A: the test says nothing
-        return frozenset({mem(guard.location)}) if context == EXT else frozenset()
+        return frozenset({mem(guard.location)}) if context == EXT and opts.membership else frozenset()
     if k is GuardKind.CALLER_EQ_SLOAD:
         return frozenset({key(guard.location)}) if context == EXT else frozenset()
     if k is GuardKind.REC_EQ_ADDRESS:

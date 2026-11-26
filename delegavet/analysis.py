@@ -322,7 +322,7 @@ def analyze_code(
     from .atoms import normalize_const
 
     eps_n = {normalize_const(e) for e in entry_points}
-    tc = frozenset(cst(k) for k in contract_constants if normalize_const(k) not in eps_n)
+    tc = frozenset(cst(k) for k in contract_constants if normalize_const(k) not in eps_n)         if opts.contract_callers else frozenset()
     installable = _installable_modules(program, facts, disj)
 
     def module_gated(d) -> bool:

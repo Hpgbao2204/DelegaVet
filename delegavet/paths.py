@@ -36,7 +36,8 @@ def minimal(sets: set[Conj]) -> frozenset[Conj]:
     return frozenset(keep)
 
 
-def infer_paths(program: Program, opts: Options = FULL, cap: int = 16) -> tuple[Facts, dict[tuple[str, str], frozenset[Conj]]]:
+def infer_paths(program: Program, opts: Options = FULL, cap: int | None = None) -> tuple[Facts, dict[tuple[str, str], frozenset[Conj]]]:
+    cap = opts.path_cap if cap is None else cap
     program.validate()
     universe = atom_universe(program, opts)
     reachable, sites = _reachability(program)
@@ -47,7 +48,7 @@ def infer_paths(program: Program, opts: Options = FULL, cap: int = 16) -> tuple[
     def feasible(d: Conj, vreq) -> bool:
         """Infeasible-path pruning on phi constants: drop a class whose tag gives the tested value a
         constant that contradicts the branch. Classes without a tag for the value are kept."""
-        if vreq is None:
+        if vreq is None or not opts.phi_pruning:
             return True
         var, const, equal = vreq
         for a in d:

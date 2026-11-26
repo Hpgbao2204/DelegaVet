@@ -18,3 +18,15 @@ client at or after the last fix listed here (the `commit` field of every result 
 
 Data-pipeline issues (not analyzer soundness): HyperSync authorization lists arrive as a binary blob;
 429/IncompleteRead during export (resumable checkpoints); D = 0x0 is a revocation, not a missing code.
+
+## Known limitations (threats to validity)
+
+* Value equality through memory (root-key recognition, e.g. Calibur's `abi.encode(address(this))` read back
+  as the signer): a place counts as holding ADDRESS only if it is stored once through a pointer with a
+  single known allocation. MSTOREs through pointers that the analysis cannot resolve are not counted as
+  aliasing stores. solc's code generation does not write through such pointers, but hand-written
+  assembly could; a store there could make a non-ADDRESS signer look like the root key.
+* Guard lifting is per frame: a guard in a caller frame whose revert would also roll back the effect is
+  not lifted (conservative). The Par condition for lifted signatures is approximated: a lifted sig counts
+  only if every call at the effect has constant target, value and data; otherwise it is sigw.
+* Unresolved control flow counts as a possible successful exit (lifting is weaker, never unsound).
