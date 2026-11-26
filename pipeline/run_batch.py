@@ -22,6 +22,8 @@ from delegavet.atoms import normalize_const
 from delegavet.gigahorse import load_program, mark_unresolved, merge_library
 
 CLIENT = Path(__file__).resolve().parent.parent / "datalog" / "delegavet.dl"
+_commit_file = Path(__file__).resolve().parent.parent / "COMMIT"
+COMMIT = _commit_file.read_text().strip() if _commit_file.exists() else "unknown"
 
 
 def run_gigahorse(gdir: Path, hex_files: list[Path], work: Path, jobs: int, timeout: int, extra: list[str]) -> None:
@@ -99,7 +101,7 @@ def contract_constants(chain: int | None, consts: set[str], cache_path: str | No
 
 def analyse(work: Path, name: str, addresses: dict[str, str] | None = None, chain: int | None = None,
             cache_path: str | None = None) -> dict:
-    rec: dict = {"name": name}
+    rec: dict = {"name": name, "commit": COMMIT}
     t0 = time.perf_counter()
     try:
         program, libs = resolve(work, name, addresses or {})

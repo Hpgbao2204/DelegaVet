@@ -23,6 +23,18 @@ from collections import Counter
 from pathlib import Path
 
 
+def category(reasons: list[str]) -> str:
+    """Main reason class of an undecided code-level verdict."""
+    text = " ".join(reasons)
+    for key, label in (("no graph", "resolution"), ("unresolved control flow", "top"),
+                       ("cst_contract_caller", "cst_contract_caller"), ("module", "module"),
+                       ("unbound signature", "sigw"), ("selected by storage", "StorSel"),
+                       ("beacon or a mapping", "dynamic"), ("mem_history", "mem_history")):
+        if key in text:
+            return label
+    return "other"
+
+
 def block_times(chain: int, first: int, last: int) -> tuple[int, int, int, int]:
     from collect.rpc import RpcClient
 
@@ -43,13 +55,15 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
 
-    verdict, reason = {}, {}
+    verdict, reason, all_reasons, commits = {}, {}, {}, set()
     for line in args.results.read_text().splitlines():
         if line.strip():
             r = json.loads(line)
             key = r["name"].replace("sha3_", "sha3:")
             verdict[key] = r["verdict"]
             reason[key] = (r.get("reasons") or ["-"])[0].split(" at ")[0]
+            all_reasons[key] = r.get("reasons") or []
+            commits.add(r.get("commit", "unknown"))
     code_of = {}
     for r in csv.DictReader((args.chain_dir / "code" / "delegates.csv").open()):
         code_of[r["delegate"].lower()] = r["code_hash"] or "nocode"
@@ -77,14 +91,15 @@ def main(argv: list[str] | None = None) -> None:
     by_verdict = con.execute("""SELECT verdict, count(DISTINCT delegate), count(*), count(DISTINCT account)
                                 FROM j GROUP BY 1""").fetchall()
     codes = Counter(verdict.get(c, "missing") for c in set(code_of.values()) if c != "nocode")
-    reasons = Counter(reason[c] for c in set(code_of.values()) if c in reason and verdict[c] != "allow")
+    reasons = Counter(category(all_reasons[c]) for c in set(code_of.values()) if c in all_reasons and verdict[c] == "undecided")
     n_codes = sum(codes.values()) or 1
     reject = sum(v for k, v in codes.items() if k in ("block", "undecided"))
     summary = {
         "chain": args.chain,
         "distinct_codes_by_verdict": dict(codes),
         "by_verdict": {v: {"delegates": d, "authorizations": n, "accounts": a} for v, d, n, a in by_verdict},
-        "top_reasons": reasons.most_common(10),
+        "undecided_reasons": dict(reasons),
+        "commits": sorted(commits),
         "reject_pct_codes": round(100 * reject / n_codes, 2),
         "block_only_pct_codes": round(100 * codes.get("block", 0) / n_codes, 2),
         "blocks": [first, last],
