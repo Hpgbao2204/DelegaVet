@@ -385,6 +385,9 @@ OpFieldOff(b, 0) :- OpBase(b).
 OpFieldOff(off, n / 32) :- OpBase(b), (ADD(_, b, c, off) ; ADD(_, c, b, off)), Variable_NumericValue(c, n),
   n >= 32, n <= 256, n % 32 = 0.
 
+// unoptimized code adds zero offsets: base + 0 + 0
+OpFieldOff(x, k) :- OpFieldOff(off, k), (ADD(_, off, c, x) ; ADD(_, c, off, x)), Variable_Value(c, "0x0").
+
 // the IR pipeline folds base + 32k into calldataload(4) + (4 + 32k)
 .decl OpRaw(p: Variable)
 OpRaw(p) :- CALLDATALOAD(st, f4, p), Variable_Value(f4, "0x4"), Statement_Function(st, f), ValidationFunction(f).
