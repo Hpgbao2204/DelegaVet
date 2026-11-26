@@ -11,10 +11,10 @@
 #SBATCH --gres=gpu:1g.18gb:1
 # Merge shard results and print the verdict distribution.
 source /datastore/$USER/delegavet/code/hpc/env.sh
-cat $DV/runs/full/shard_*/results.jsonl > $DV/runs/full/results.jsonl
+R=${DV_RUN_DIR:-$DV/runs/full}; cat $R/shard_*/results.jsonl > $R/results.jsonl; export R
 $VENV/bin/python - <<'PY'
 import json, os, collections
-recs = [json.loads(l) for l in open(os.environ["DV"] + "/runs/full/results.jsonl")]
+recs = [json.loads(l) for l in open(os.environ["R"] + "/results.jsonl")]
 print(len(recs), "codes", dict(collections.Counter(r["verdict"] for r in recs)))
 reasons = collections.Counter(r["reasons"][0].split(" at ")[0] if r.get("reasons") else "-" for r in recs if r["verdict"] != "allow")
 print("first reasons:", reasons.most_common(10))

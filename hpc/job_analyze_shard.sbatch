@@ -15,7 +15,7 @@ cd $DV_CODE
 SHARDS=${DV_SHARDS:-30}
 i=$SLURM_ARRAY_TASK_ID
 HEX=${DV_HEX:-$DV/data/code/hex}
-SH=$DV/runs/full/shard_$i
+SH=${DV_RUN_DIR:-$DV/runs/full}/shard_$i
 mkdir -p $SH/hex
 $VENV/bin/python - "$HEX" "$SH/hex" "$SHARDS" "$i" <<'PY'
 import os, sys
