@@ -34,3 +34,20 @@ def test_handle_ops_encoding_layout():
     w = lambda i: int.from_bytes(data[4 + 32 * i: 4 + 32 * (i + 1)], "big")
     assert w(0) == 64 and w(2) == 1 and w(3) == 32  # ops offset, array length, tuple offset
     assert w(4) == int(ACCOUNT, 16)  # sender
+
+
+def test_rq1_rates_and_ci(tmp_path):
+    import json
+
+    from experiments.rq1 import main
+
+    (tmp_path / "labels.csv").write_text("code_hash,label,sources,addresses,conflict\n"
+                                         "sha3:a,malicious,huang2026,1:0x1,0\nsha3:b,benign,vendor:X,1:0x2,0\n"
+                                         "sha3:c,benign,manual,1:0x3,0\n")
+    (tmp_path / "r.jsonl").write_text("\n".join(json.dumps({"name": n, "verdict": v}) for n, v in
+                                                [("sha3_a", "block"), ("sha3_b", "allow"), ("sha3_c", "undecided")]))
+    main(["--labels", str(tmp_path / "labels.csv"), "--results", str(tmp_path / "r.jsonl"), "--out", str(tmp_path / "o.json")])
+    o = json.loads((tmp_path / "o.json").read_text())
+    assert o["DelegaVet"]["mal_allowed_pct"] == 0 and o["DelegaVet"]["ben_allowed_code_pct"] == 50
+    assert o["DelegaVet"]["ben_undecided_pct"] == 50
+    assert o["B0 allow-list"]["ben_allowed_code_pct"] == 50
