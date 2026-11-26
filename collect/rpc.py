@@ -107,7 +107,8 @@ class RpcClient:
         for attempt in range(self.max_retries):
             ep = self.endpoints[self._next % len(self.endpoints)]
             self._next += 1
-            ep.bucket.take(len(payload))
+            # a batch costs one token per call, capped at the bucket size so a large batch can still go
+            ep.bucket.take(min(len(payload), ep.bucket.capacity))
             try:
                 out = self.transport(ep.url, payload)
                 if any("error" in r and r["error"].get("code") in (-32005, 429) for r in out):

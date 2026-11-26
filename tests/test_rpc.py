@@ -64,3 +64,13 @@ def test_retries_with_backoff_on_rate_limit():
     rpc = make_client(transport)
     assert rpc.get_code(["0xaa"]) == ["0x"]
     assert state["n"] == 3
+
+
+def test_batch_larger_than_bucket_does_not_stall():
+    def transport(url, payload):
+        return [{"id": p["id"], "result": "0x"} for p in payload]
+
+    c = FakeClock()
+    rpc = RpcClient(1, [Endpoint("x", TokenBucket(10, clock=c.now, sleep=c.sleep))], batch_size=50,
+                    transport=transport, sleep=c.sleep)
+    assert rpc.get_code([f"0x{i:02x}" for i in range(120)]) == ["0x"] * 120
