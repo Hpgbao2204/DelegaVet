@@ -79,7 +79,25 @@ def resolve(work: Path, name: str, addresses: dict[str, str], seen: frozenset[st
     return program, resolved
 
 
-def analyse(work: Path, name: str, addresses: dict[str, str] | None = None) -> dict:
+_CODE_CACHE: dict[tuple[int, str], bool] = {}
+
+
+def contract_constants(chain: int | None, consts: set[str], cache_path: str | None = None) -> frozenset[str]:
+    """Which guard constants have code on the chain (T_c). Without a chain, none (conservative: block)."""
+    if chain is None or not consts:
+        return frozenset()
+    from collect.rpc import RpcClient
+
+    todo = sorted(k for k in consts if (chain, k) not in _CODE_CACHE)
+    if todo:
+        rpc = RpcClient.from_env(chain, cache_path=cache_path)
+        for k, code in zip(todo, rpc.get_code(todo)):
+            _CODE_CACHE[(chain, k)] = bool(code) and code not in ("0x", "0x0")
+    return frozenset(k for k in consts if _CODE_CACHE[(chain, k)])
+
+
+def analyse(work: Path, name: str, addresses: dict[str, str] | None = None, chain: int | None = None,
+            cache_path: str | None = None) -> dict:
     rec: dict = {"name": name}
     t0 = time.perf_counter()
     try:
@@ -87,13 +105,19 @@ def analyse(work: Path, name: str, addresses: dict[str, str] | None = None) -> d
     except Exception as exc:  # missing or incomplete graph
         rec.update(verdict=str(Verdict.UNDECIDED), reasons=[f"no graph: {exc}"], top=True)
         return rec
-    res = analyze_code(program)
+    from delegavet.analysis import constant_callers
+
+    consts = constant_callers(program)
+    tc = contract_constants(chain, consts, cache_path)
+    if consts:
+        rec["constant_callers"] = {k: (k in tc) for k in sorted(consts)}
+    res = analyze_code(program, contract_constants=tc)
     # verdict uses path classes (the method); verdict_intersection is the "no path classes" ablation.
     from dataclasses import replace as _replace
 
     from delegavet.options import FULL as _FULL
 
-    ri = analyze_code(program, opts=_replace(_FULL, path_sets=False))
+    ri = analyze_code(program, opts=_replace(_FULL, path_sets=False), contract_constants=tc)
     rec["verdict_intersection"] = str(ri.verdict)
     rec["verdict_paths"] = str(res.verdict)
     if res.unauthorized:
@@ -139,6 +163,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--skip-decompile", action="store_true")
+    ap.add_argument("--chain", type=int, default=None, help="chain id: read code of guard constants (T_c)")
+    ap.add_argument("--rpc-cache", default=None)
     args, extra = ap.parse_known_args(argv)
     work = args.work or args.out.with_suffix(".work")
     work.mkdir(parents=True, exist_ok=True)
@@ -151,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     counts: dict[str, int] = {}
     with args.out.open("w") as fh:
         for h in hex_files:
-            rec = analyse(work, h.stem, addresses)
+            rec = analyse(work, h.stem, addresses, args.chain, args.rpc_cache)
             counts[rec["verdict"]] = counts.get(rec["verdict"], 0) + 1
             fh.write(json.dumps(rec) + "\n")
     print(json.dumps({"contracts": len(hex_files), **counts}), flush=True)

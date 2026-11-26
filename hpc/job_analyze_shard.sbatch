@@ -10,6 +10,7 @@
 # Resumable: a rerun keeps the shard's working directory and only analyses what is missing.
 set -uo pipefail
 source /datastore/$USER/delegavet/code/hpc/env.sh
+set -a; source $DV/.env; set +a   # RPC for the code of guard constants (T_c); values are never printed
 module load boost/1.81.0
 cd $DV_CODE
 SHARDS=${DV_SHARDS:-30}
@@ -29,4 +30,4 @@ for f in mine:
 print(f"shard {i}/{n}: {len(mine)} of {len(files)} codes")
 PY
 $VENV/bin/python -m pipeline.run_batch --hex-dir $SH/hex --out $SH/results.jsonl --work $SH/work \
-  --gigahorse $GIGAHORSE_DIR --jobs ${SLURM_CPUS_PER_TASK:-4} --timeout ${DV_TIMEOUT:-120} ${DV_GH_FLAGS:-}
+  --gigahorse $GIGAHORSE_DIR --jobs ${SLURM_CPUS_PER_TASK:-4} --timeout ${DV_TIMEOUT:-120} ${DV_CHAIN:+--chain $DV_CHAIN --rpc-cache $DV/cache/rpc.sqlite} ${DV_GH_FLAGS:-}

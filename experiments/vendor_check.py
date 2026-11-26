@@ -75,7 +75,7 @@ def main(argv: list[str] | None = None) -> None:
                 (hexdir / "Coinbase_impl.hex").write_text(code[2:] + "\n")
     subprocess.run([sys.executable, "-m", "pipeline.run_batch", "--hex-dir", str(hexdir),
                     "--out", str(args.out / "results.jsonl"), "--jobs", "4", "--timeout", "600",
-                    "--rerun_clients"], check=False)
+                    "--chain", str(args.chain), "--rerun_clients"], check=False)
     work = args.out / "results.work"
     table = {}
     for h in sorted(hexdir.glob("*.hex")):
@@ -84,9 +84,13 @@ def main(argv: list[str] | None = None) -> None:
         except Exception as exc:
             table[h.stem] = {"error": str(exc)}
             continue
-        row = {"intersection": str(analyze_code(p, opts=replace(FULL, path_sets=False)).verdict),
-               "path_sets": str(analyze_code(p, opts=replace(FULL, path_sets=True)).verdict)}
-        r = analyze_code(p, opts=replace(FULL, path_sets=True))
+        from delegavet.analysis import constant_callers
+        from pipeline.run_batch import contract_constants
+
+        tc = contract_constants(args.chain, constant_callers(p))
+        row = {"intersection": str(analyze_code(p, opts=replace(FULL, path_sets=False), contract_constants=tc).verdict),
+               "path_sets": str(analyze_code(p, opts=replace(FULL, path_sets=True), contract_constants=tc).verdict)}
+        r = analyze_code(p, opts=replace(FULL, path_sets=True), contract_constants=tc)
         row["reasons_path_sets"] = r.reasons[:3]
         if p.proxy_slots:
             impl = None

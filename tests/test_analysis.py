@@ -335,3 +335,37 @@ def test_deposit_next_to_a_plain_call_keeps_the_call():
     b = ProgramBuilder()
     b.node("n", effects=[Effect(EffectKind.DEPOSIT), Effect(EffectKind.CALL)]).edge("entry", "n")
     assert analyze_code(b.build()).verdict is Verdict.BLOCK
+
+
+# ---------------------------------------------------------------- T_c: constant callers that are contracts
+
+K = "0x" + "c0" * 20
+
+
+def guarded_by_constant(extra_unguarded=False):
+    b = ProgramBuilder()
+    b.node("pay", effects=[CALL]).edge("entry", "pay", caller_is(K))
+    if extra_unguarded:
+        b.edge("entry", "pay")
+    return b.build()
+
+
+def test_constant_contract_caller_is_undecided():
+    r = analyze_code(guarded_by_constant(), contract_constants=frozenset({K}))
+    assert r.verdict is Verdict.UNDECIDED
+    assert any("cst_contract_caller" in x for x in r.reasons)
+
+
+def test_constant_eoa_caller_is_blocked():
+    assert analyze_code(guarded_by_constant(), contract_constants=frozenset()).verdict is Verdict.BLOCK
+
+
+def test_unguarded_class_next_to_contract_caller_class_still_blocks():
+    r = analyze_code(guarded_by_constant(extra_unguarded=True), contract_constants=frozenset({K}))
+    assert r.verdict is Verdict.BLOCK
+
+
+def test_constant_callers_lists_guard_constants_without_entry_points():
+    from delegavet.analysis import constant_callers
+
+    assert constant_callers(guarded_by_constant()) == {K}

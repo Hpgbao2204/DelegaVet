@@ -152,9 +152,23 @@ def _only_module_calls(program: Program, node: str, owner_locations: frozenset[s
     return bool(effs) and all(e.kind is EffectKind.MODULE and e.note in owner_locations for e in effs)
 
 
+def constant_callers(program: Program, entry_points: frozenset[str] = ENTRY_POINTS) -> set[str]:
+    """Constants other than entry points compared with the caller or a signer in guards (whose code
+    the verdict needs, per chain, for the T_c rule)."""
+    from .atoms import normalize_const
+
+    eps = {normalize_const(e) for e in entry_points}
+    return {normalize_const(e.guard.constant) for e in program.edges
+            if e.guard is not None and e.guard.constant} - eps
+
+
 def analyze_code(
-    program: Program, entry_points: frozenset[str] = ENTRY_POINTS, opts: Options = FULL
+    program: Program, entry_points: frozenset[str] = ENTRY_POINTS, opts: Options = FULL,
+    contract_constants: frozenset[str] = frozenset(),
 ) -> CodeResult:
+    """contract_constants: constants k with non-empty code on the chain (sigma_j.code(k)). An
+    unauthorized path class that carries cst(k) for such a k (k not an entry point) is undecided, not a
+    block: whether a third party can make k call the account depends on k's code (T_c)."""
     if opts.path_sets:
         from .paths import infer_paths
 
@@ -175,7 +189,12 @@ def analyze_code(
     )
     reasons: list[str] = []
     # block: some path to an effect has no authority and no (unbound) signature either
-    hard = [nk for nk in unauthorized if any(not (d & auth) and SIGW not in d for d in disj[nk])
+    from .atoms import normalize_const
+
+    eps_n = {normalize_const(e) for e in entry_points}
+    tc = frozenset(cst(k) for k in contract_constants if normalize_const(k) not in eps_n)
+    hard = [nk for nk in unauthorized
+            if any(not (d & auth) and SIGW not in d and not (d & tc) for d in disj[nk])
             and not _only_module_calls(program, nk[0], O)]
     tops = sorted(n for n, node in program.nodes.items() if node.top)
     if hard:
@@ -184,8 +203,15 @@ def analyze_code(
     elif tops or unauthorized or program.storage_selected or program.dynamic_selected:
         verdict = Verdict.UNDECIDED
         reasons += [f"unresolved control flow at {n}" for n in tops]
-        reasons += [f"effect at {n} ({ctx}) " + ("calls a module installed by the owner" if _only_module_calls(program, n, O)
-                    else "rests on an unbound signature") for n, ctx in unauthorized]
+        for n, ctx in unauthorized:
+            ks = sorted({a.arg for d in disj[(n, ctx)] for a in d & tc})
+            if _only_module_calls(program, n, O):
+                why = "calls a module installed by the owner"
+            elif ks:
+                why = "cst_contract_caller " + ",".join(ks)
+            else:
+                why = "rests on an unbound signature"
+            reasons.append(f"effect at {n} ({ctx}) {why}")
         if program.dynamic_selected:
             reasons.append("code selected by a beacon or a mapping element")
         if program.storage_selected:
