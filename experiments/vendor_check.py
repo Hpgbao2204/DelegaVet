@@ -74,7 +74,8 @@ def main(argv: list[str] | None = None) -> None:
                 (code,) = irpc.get_code([impl_addr])
                 (hexdir / "Coinbase_impl.hex").write_text(code[2:] + "\n")
     subprocess.run([sys.executable, "-m", "pipeline.run_batch", "--hex-dir", str(hexdir),
-                    "--out", str(args.out / "results.jsonl"), "--jobs", "4", "--timeout", "600"], check=False)
+                    "--out", str(args.out / "results.jsonl"), "--jobs", "4", "--timeout", "600",
+                    "--rerun_clients"], check=False)
     work = args.out / "results.work"
     table = {}
     for h in sorted(hexdir.glob("*.hex")):

@@ -33,10 +33,33 @@ def _rows(out: Path, name: str) -> list[list[str]]:
     return []
 
 
-def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict[str, list[str]]]:
+MAX_CALL_DEPTH = 8
+MAX_NODES = 300_000
+
+
+def load_program(out: Path, code_hash: str | None = None, call_strings: bool = True) -> tuple[Program, dict[str, list[str]]]:
     """Return the program and, per constant delegate-call target, the blocks that call it.
-    Resolution must add each target's code to P (merge_library) or mark the calls as effects."""
+    Resolution must add each target's code to P (merge_library) or mark the calls as effects.
+
+    With call strings (default, when the client exported the call structure), private functions are
+    cloned per calling context so that a return goes back only to its own call site. Recursion, depth
+    above MAX_CALL_DEPTH, or more than MAX_NODES clones fall back to the context-insensitive graph,
+    which is sound but merges all callers of a shared function."""
     out = Path(out)
+    calls_rows = _rows(out, "DV_Call") if call_strings else []
+    if calls_rows:
+        try:
+            return _load(out, code_hash, calls_rows)
+        except _Fallback:
+            pass
+    return _load(out, code_hash, [])
+
+
+class _Fallback(Exception):
+    pass
+
+
+def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tuple[Program, dict[str, list[str]]]:
     blocks = {r[0] for r in _rows(out, "DV_Block")}
     entries = [r[0] for r in _rows(out, "DV_Entry")]
     if not blocks or not entries:
@@ -61,7 +84,16 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict
         )
         guards[(frm, to)].add(g)
 
-    raw = {(r[0], r[1]) for r in _rows(out, "DV_Edge")}
+    calls: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for c, e, r in calls_rows:
+        calls[c].append((e, r))
+    exits: dict[str, set[str]] = defaultdict(set)
+    for x, e in _rows(out, "DV_Exit") if calls_rows else []:
+        exits[x].add(e)
+    if calls_rows:  # intra-procedural edges; calls and returns are added per context below
+        raw = {(r[0], r[1]) for r in _rows(out, "DV_LocalEdge") if r[0] not in calls}
+    else:
+        raw = {(r[0], r[1]) for r in _rows(out, "DV_Edge")}
     # Split each block that jumps on a phi of conditions into one copy per predecessor, so the operand
     # that holds on that path guards the copy's outgoing edge (guards combined with "or").
     phi: dict[str, dict[tuple[str, str], set[Guard]]] = defaultdict(lambda: defaultdict(set))
@@ -71,6 +103,8 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict
                                     nonzero=(frm, call, loc) in nonzero))
     clones: dict[str, list[str]] = {}
     for b, by_pred in phi.items():
+        if b in calls or b in exits:
+            continue
         preds = sorted(a for a, x in raw if x == b)
         succs = sorted(y for x, y in raw if x == b)
         if not preds:
@@ -130,7 +164,62 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict
     for b, k in _rows(out, "DV_DelegateConst"):
         dcall_targets[normalize_const(k)].append(b)
     p.validate()
+    if calls_rows:
+        p, clone_of = _expand_call_strings(p, calls, exits)
+        dcall_targets = {k: [c for b in bs for c in clone_of.get(b, [])] for k, bs in dcall_targets.items()}
     return p, dict(dcall_targets)
+
+
+def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
+                         exits: dict[str, set[str]]) -> tuple[Program, dict[str, list[str]]]:
+    """Clone nodes per call string: a call site pushes itself, an exit of the callee pops and returns
+    only to the return block of that site."""
+    succs = p.succs()
+    q = Program(entry=p.entry, code_hash=p.code_hash)
+    q.storage_selected, q.dynamic_selected = p.storage_selected, p.dynamic_selected
+    q.extra_locations = set(p.extra_locations)
+    clone_of: dict[str, list[str]] = defaultdict(list)
+
+    def name(n: str, ctx: tuple[str, ...]) -> str:
+        return n if not ctx else f"{n}|{'.'.join(ctx)}"
+
+    def visit(n: str, ctx: tuple[str, ...]) -> str:
+        nm = name(n, ctx)
+        if nm not in q.nodes:
+            src = p.nodes[n]
+            q.nodes[nm] = Node(nm, list(src.effects), list(src.writes), src.selfcall, src.top)
+            clone_of[n].append(nm)
+            work.append((n, ctx))
+            if len(q.nodes) > MAX_NODES:
+                raise _Fallback()
+        return nm
+
+    work: list[tuple[str, tuple[str, ...]]] = []
+    visit(p.entry, ())
+    while work:
+        n, ctx = work.pop()
+        src = name(n, ctx)
+        for e in succs[n]:
+            q.edges.append(Edge(src, visit(e.dst, ctx), e.guard))
+        for entry, ret in calls.get(n, []):
+            if n in ctx or len(ctx) >= MAX_CALL_DEPTH:
+                raise _Fallback()  # recursion or very deep nesting: use the context-insensitive graph
+            q.edges.append(Edge(src, visit(entry, ctx + (n,))))
+        if n in exits and ctx:
+            site = ctx[-1]
+            for entry, ret in calls.get(site, []):
+                if entry in exits[n]:
+                    q.edges.append(Edge(src, visit(ret, ctx[:-1])))
+    for b, nms in clone_of.items():
+        if b in p.block_selectors:
+            for nm in nms:
+                q.block_selectors[nm] = set(p.block_selectors[b])
+        if b in p.validation_success:
+            q.validation_success.update(nms)
+    for loc, bs in p.proxy_slots.items():
+        q.proxy_slots[loc] = [nm for b in bs for nm in clone_of.get(b, [])]
+    q.validate()
+    return q, clone_of
 
 
 def mark_unresolved(program: Program, call_blocks: list[str]) -> None:

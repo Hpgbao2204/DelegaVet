@@ -23,6 +23,20 @@ DV_Entry(b) :- GlobalEntryBlock(b).
 .output DV_Edge
 DV_Edge(a, b) :- GlobalBlockEdge(a, b).
 
+// Call structure, so that the adapter can match returns with their call sites (call strings): with
+// only GlobalBlockEdge, a private function shared by two public functions returns into both.
+.decl DV_LocalEdge(a: Block, b: Block)
+.output DV_LocalEdge
+DV_LocalEdge(a, b) :- LocalBlockEdge(a, b).
+
+.decl DV_Call(site: Block, callee_entry: Block, ret: Block)
+.output DV_Call
+DV_Call(c, e, r) :- FunctionCallReturn(c, f, r), FunctionEntry(e), InFunction(e, f).
+
+.decl DV_Exit(b: Block, callee_entry: Block)
+.output DV_Exit
+DV_Exit(b, e) :- FunctionExit(b), InFunction(b, f), FunctionEntry(e), InFunction(e, f).
+
 // Unresolved control flow: a jump with no successor in the recovered graph.
 .decl DV_Top(b: Block)
 .output DV_Top

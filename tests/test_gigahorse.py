@@ -102,3 +102,22 @@ def test_phi_guard_splits_block_per_predecessor(tmp_path):
     f = infer(p)
     assert f[("j@b0", EXT)] == {OWN}
     assert cst(EP) in f[("go", EXT)] or f[("go", EXT)] == frozenset()  # intersection loses the "or"
+
+
+def test_call_strings_return_to_the_right_call_site(tmp_path):
+    # Two public functions share a private helper h. pub_a guards with caller==self before calling h and
+    # then pays; pub_b calls h without a guard and does nothing after. Context-insensitively, h's exit
+    # returns into pub_a's continuation from pub_b too, so the payment looks unguarded.
+    blocks = ["0x0", "a", "a_ok", "a_ret", "b", "b_ret", "h", "h_exit"]
+    base(tmp_path, blocks, [("0x0", "a"), ("a", "a_ok"), ("a_ok", "h"), ("h_exit", "a_ret"), ("0x0", "b"),
+                            ("b", "h"), ("h_exit", "b_ret"), ("h", "h_exit")])
+    write(tmp_path, "DV_LocalEdge", [("0x0", "a"), ("a", "a_ok"), ("a_ok", "a_ret"), ("0x0", "b"), ("b", "b_ret"),
+                                     ("h", "h_exit")])
+    write(tmp_path, "DV_Call", [("a_ok", "h", "a_ret"), ("b", "h", "b_ret")])
+    write(tmp_path, "DV_Exit", [("h_exit", "h")])
+    write(tmp_path, "DV_Guard", [("a", "a_ok", "caller==address", "-", "-", "-")])
+    write(tmp_path, "DV_Effect", [("a_ret", "call")])
+    p, _ = load_program(tmp_path)
+    assert analyze_code(p).verdict is Verdict.ALLOW
+    q, _ = load_program(tmp_path, call_strings=False)
+    assert analyze_code(q).verdict is Verdict.BLOCK
