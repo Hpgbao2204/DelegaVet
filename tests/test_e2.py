@@ -51,3 +51,16 @@ def test_rq1_rates_and_ci(tmp_path):
     assert o["DelegaVet"]["mal_allowed_pct"] == 0 and o["DelegaVet"]["ben_allowed_code_pct"] == 50
     assert o["DelegaVet"]["ben_undecided_pct"] == 50
     assert o["B0 allow-list"]["ben_allowed_code_pct"] == 50
+
+
+def test_caller_funded_deposit_is_not_an_effect_only_in_the_external_frame():
+    ep = "0x0000000071727de22e5e9d8baf0edac6f37da032"
+    dep = "0xb760faf9" + ACCOUNT[2:].rjust(64, "0")
+    ok = {"type": "CALL", "from": "0xatt", "to": ACCOUNT, "value": "0x5",
+          "calls": [{"type": "CALL", "from": ACCOUNT, "to": ep, "input": dep, "value": "0x5"}]}
+    assert effects_of(ok, ACCOUNT) == []
+    other_value = {**ok, "calls": [{**ok["calls"][0], "value": "0x6"}]}
+    assert effects_of(other_value, ACCOUNT)
+    via_self = {"type": "CALL", "from": "0xatt", "to": ACCOUNT, "value": "0x5",
+                "calls": [{"type": "CALL", "from": ACCOUNT, "to": ACCOUNT, "value": "0x5", "calls": ok["calls"]}]}
+    assert effects_of(via_self, ACCOUNT)

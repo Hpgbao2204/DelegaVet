@@ -21,6 +21,7 @@ class EffectKind(str, Enum):
     DELEGATECALL = "delegatecall"  # delegate call to code outside P
     CREATE = "create"
     SELFDESTRUCT = "selfdestruct"
+    DEPOSIT = "deposit"  # depositTo(ADDRESS) at a canonical entry point with value CALLVALUE: an effect only in a self frame
     MODULE = "module"  # call to an address read from storage (installed module): undecided when unauthorized
 
 

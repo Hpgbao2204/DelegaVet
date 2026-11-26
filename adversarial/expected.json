@@ -14,5 +14,11 @@
   "ExampleBWallet": "allow",
   "ExampleASweeper": "block",
   "P7LibraryPathFlawed": "block",
-  "P7LibraryPathRepaired": "allow"
+  "P7LibraryPathRepaired": "allow",
+  "DepositOk": "allow",
+  "DepositOtherTarget": "block",
+  "DepositWithdraw": "block",
+  "DepositToArg": "block",
+  "DepositFromBalance": "block",
+  "DepositViaSelfCall": "block"
 }

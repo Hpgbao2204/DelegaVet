@@ -306,3 +306,32 @@ def test_plain_unguarded_call_still_blocks_next_to_module():
     p.nodes["pay"] = type(p.nodes["install"])("pay", [__import__("delegavet.ir", fromlist=["Effect"]).Effect(EffectKind.CALL)])
     p.edges.append(type(p.edges[0])("entry", "pay"))
     assert analyze_code(p).verdict is Verdict.BLOCK
+
+
+# ---------------------------------------------------------------- caller-funded deposit (Def. 1 exception)
+
+
+def test_deposit_in_external_context_is_not_an_effect():
+    from delegavet.ir import Effect
+
+    b = ProgramBuilder()
+    b.node("addDeposit", effects=[Effect(EffectKind.DEPOSIT)]).edge("entry", "addDeposit")
+    assert analyze_code(b.build()).verdict is Verdict.ALLOW
+
+
+def test_deposit_reached_through_a_self_call_is_an_effect():
+    from delegavet.ir import Effect
+
+    b = ProgramBuilder()
+    b.node("addDeposit", effects=[Effect(EffectKind.DEPOSIT)]).edge("entry", "addDeposit")
+    b.node("relay", selfcall=True).edge("entry", "relay")  # unguarded self-call relay
+    r = analyze_code(b.build())
+    assert r.verdict is Verdict.BLOCK and ("addDeposit", SELF) in r.unauthorized
+
+
+def test_deposit_next_to_a_plain_call_keeps_the_call():
+    from delegavet.ir import Effect
+
+    b = ProgramBuilder()
+    b.node("n", effects=[Effect(EffectKind.DEPOSIT), Effect(EffectKind.CALL)]).edge("entry", "n")
+    assert analyze_code(b.build()).verdict is Verdict.BLOCK

@@ -134,6 +134,14 @@ def _closure_paths(facts: Facts, disj, opts) -> frozenset[str]:
     return frozenset(O)
 
 
+def _has_effect(program: Program, node: str, ctx: str) -> bool:
+    """A caller-funded deposit (EffectKind.DEPOSIT) is not an effect in the external context; in a self
+    frame its value comes from the account's balance, so it is one there."""
+    from .ir import EffectKind
+
+    return any(not (e.kind is EffectKind.DEPOSIT and ctx == EXT) for e in program.nodes[node].effects)
+
+
 def _only_module_calls(program: Program, node: str, owner_locations: frozenset[str] = frozenset()) -> bool:
     """Every effect at the node calls a module whose selecting location only the owner can write (in O):
     its behaviour depends on code the owner installed, so an unauthorized call is undecided. A module
@@ -160,7 +168,7 @@ def analyze_code(
         O = writer_closure(facts, composed, opts)
         disj = {nk: (f,) for nk, f in composed.items()}
     auth = authority_atoms(O)
-    effects = sorted(nk for nk in facts.reachable if program.nodes[nk[0]].effects)
+    effects = sorted(nk for nk in facts.reachable if _has_effect(program, *nk))
     unauthorized = [nk for nk in effects if any(not (d & auth) for d in disj[nk])]
     s_key = frozenset(
         a.arg for nk in effects for d in disj[nk] for a in d if a.kind == "key" and a.arg in O

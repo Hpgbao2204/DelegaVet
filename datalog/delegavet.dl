@@ -325,7 +325,32 @@ DV_Bound(call) :- Digest(call, _), !DigestUnbound(call).
 
 .decl DV_Effect(b: Block, kind: symbol)
 .output DV_Effect
-DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), !StoredVar(t, _), !MembershipChecked(s, _).
+DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), !StoredVar(t, _), !MembershipChecked(s, _), !DepositCall(s).
+
+// Caller-funded deposit (not an effect in the external context, Def. 1): a CALL whose target is a
+// constant canonical entry point, whose calldata is exactly depositTo(ADDRESS), and whose value is
+// CALLVALUE. Anything unproven keeps the call an effect. The adapter makes it an effect again in a
+// self frame, where the value is the account's own balance.
+.decl EntryPointConst(k: Value)
+EntryPointConst("0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789").
+EntryPointConst("0x71727de22e5e9d8baf0edac6f37da032").
+EntryPointConst("0x0000000071727de22e5e9d8baf0edac6f37da032").
+EntryPointConst("0x4337084d9e255ff0702461cf8895ce9e3b5ff108").
+
+.decl CallValueVar(v: Variable)
+CallValueVar(f) :- Statement_Opcode(s, "CALLVALUE"), Statement_Defines(s, f, _).
+CallValueVar(v) :- CallValueVar(f), DataFlows(f, v).
+
+.decl DepositCall(s: Statement)
+DepositCall(s) :-
+  CALL(s, _, t, val, _, _, _, _, _), Variable_Value(t, k), EntryPointConst(k),
+  CALLWithPossibleSigHash(s, "0xb760faf9"), ExternalCall_NumOfArgs(s, 1),
+  StatementUsesMemory_ActualMemoryArg(s, _, 1, a), SelfVar(a),
+  CallValueVar(val).
+
+.decl DV_Deposit(b: Block)
+.output DV_Deposit
+DV_Deposit(b) :- DepositCall(s), Statement_Block(s, b).
 // A call to an address read from the account's storage (a module of a modular account, ERC-6900/7579):
 // what it does depends on the installed module, which the code alone does not determine.
 // Membership-checked targets (ERC-6900 runtime validation): the call target is a key whose entry in a

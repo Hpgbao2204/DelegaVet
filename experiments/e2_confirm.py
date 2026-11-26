@@ -80,19 +80,28 @@ def effects_of(trace: dict, account: str) -> list[str]:
     """Effects performed in the context of ``account`` (frames whose executing address is the account)."""
     # The call tracer reports as `from` the address that executes the calling code, which for frames
     # reached by delegate calls is still the account. So an effect is any frame issued from the account
-    # to another address that can change state.
+    # to another address that can change state. Exception (Def. 1): in the account's external frame, a
+    # caller-funded depositTo(account) at a canonical entry point with value == msg.value.
     found: list[str] = []
+    top_value = int(trace.get("value") or "0x0", 16)
+    deposit_input = "0xb760faf9" + account.removeprefix("0x").rjust(64, "0")
+    eps = {e.lower() for e in ENTRY_POINTS} | {"0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789"}
 
-    def walk(frame: dict) -> None:
+    def walk(frame: dict, in_self: bool) -> None:
         typ = frame.get("type", "").upper()
         to = (frame.get("to") or "").lower()
-        if (frame.get("from") or "").lower() == account and typ in EFFECT_TYPES - {"DELEGATECALL"} \
-                and to != account and to not in PRECOMPILES:
-            found.append(f"{typ} {to} value={frame.get('value', '0x0')}")
+        frm = (frame.get("from") or "").lower()
+        if frm == account and typ in EFFECT_TYPES - {"DELEGATECALL"} and to != account and to not in PRECOMPILES:
+            deposit = (typ == "CALL" and not in_self and to in eps
+                       and (frame.get("input") or "").lower() == deposit_input
+                       and int(frame.get("value") or "0x0", 16) == top_value)
+            if not deposit:
+                found.append(f"{typ} {to} value={frame.get('value', '0x0')}")
+        child_self = in_self or (typ in ("CALL", "CALLCODE") and frm == account and to == account)
         for c in frame.get("calls", []) or []:
-            walk(c)
+            walk(c, child_self)
 
-    walk(trace)
+    walk(trace, False)
     return found
 
 
