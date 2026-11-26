@@ -118,7 +118,8 @@ def propagate(labels: Path, delegates: Path, out: Path, rpc=None) -> None:
             labs = {r["label"] for r in rows}
             conflict = len(labs) > 1
             n_conflict += conflict
-            label = "malicious" if "malicious" in labs else "benign"
+            # conflicting sources (e.g. a detector flags an official vendor delegate): left out of both sets
+            label = "conflict" if conflict else labs.pop()
             w.writerow([h, label, ";".join(sorted({r["source"] for r in rows})),
                         ";".join(sorted({f"{r['chain']}:{r['address']}" for r in rows})), int(conflict)])
     print(f"{len(per_code)} labelled codes, {n_conflict} with conflicting labels")
