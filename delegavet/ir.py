@@ -79,6 +79,10 @@ class Edge:
     vreq: tuple | None = None
     """(var, const, equal): the edge is taken only if the phi value var equals (or differs from) const;
     path classes tagged with a contradicting constant are infeasible here and are dropped."""
+    cguards: tuple = ()
+    """((var, label, Guard), ...): the guard holds on the edge only for path classes that carry the tag
+    val(var=label), i.e. only on paths where the phi var took the operand from block label[1:]
+    (path classes only; the intersection analysis ignores them, which is sound)."""
 
 
 @dataclass

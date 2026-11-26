@@ -148,6 +148,18 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     from .atoms import Atom
 
     tags: dict[tuple[str, str], set] = defaultdict(set)
+    # a phi that selects the allocation a guard reads (e.g. root key vs registered key): tag the path
+    for d, b, v in _rows(out, "DV_PhiTag"):
+        tags[(d, b)].add(Atom("val", f"{v}=@{d}"))
+        for cl in clones.get(b, []):
+            if cl == f"{b}@{d}":
+                tags[(d, cl)].add(Atom("val", f"{v}=@{d}"))
+    cguards: dict[tuple[str, str], set] = defaultdict(set)
+    for frm, to, kind, pv, d, call in _rows(out, "DV_CondGuard"):
+        cg = (pv, f"@{d}", Guard(KIND[kind], bound=call in bound))
+        cguards[(frm, to)].add(cg)
+        for cl in clones.get(frm, []):  # a split source block: each copy keeps the conditional guard
+            cguards[(cl, to)].add(cg)
     for d, b, v, c in _rows(out, "DV_PhiConst"):
         tags[(d, b)].add(Atom("val", f"{v}={c}"))
         for cl in clones.get(b, []):  # a split phi block keeps the tag on its own incoming edge
@@ -173,8 +185,9 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     for a, b in raw:
         gs = sorted(guards.get((a, b), ()), key=lambda g: (g.kind.value, g.location or "", g.constant or ""))
         tg, vr = frozenset(tags.get((a, b), ())), vreq.get((a, b))
+        cgs = tuple(sorted(cguards.get((a, b), ()), key=repr))
         if len(gs) <= 1:
-            p.edges.append(Edge(a, b, gs[0] if gs else None, tg, vr))
+            p.edges.append(Edge(a, b, gs[0] if gs else None, tg, vr, cgs))
             continue
         prev = a
         for i, g in enumerate(gs):
@@ -182,7 +195,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
             nxt = b if last else f"{a}->{b}#{i}"
             if nxt not in p.nodes:
                 p.nodes[nxt] = Node(nxt)
-            p.edges.append(Edge(prev, nxt, g, tg if last else frozenset(), vr if last else None))
+            p.edges.append(Edge(prev, nxt, g, tg if last else frozenset(), vr if last else None, cgs if last else ()))
             prev = nxt
 
     for b, kind in _rows(out, "DV_Effect"):
@@ -342,7 +355,7 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
         n, ctx = work.pop()
         src = name(n, ctx)
         for e in succs[n]:
-            q.edges.append(Edge(src, visit(e.dst, ctx), e.guard, e.tags, e.vreq))
+            q.edges.append(Edge(src, visit(e.dst, ctx), e.guard, e.tags, e.vreq, e.cguards))
         for entry, ret in calls.get(n, []):
             if entry in recursive or len(ctx) >= MAX_CALL_DEPTH or n in ctx:
                 q.edges.append(Edge(src, visit(entry, (SHARED,))))

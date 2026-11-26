@@ -74,10 +74,14 @@ def infer_paths(program: Program, opts: Options = FULL, cap: int = 16) -> tuple[
             g = guard_atoms(e.guard, ctx, opts) | e.tags
             if e.tags:  # a phi taking a new constant overwrites the earlier value of the same variable
                 tvars = {t.arg.split("=", 1)[0] for t in e.tags}
-                acc |= {frozenset(a for a in d if not (a.kind == "val" and a.arg.split("=", 1)[0] in tvars)) | g
-                        for d in P[src] if feasible(d, e.vreq)}
+                new = {frozenset(a for a in d if not (a.kind == "val" and a.arg.split("=", 1)[0] in tvars)) | g
+                       for d in P[src] if feasible(d, e.vreq)}
             else:
-                acc |= {d | g for d in P[src] if feasible(d, e.vreq)}
+                new = {d | g for d in P[src] if feasible(d, e.vreq)}
+            if e.cguards:  # guards that hold only on paths through a given phi operand
+                new = {d | frozenset().union(*(guard_atoms(cg, ctx, opts) for v, lab, cg in e.cguards
+                                              if Atom("val", f"{v}={lab}") in d)) for d in new}
+            acc |= new
         if not acc:
             return frozenset()
         if (n, ctx) in collapsed or len(acc) > cap * 4:

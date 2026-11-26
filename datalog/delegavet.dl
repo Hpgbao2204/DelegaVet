@@ -113,6 +113,13 @@ EcrecoverReturn(call, f) :-
   Statement_Block(call, b), Statement_Block(load, b2), (LocalBlockEdge(b, b2) ; Dominates(b, b2)), b != b2.
 
 // Signer recovered by the ecrecover precompile (address 1).
+// Solady ECDSA.tryRecover: staticcall(gas(), 1, 0, 0x80, 0x40, 0x20); result := mload(xor(0x60,
+// returndatasize())) -- the output word if the precompile returned 32 bytes, else the zero word at 0x60.
+EcrecoverReturn(call, f) :-
+  Precompile(call, 1), Statement_Block(call, b), MLOAD(load, a, f), Statement_Block(load, b),
+  (XOR(_, c, r, a) ; XOR(_, r, c, a)), Variable_Value(c, _), Statement_Opcode(rd, "RETURNDATASIZE"),
+  Statement_Defines(rd, r, _), Statement_Block(rd, b).
+
 .decl SignerVar(v: Variable, call: Statement)
 SignerVar(v, call) :- EcrecoverReturn(call, f), AddrFlow(f, v).
 SignerVar(f, call) :- EcrecoverReturn(call, f).
@@ -546,6 +553,66 @@ DV_Write(b, cat("m:", base)) :- SSTORE(s, slot, _), ElementSlot(slot, base, _), 
   !StoreGlobalVariable(s, _, _), !StoreToDataStructure(s, _, _).
 DV_Write(b, "*") :- SSTORE(s, slot, _), Statement_Block(s, b), !StoreGlobalVariable(s, _, _), !StoreToDataStructure(s, _, _),
   !ElementSlot(slot, _, _).
+
+// ---------------------------------------------------------------- value equality through memory
+// A value that is a copy of ADDRESS through memory and casts only (MSTORE -> MLOAD at the same place
+// of the same allocation, AND with 2^160-1), e.g. Calibur's root key publicKey = abi.encode(address(this))
+// read back as address(uint160(uint256(bytes32(publicKey)))). Anything computed from ADDRESS does not
+// count. A pointer that may point to several allocations gives no value, nor does a place stored more
+// than once. The allocation may be chosen by a phi (root key vs registered key): then the equality
+// holds only on paths through that phi operand (DV_CondGuard, with the tag val(phi=@pred) from
+// DV_PhiTag). Two levels of loads (struct field -> bytes pointer -> word); unrolled so that the
+// uniqueness counts stay stratified.
+.decl UPtr(v: Variable, a: Variable, o: number)
+UPtr(v, v, 0) :- FreePtr(v).
+UPtr(w, a, o + n) :- UPtr(v, a, o), (ADD(_, v, c, w) ; ADD(_, c, v, w)), Variable_NumericValue(c, n), n < 4096, o < 4096.
+UPtr(f, a, o) :- UPtr(u, a, o), ActualArgs(cb, u, i), CallGraphEdge(cb, fn), FormalArgs(fn, f, i).
+UPtr(r, a, o) :- UPtr(u, a, o), FormalReturnArgs(fn, u, j), CallGraphEdge(cb, fn), ActualReturnArgs(cb, r, j).
+.decl UPtr1(v: Variable, a: Variable, o: number)
+UPtr1(v, a, o) :- UPtr(v, a, o), 1 = count : { UPtr(v, _, _) }.
+
+// level 0: pointers from a phi operand (and their offsets / copies across private calls)
+.decl CPtr0(v: Variable, pv: Variable, d: Block, a: Variable, o: number)
+CPtr0(pv, pv, d, a, o) :- PhiOperandFrom(pv, d, u), UPtr1(u, a, o).
+CPtr0(w, pv, d, a, o + n) :- CPtr0(v, pv, d, a, o), (ADD(_, v, c, w) ; ADD(_, c, v, w)), Variable_NumericValue(c, n), n < 4096, o < 4096.
+CPtr0(f, pv, d, a, o) :- CPtr0(u, pv, d, a, o), ActualArgs(cb, u, i), CallGraphEdge(cb, fn), FormalArgs(fn, f, i).
+CPtr0(r, pv, d, a, o) :- CPtr0(u, pv, d, a, o), FormalReturnArgs(fn, u, j), CallGraphEdge(cb, fn), ActualReturnArgs(cb, r, j).
+
+.decl AnyStoreAt(st: Statement, a: Variable, o: number)
+AnyStoreAt(st, a, o) :- MSTORE(st, p, _), UPtr(p, a, o).
+AnyStoreAt(st, a, o) :- MSTORE(st, p, _), CPtr0(p, _, _, a, o).
+.decl StoreOnce(a: Variable, o: number, x: Variable)
+StoreOnce(a, o, x) :- MSTORE(_, p, x), UPtr1(p, a, o), 1 = count : { AnyStoreAt(_, a, o) }.
+
+.decl CPtr0One(v: Variable, pv: Variable, d: Block, a: Variable, o: number)
+CPtr0One(v, pv, d, a, o) :- CPtr0(v, pv, d, a, o), 1 = count : { CPtr0(v, pv, d, _, _) }.
+.decl CEq1(y: Variable, pv: Variable, d: Block, x: Variable)
+CEq1(y, pv, d, x) :- MLOAD(_, p, y), CPtr0One(p, pv, d, a, o), StoreOnce(a, o, x).
+
+// level 1: a pointer read from a field (e.g. key.publicKey)
+.decl CPtr1(v: Variable, pv: Variable, d: Block, a: Variable, o: number)
+CPtr1(y, pv, d, a, o) :- CEq1(y, pv, d, x), UPtr1(x, a, o).
+CPtr1(w, pv, d, a, o + n) :- CPtr1(v, pv, d, a, o), (ADD(_, v, c, w) ; ADD(_, c, v, w)), Variable_NumericValue(c, n), n < 4096, o < 4096.
+CPtr1(f, pv, d, a, o) :- CPtr1(u, pv, d, a, o), ActualArgs(cb, u, i), CallGraphEdge(cb, fn), FormalArgs(fn, f, i).
+CPtr1(r, pv, d, a, o) :- CPtr1(u, pv, d, a, o), FormalReturnArgs(fn, u, j), CallGraphEdge(cb, fn), ActualReturnArgs(cb, r, j).
+.decl CPtr1One(v: Variable, pv: Variable, d: Block, a: Variable, o: number)
+CPtr1One(v, pv, d, a, o) :- CPtr1(v, pv, d, a, o), 1 = count : { CPtr1(v, pv, d, _, _) }.
+.decl CEq2(y: Variable, pv: Variable, d: Block, x: Variable)
+CEq2(y, pv, d, x) :- MLOAD(_, p, y), CPtr1One(p, pv, d, a, o), StoreOnce(a, o, x).
+
+.decl Addr160Mask(m: Value)
+Addr160Mask("0xffffffffffffffffffffffffffffffffffffffff").
+.decl CSelf(v: Variable, pv: Variable, d: Block)
+CSelf(y, pv, d) :- (CEq1(y, pv, d, x) ; CEq2(y, pv, d, x)), ADDRESS(_, x).
+CSelf(y, pv, d) :- CSelf(x, pv, d), (AND(_, x, mc, y) ; AND(_, mc, x, y)), Variable_Value(mc, m), Addr160Mask(m).
+
+.decl DV_CondGuard(b: Block, t: Block, kind: symbol, pv: Variable, d: Block, call: Statement)
+.output DV_CondGuard
+DV_CondGuard(b, t, "ecrecover==address", pv, d, call) :- EqHolds(b, t, x, y), SignerVar(x, call), CSelf(y, pv, d).
+
+.decl DV_PhiTag(d: Block, b: Block, v: Variable)
+.output DV_PhiTag
+DV_PhiTag(d, b, pv) :- DV_CondGuard(_, _, _, pv, d, _), Statement_Defines(phi, pv, _), Statement_Block(phi, b).
 
 // ---------------------------------------------------------------- validation success nodes (set V)
 // validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and
