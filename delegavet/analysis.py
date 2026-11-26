@@ -134,6 +134,13 @@ def _closure_paths(facts: Facts, disj, opts) -> frozenset[str]:
     return frozenset(O)
 
 
+def _only_module_calls(program: Program, node: str) -> bool:
+    from .ir import EffectKind
+
+    effs = program.nodes[node].effects
+    return bool(effs) and all(e.kind is EffectKind.MODULE for e in effs)
+
+
 def analyze_code(
     program: Program, entry_points: frozenset[str] = ENTRY_POINTS, opts: Options = FULL
 ) -> CodeResult:
@@ -157,7 +164,8 @@ def analyze_code(
     )
     reasons: list[str] = []
     # block: some path to an effect has no authority and no (unbound) signature either
-    hard = [nk for nk in unauthorized if any(not (d & auth) and SIGW not in d for d in disj[nk])]
+    hard = [nk for nk in unauthorized if any(not (d & auth) and SIGW not in d for d in disj[nk])
+            and not _only_module_calls(program, nk[0])]
     tops = sorted(n for n, node in program.nodes.items() if node.top)
     if hard:
         verdict = Verdict.BLOCK
@@ -165,7 +173,8 @@ def analyze_code(
     elif tops or unauthorized or program.storage_selected or program.dynamic_selected:
         verdict = Verdict.UNDECIDED
         reasons += [f"unresolved control flow at {n}" for n in tops]
-        reasons += [f"effect at {n} ({ctx}) rests on an unbound signature" for n, ctx in unauthorized]
+        reasons += [f"effect at {n} ({ctx}) " + ("calls a module selected by storage" if _only_module_calls(program, n)
+                    else "rests on an unbound signature") for n, ctx in unauthorized]
         if program.dynamic_selected:
             reasons.append("code selected by a beacon or a mapping element")
         if program.storage_selected:

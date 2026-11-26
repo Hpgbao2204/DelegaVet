@@ -21,6 +21,7 @@ class EffectKind(str, Enum):
     DELEGATECALL = "delegatecall"  # delegate call to code outside P
     CREATE = "create"
     SELFDESTRUCT = "selfdestruct"
+    MODULE = "module"  # call to an address read from storage (installed module): undecided when unauthorized
 
 
 @dataclass(frozen=True)

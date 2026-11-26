@@ -280,3 +280,11 @@ def test_path_sets_agree_on_suite(case, run_vet):
     from delegavet.options import FULL
 
     assert analyze_code(case.program, opts=replace(FULL, path_sets=False)).verdict is analyze_code(case.program).verdict
+
+
+def test_unauthorized_module_call_is_undecided_not_block():
+    b = ProgramBuilder()
+    b.node("fallback", effects=[EffectKind.MODULE]).edge("entry", "fallback")
+    assert analyze_code(b.build()).verdict is Verdict.UNDECIDED
+    b.node("pay", effects=[CALL]).edge("entry", "pay")
+    assert analyze_code(b.build()).verdict is Verdict.BLOCK
