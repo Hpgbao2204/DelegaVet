@@ -180,7 +180,8 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
         sels = selectors or ["0x00000000"]
         # An account-abstraction delegate is also driven through the entry point it trusts: the third
         # party submits a user operation for the account with an arbitrary signature.
-        eps = [a for a in (entry_points or {}) if a.removeprefix("0x") in code_hex.lower()]
+        # solc pushes the constant without leading zero bytes (PUSH16 for the v0.7 address)
+        eps = [a for a in (entry_points or {}) if a.removeprefix("0x").lstrip("0") in code_hex.lower()]
         for a in eps:
             anvil.rpc("anvil_setCode", a, "0x" + entry_points[a])
         use_ep = bool(eps) and bool(VALIDATE_SELECTORS & set(sels))
