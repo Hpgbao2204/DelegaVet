@@ -32,3 +32,4 @@ fi
 } | grep -v -E '\.env|\.sqlite|/cache/|\.ppk|\.pem|\.key$' | while read -r src dst; do
   echo "$(sha256sum "$src" | cut -c1-64) $src $dst"
 done
+exit 0

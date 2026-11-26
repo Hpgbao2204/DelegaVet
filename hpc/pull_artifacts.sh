@@ -24,7 +24,7 @@ manifest() { "$PLINK" -batch -agent "$HOST" "bash $ROOT/code/hpc/manifest.sh $1"
 pull() {
   local t=$1 need=() n=0
   mkdir -p "$DEST"
-  local man; man=$(manifest "$t")
+  local man; man=$(manifest "$t") || { echo "$t: manifest failed"; return 1; }
   [ -n "$man" ] || { echo "$t: nothing on the cluster yet"; return; }
   local list="$DEST/.pull_$t.list"; : > "$list"
   while read -r sha src dst; do
