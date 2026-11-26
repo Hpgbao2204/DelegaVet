@@ -40,6 +40,8 @@ VENDORS = [
      "https://www.alchemy.com/docs/wallets/transactions/using-eip-7702"),
     ("Alchemy", "SemiModularAccount7702 v1.0.0", "0x69007702764179f14f51cdce752f4f775d74e139", ALL,
      "https://www.alchemy.com/docs/wallets/transactions/using-eip-7702"),
+    ("Coinbase", "EIP7702Proxy (ERC-1967 proxy to CoinbaseSmartWallet)", "0x7702cb554e6bfb442cb743a7df23154544a7176c",
+     ALL, "https://github.com/base/eip-7702-proxy"),
 ]
 
 FIELDS = ["chain", "address", "label", "source", "evidence", "url", "retrieved"]
