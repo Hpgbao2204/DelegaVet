@@ -220,6 +220,7 @@ EqFails(b, f, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, x, y, 1)
 .decl PhiValue(v: Variable, x: Variable)
 PhiValue(v, v) :- DV_PhiConst(_, _, v, _).
 PhiValue(v, x) :- DV_PhiConst(_, _, v, _), DataFlows(v, x).
+PhiValue(v, y) :- PhiValue(v, x), (AND(_, x, m, y) ; AND(_, m, x, y)), Variable_Value(m, _).
 
 .decl DV_ValGuard(from: Block, to: Block, v: Variable, c: Value, eq: number)
 .output DV_ValGuard
@@ -317,6 +318,7 @@ SliceHas(v, "calldata") :- Slice(v, s), CALLDATALOAD(_, _, s).
 SliceHas(v, "calldata") :- SliceCalldataCopy(v).
 SliceHas(v, "nonce") :- Slice(v, s), LoadGlobalVariable(_, slot, s), Incremented(slot).
 SliceHas(v, "userophash") :- Slice(v, s), CALLDATALOAD(st, off, s), Variable_Value(off, "0x24"), Statement_Function(st, f), ValidationFunction(f).
+SliceHas(v, "userophash") :- Slice(v, s), PublicFunctionArg(f, a, 1), ValidationFunction(f), (s = a ; DataFlows(a, s)).
 
 // A slot that is overwritten with a value computed from its previous content (replay nonce).
 .decl Incremented(slot: Value)
