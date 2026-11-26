@@ -182,7 +182,7 @@ class Outcome:
     seconds: float = 0.0
 
 
-def guided_sequences(plan: dict) -> list[list[str]]:
+def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list[list[str]]:
     """Call sequences from a witness plan: install the attacker through each writer, then the effect."""
     att = int(ATTACKER, 16)
     arg_sets = [[att], [att, att], [att, att, att], [0, att], [att, 0], [0, att, 0]]
@@ -197,7 +197,8 @@ def guided_sequences(plan: dict) -> list[list[str]]:
     writers = plan.get("writer_selectors") or [None]
     for w in writers:
         for wa in (arg_sets if w else [None]):
-            for e in plan.get("effect_selectors", []):
+            # if the effect's selectors are unknown (no block-selector relation), try every selector
+            for e in plan.get("effect_selectors") or (all_selectors or []):
                 for ea in effect_args:
                     seqs.append(([enc(w, wa)] if w else []) + [enc(e, ea)])
     return seqs[:400]
@@ -218,7 +219,7 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
         sels = selectors or ["0x00000000"]
         # Witness-guided first: the calls that the block verdict names, each sequence on a fresh state.
         for plan in plans or []:
-            for seq in guided_sequences(plan):
+            for seq in guided_sequences(plan, sels):
                 snap2 = anvil.rpc("evm_snapshot")
                 for data in seq:
                     tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": ACCOUNT, "data": data, "gas": hex(5_000_000)})
