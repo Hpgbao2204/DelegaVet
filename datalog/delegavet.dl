@@ -241,6 +241,11 @@ PhiValue(v, v) :- DV_PhiConst(_, _, v, _).
 PhiValue(v, x) :- DV_PhiConst(_, _, v, _), DataFlows(v, x).
 PhiValue(v, y) :- PhiValue(v, x), (AND(_, x, m, y) ; AND(_, m, x, y)), Variable_Value(m, _).
 
+.decl DV_AddTest(b: Block, t: Block, f: Block, v: Variable, k: Value)
+.output DV_AddTest
+DV_AddTest(b, t, f, v, k) :- JUMPI(s, _, c), Statement_Block(s, b), (ADD(_, x, kc, c) ; ADD(_, kc, x, c)),
+  Variable_Value(kc, k), PhiValue(v, x), JumpTarget(b, t), FallthroughEdge(b, f).
+
 .decl DV_ValGuard(from: Block, to: Block, v: Variable, c: Value, eq: number)
 .output DV_ValGuard
 DV_ValGuard(b, t, v, c, 1) :- EqHolds(b, t, x, y), PhiValue(v, x), Variable_Value(y, c).
@@ -361,10 +366,53 @@ Digest(call, d) :-
   MSTORE(st, a, d), !GasVar(d), (a = inStart ; FpOff(a, o), FpOff(inStart, o)),
   Statement_Block(st, bs), Statement_Block(call, bc), (bs = bc ; Dominates(bs, bc)).
 
+// The PackedUserOperation argument: base = 4 + calldataload(4); fields at base + 32*k (k = 0..8):
+// 0 sender, 1 nonce, 2 initCode*, 3 callData*, 4 accountGasLimits, 5 preVerificationGas, 6 gasFees,
+// 7 paymasterAndData*, 8 signature* (* dynamic: offset word, data copied and hashed).
+.decl OpBase(b: Variable)
+OpBase(b) :- CALLDATALOAD(st, f4, o), Variable_Value(f4, "0x4"), Statement_Function(st, f), ValidationFunction(f),
+  (ADD(_, o, c, b) ; ADD(_, c, o, b)), Variable_Value(c, "0x4").
+
+.decl OpFieldOff(off: Variable, k: number)
+OpFieldOff(b, 0) :- OpBase(b).
+OpFieldOff(off, n / 32) :- OpBase(b), (ADD(_, b, c, off) ; ADD(_, c, b, off)), Variable_NumericValue(c, n),
+  n >= 32, n <= 256, n % 32 = 0.
+
+.decl AddChain(x: Variable, y: Variable)
+AddChain(x, x) :- isVariable(x).
+AddChain(x, z) :- AddChain(x, y), (ADD(_, y, _, z) ; ADD(_, _, y, z)).
+
+.decl OpField(v: Variable, k: number)
+OpField(v, k) :- CALLDATALOAD(_, off, v), OpFieldOff(off, k), (k = 0 ; k = 1 ; k = 4 ; k = 5 ; k = 6).
+// a dynamic field: its bytes are copied from base + offset word and hashed
+OpField(h, k) :- CALLDATALOAD(_, off, w), OpFieldOff(off, k), (k = 2 ; k = 3 ; k = 7),
+  Statement_Opcode(cp, "CALLDATACOPY"), Statement_Uses(cp, src, 1), AddChain(w, src),
+  Statement_Uses(cp, dst, 0), SHA3(_, start, _, h), (dst = start ; FpOff(dst, o), FpOff(start, o) ;
+  Variable_NumericValue(dst, o2), Variable_NumericValue(start, o2) ; AddChain(start, dst)).
+
+.decl SliceOpField(d: Variable, k: number)
+SliceOpField(d, k) :- Slice(d, x), OpField(x, k).
+
+.decl EntryPointInSlice(d: Variable)
+EntryPointInSlice(d) :- Slice(d, x), Variable_Value(x, k), EntryPointConst(k).
+
+// the program accepts exactly one entry point as caller
+.decl EpGuardConst(k: Value)
+EpGuardConst(k) :- DV_Guard(_, _, "caller==const", _, k, _), EntryPointConst(k).
+.decl SingleEntryPoint()
+SingleEntryPoint() :- EpGuardConst(_), 1 = count : { EpGuardConst(_) }.
+
+.decl OpDigestBound(d: Variable)
+OpDigestBound(d) :- Digest(_, d), SliceHas(d, "address"), SliceHas(d, "chainid"),
+  SliceOpField(d, 0), SliceOpField(d, 1), SliceOpField(d, 2), SliceOpField(d, 3),
+  SliceOpField(d, 4), SliceOpField(d, 5), SliceOpField(d, 6), SliceOpField(d, 7),
+  (EntryPointInSlice(d) ; SingleEntryPoint()).
+
 // Bound only if every digest candidate is bound: an ambiguous extraction stays unbound.
 .decl DigestBound(call: Statement, d: Variable)
 DigestBound(call, d) :- Digest(call, d), SliceHas(d, "address"), SliceHas(d, "chainid"), SliceHas(d, "nonce"), SliceHas(d, "calldata").
 DigestBound(call, d) :- Digest(call, d), SliceHas(d, "userophash").
+DigestBound(call, d) :- Digest(call, d), OpDigestBound(d).
 
 .decl DigestUnbound(call: Statement)
 DigestUnbound(call) :- Digest(call, d), !DigestBound(call, d).

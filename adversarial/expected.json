@@ -20,5 +20,8 @@
   "DepositWithdraw": "block",
   "DepositToArg": "block",
   "DepositFromBalance": "block",
-  "DepositViaSelfCall": "block"
+  "DepositViaSelfCall": "block",
+  "OpDigestFull": "allow",
+  "OpDigestNoGasFees": "undecided",
+  "OpDigestTwoEntryPoints": "undecided"
 }

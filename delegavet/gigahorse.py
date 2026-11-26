@@ -152,6 +152,13 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
         if key in vreq and vreq[key] != req:
             ambiguous.add(key)  # several tested values on one edge: do not prune there
         vreq[key] = req
+    # JUMPI(add(x, k)): the jump is taken iff x != -k mod 2^256 (bytes4 checks written as an addition)
+    for b, t, f, v, k in _rows(out, "DV_AddTest"):
+        y = hex((-int(k, 16)) % (1 << 256))
+        for key, req in (((b, t), (v, y, False)), ((b, f), (v, y, True))):
+            if key in vreq and vreq[key] != req:
+                ambiguous.add(key)
+            vreq[key] = req
     for key in ambiguous:
         vreq.pop(key, None)
 
