@@ -385,6 +385,12 @@ OpFieldOff(b, 0) :- OpBase(b).
 OpFieldOff(off, n / 32) :- OpBase(b), (ADD(_, b, c, off) ; ADD(_, c, b, off)), Variable_NumericValue(c, n),
   n >= 32, n <= 256, n % 32 = 0.
 
+// the IR pipeline folds base + 32k into calldataload(4) + (4 + 32k)
+.decl OpRaw(p: Variable)
+OpRaw(p) :- CALLDATALOAD(st, f4, p), Variable_Value(f4, "0x4"), Statement_Function(st, f), ValidationFunction(f).
+OpFieldOff(off, (n - 4) / 32) :- OpRaw(p), (ADD(_, p, c, off) ; ADD(_, c, p, off)), Variable_NumericValue(c, n),
+  n >= 4, n <= 260, (n - 4) % 32 = 0.
+
 .decl AddChain(x: Variable, y: Variable)
 AddChain(x, x) :- isVariable(x).
 AddChain(x, z) :- AddChain(x, y), (ADD(_, y, _, z) ; ADD(_, _, y, z)).
@@ -406,6 +412,10 @@ EntryPointInSlice(d) :- Slice(d, x), Variable_Value(x, k), EntryPointConst(k).
 // the program accepts exactly one entry point as caller
 .decl EpGuardConst(k: Value)
 EpGuardConst(k) :- DV_Guard(_, _, "caller==const", _, k, _), EntryPointConst(k).
+// every entry point the caller is compared with, also inside a disjunction (phi guard) or a revert check
+EpGuardConst(k) :- DV_PhiGuard(_, _, _, "caller==const", _, k, _), EntryPointConst(k).
+EpGuardConst(k) :- CondEq(_, x, y, _), CallerVar(x), ConstVar(y, k), EntryPointConst(k).
+EpGuardConst(k) :- CondEq(_, y, x, _), CallerVar(x), ConstVar(y, k), EntryPointConst(k).
 .decl SingleEntryPoint()
 SingleEntryPoint() :- EpGuardConst(_), 1 = count : { EpGuardConst(_) }.
 

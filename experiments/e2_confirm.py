@@ -186,7 +186,8 @@ def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list
     """Call sequences from a witness plan: install the attacker through each writer, then the effect."""
     att = int(ATTACKER, 16)
     arg_sets = [[att], [att, att], [att, att, att], [0, att], [att, 0], [0, att, 0]]
-    effect_args = [[att, 1, 0x60, 0], [att, 0, 0x60, 0], [att], [att, 1], []]
+    # execute(target, value, data), batch of Call{target, value, data}[] (e.g. executeBatch), simple forms
+    effect_args = [[att, 1, 0x60, 0], [0x20, 1, 0x20, att, 1, 0x60, 0], [att, 0, 0x60, 0], [att], [att, 1], []]
     if plan.get("computed_write"):
         arg_sets += [[slot, att] for slot in range(0, 6)]
 
@@ -199,7 +200,7 @@ def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list
     owners_arg = [0x20, 1, 0x20, 0x20, att]
     for sel in (all_selectors or []):
         for e in plan.get("effect_selectors") or (all_selectors or []):
-            for ea in effect_args[:2]:
+            for ea in effect_args[:3]:
                 seqs.append([enc(sel, owners_arg), enc(e, ea)])
     writers = plan.get("writer_selectors") or [None]
     for w in writers:
