@@ -140,7 +140,7 @@ def _bytes(b: bytes) -> bytes:
     return _word(len(b)) + b + b"\0" * (-len(b) % 32)
 
 
-def handle_ops_calldata(sender: str, call_data: bytes, signature: bytes, beneficiary: str) -> str:
+def handle_ops_calldata(sender: str, call_data: bytes, signature: bytes, beneficiary: str, nonce: int = 0) -> str:
     """handleOps([PackedUserOperation], beneficiary) with no fees and no paymaster (nothing to prefund)."""
     from Crypto.Hash import keccak
 
@@ -155,7 +155,7 @@ def handle_ops_calldata(sender: str, call_data: bytes, signature: bytes, benefic
         enc = _bytes(t)
         body += enc
         pos += len(enc)
-    tuple_enc = (_word(int(sender, 16)) + _word(0) + _word(offs[0]) + _word(offs[1]) + _word(gas_limits)
+    tuple_enc = (_word(int(sender, 16)) + _word(nonce) + _word(offs[0]) + _word(offs[1]) + _word(gas_limits)
                  + _word(0) + _word(0) + _word(offs[2]) + _word(offs[3]) + body)
     array_enc = _word(1) + _word(32) + tuple_enc
     return "0x" + (selector + _word(64) + _word(int(beneficiary, 16)) + array_enc).hex()
@@ -196,7 +196,11 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
             if use_ep and i % 2 == 1:
                 sig = bytes(rng.getrandbits(8) for _ in range(65))
                 inner = bytes.fromhex(calldata(rng, sels).removeprefix("0x"))
-                data, to = handle_ops_calldata(ACCOUNT, inner, sig, ATTACKER), rng.choice(eps)
+                to = rng.choice(eps)
+                # getNonce(sender, key 0): a user operation that passed validation consumed the nonce
+                # even if its execution failed, so read it before every attempt
+                nonce = int(anvil.rpc("eth_call", {"to": to, "data": "0x35567e1a" + ACCOUNT[2:].rjust(64, "0") + "0" * 64}), 16)
+                data = handle_ops_calldata(ACCOUNT, inner, sig, ATTACKER, nonce)
             tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": to, "data": data, "gas": hex(8_000_000)})
             out.calls += 1
             rcpt = anvil.rpc("eth_getTransactionReceipt", tx)
