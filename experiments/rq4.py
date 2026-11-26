@@ -55,10 +55,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--results", type=Path, required=True)
     ap.add_argument("--labels", type=Path, default=None)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--other-chains", type=int, nargs="*", default=[],
+                    help="chains on which to look for code at empty-code delegates (cross-chain deploys)")
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
 
-    verdict, reason, all_reasons, commits = {}, {}, {}, set()
+    verdict, reason, all_reasons, commits, cs = {}, {}, {}, set(), {}
     for line in args.results.read_text().splitlines():
         if line.strip():
             r = json.loads(line)
@@ -67,6 +69,8 @@ def main(argv: list[str] | None = None) -> None:
             reason[key] = (r.get("reasons") or ["-"])[0].split(" at ")[0]
             all_reasons[key] = r.get("reasons") or []
             commits.add(r.get("commit", "unknown"))
+            cs[key] = ("call_strings" if r.get("context_sensitive") else r.get("cs_fallback") or "unknown",
+                       bool(r.get("cs_shared")))
     code_of = {}
     for r in csv.DictReader((args.chain_dir / "code" / "delegates.csv").open()):
         if r["delegate"].lower() != ZERO:
@@ -78,13 +82,14 @@ def main(argv: list[str] | None = None) -> None:
     con = duckdb.connect()
     con.execute("CREATE TABLE m(delegate VARCHAR, code VARCHAR, verdict VARCHAR)")
     con.executemany("INSERT INTO m VALUES (?,?,?)",
-                    [(d, c, verdict.get(c, "no code" if c == "nocode" else "missing")) for d, c in code_of.items()])
+                    [(d, c, "block_empty_code" if c == "nocode" else verdict.get(c, "missing")) for d, c in code_of.items()])
     pq = args.chain_dir / "auths.parquet"
     first, last = con.execute(f"SELECT min(block), max(block) FROM '{pq}'").fetchone()
     b0, t0, b1, t1 = block_times(args.chain, first, last)
     rate = (t1 - t0) / max(1, b1 - b0)
     # D = 0x0 clears the delegation (EIP-7702 revocation): not a delegation, reported apart and left out
-    # of every rate. Nonzero D with empty code stays "no code".
+    # of every rate. Nonzero D with empty code is a BLOCK with reason empty_code ("block_empty_code" in the
+    # authorization tables, so it can be summed with "block" or left out).
     con.execute(f"""CREATE VIEW j AS SELECT a.*, CASE WHEN lower(a.delegate) = '{ZERO}' THEN 'revocation'
         ELSE coalesce(m.verdict, 'missing') END AS verdict,
         strftime(to_timestamp({t0} + (a.block - {b0}) * {rate}), '%Y-%m') AS month
@@ -98,14 +103,41 @@ def main(argv: list[str] | None = None) -> None:
     by_verdict = con.execute("""SELECT verdict, count(DISTINCT delegate), count(*), count(DISTINCT account)
                                 FROM j GROUP BY 1""").fetchall()
     codes = Counter(verdict.get(c, "missing") for c in set(code_of.values()) if c != "nocode")
+    # Empty code at D on this chain: resolution exits with BLOCK (whoever deploys there decides what A
+    # runs). Each such delegate is one unit next to the distinct codes; reported apart too.
+    empty = sorted(d for d, c in code_of.items() if c == "nocode")
+    codes_with_empty = codes + Counter({"block": len(empty)})
+    ea = con.execute("""SELECT count(*), count(DISTINCT account) FROM j WHERE lower(delegate) IN
+                        (SELECT delegate FROM m WHERE code = 'nocode')""").fetchone()
+    elsewhere = {}
+    for oc in args.other_chains:
+        from collect.rpc import RpcClient
+        got = RpcClient.from_env(oc, cache_path=None).call_many("eth_getCode", [[d, "latest"] for d in empty]) if empty else []
+        elsewhere[oc] = {d for d, c in zip(empty, got) if c and c != "0x"}
+    any_else = set().union(*elsewhere.values()) if elsewhere else set()
     reasons = Counter(category(all_reasons[c]) for c in set(code_of.values()) if c in all_reasons and verdict[c] == "undecided")
     n_codes = sum(codes.values()) or 1
     reject = sum(v for k, v in codes.items() if k in ("block", "undecided"))
+    nb = sum(codes_with_empty.values()) or 1
     summary = {
         "chain": args.chain,
         "distinct_codes_by_verdict": dict(codes),
+        "with_empty_code": {
+            "units_by_verdict": dict(codes_with_empty),
+            "reject_pct": round(100 * sum(v for k, v in codes_with_empty.items() if k in ("block", "undecided")) / nb, 2),
+            "block_only_pct": round(100 * codes_with_empty.get("block", 0) / nb, 2),
+        },
+        "empty_code": {
+            "delegates": len(empty), "authorizations": ea[0], "accounts": ea[1], "reason": "empty_code",
+            "with_code_on_other_chain": {str(k): len(v) for k, v in elsewhere.items()},
+            "with_code_on_any_other_chain": len(any_else) if args.other_chains else None,
+            "no_code_anywhere_checked": len(empty) - len(any_else) if args.other_chains else None,
+        },
         "by_verdict": {v: {"delegates": d, "authorizations": n, "accounts": a} for v, d, n, a in by_verdict},
         "undecided_reasons": dict(reasons),
+        # how each code was analyzed: call strings (with or without a shared copy for recursion/depth),
+        # or the context-insensitive graph and why (cap, safety_net, no_private_calls)
+        "call_strings": dict(Counter(f"{m}{'+shared' if sh else ''}" for m, sh in cs.values())),
         "commits": sorted(commits),
         "reject_pct_codes": round(100 * reject / n_codes, 2),
         "block_only_pct_codes": round(100 * codes.get("block", 0) / n_codes, 2),
@@ -121,6 +153,13 @@ def main(argv: list[str] | None = None) -> None:
             acc = con.execute(f"SELECT count(DISTINCT account) FROM j WHERE lower(delegate) IN ({','.join('?' * len(ds))})",
                               ds).fetchone()[0]
             w.writerow([c, reason.get(c, "-"), len(ds), acc])
+    if args.labels and args.labels.exists():
+        with (args.out / "label_conflicts.csv").open("w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["code_hash", "sources", "delegates_labelled", "verdict"])
+            for r in csv.DictReader(args.labels.open()):
+                if r.get("conflict") == "1":
+                    w.writerow([r["code_hash"], r["sources"], r["addresses"], verdict.get(r["code_hash"], "missing")])
     print(json.dumps(summary))
 
 
