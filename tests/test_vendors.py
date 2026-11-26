@@ -34,16 +34,20 @@ EXPECTED = {
 }
 
 
-def test_call_strings_never_lose_effects(vendors):
+def test_call_strings_never_lose_relevant_blocks(vendors):
+    """Call strings only remove infeasible paths: every block with an effect, a storage write, a
+    self-call, or a guard that the context-insensitive graph reaches stays reachable."""
     from delegavet.facts import infer
 
     for name in EXPECTED:
         out = vendors / name / "out"
         cs, _ = load_program(out)
         ci, _ = load_program(out, call_strings=False)
-        eff_cs = {n.split("|")[0] for (n, _) in infer(cs).reachable if cs.nodes[n].effects}
-        eff_ci = {n for (n, _) in infer(ci).reachable if ci.nodes[n].effects}
-        assert eff_ci <= eff_cs, name
+        reach_cs = {n.split("|")[0] for (n, _) in infer(cs).reachable}
+        reach_ci = {n for (n, _) in infer(ci).reachable}
+        relevant = {n for n, node in ci.nodes.items() if node.effects or node.writes or node.selfcall}
+        relevant |= {e.src for e in ci.edges if e.guard is not None}
+        assert not ((relevant & reach_ci) - reach_cs), name
 
 
 @pytest.fixture(scope="module")
