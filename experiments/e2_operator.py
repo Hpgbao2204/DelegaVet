@@ -16,7 +16,6 @@ import random
 import re
 from pathlib import Path
 
-from baselines.opcodes import disassemble
 from experiments.e2_confirm import ACCOUNT, ATTACKER, DELEGATE, FUND, Anvil, effects_of
 
 
