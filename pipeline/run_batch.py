@@ -25,17 +25,40 @@ CLIENT = Path(__file__).resolve().parent.parent / "datalog" / "delegavet.dl"
 
 
 def run_gigahorse(gdir: Path, hex_files: list[Path], work: Path, jobs: int, timeout: int, extra: list[str]) -> None:
-    shutil.copy(CLIENT, gdir / "clients" / "delegavet.dl")
+    import hashlib
+    import os
+
+    # Concurrent jobs share the Gigahorse checkout. The client is written under a content-addressed name
+    # (atomic rename), and each job uses a private cache seeded from the shared one: Gigahorse copies the
+    # compiled binary next to the cache entry, which fails with "text file busy" while another job runs it.
+    digest = hashlib.md5(CLIENT.read_bytes()).hexdigest()[:12]
+    client = gdir / "clients" / f"delegavet_{digest}.dl"
+    if not client.exists():
+        tmp = client.with_suffix(f".tmp{os.getpid()}")
+        shutil.copy(CLIENT, tmp)
+        os.replace(tmp, client)
+    shared = gdir / "cache"
+    private = work / "ghcache"
+    private.mkdir(parents=True, exist_ok=True)
+    for f in shared.glob("*"):
+        if f.is_file() and not f.name.endswith("_compiled") and not (private / f.name).exists():
+            shutil.copy2(f, private / f.name)
+    extra = ["--cache_dir", str(private), *extra]
     if "-M" not in extra:
         # Souffle 2.5 turns an empty macro list into a bare "-D", which the preprocessor rejects.
         extra = ["-M", "DELEGAVET=1", *extra]
     cmd = [
         "uv", "run", "--project", str(gdir), str(gdir / "gigahorse.py"),
         "-j", str(jobs), "-T", str(timeout), "-w", str(work), "-r", str(work / "results.json"),
-        "-C", str(gdir / "clients" / "delegavet.dl"), *extra, *map(str, hex_files),
+        "-C", str(client), *extra, *map(str, hex_files),
     ]
     print(" ".join(cmd), flush=True)
     subprocess.run(cmd, check=False, cwd=gdir)
+    for f in private.glob("*"):  # share newly compiled programs (content-addressed by Gigahorse)
+        if f.is_file() and not f.name.endswith("_compiled") and not (shared / f.name).exists():
+            tmp = shared / f".{f.name}.tmp{os.getpid()}"
+            shutil.copy2(f, tmp)
+            os.replace(tmp, shared / f.name)
 
 
 def resolve(work: Path, name: str, addresses: dict[str, str], seen: frozenset[str] = frozenset()):
