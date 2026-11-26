@@ -175,7 +175,7 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
     """Clone nodes per call string: a call site pushes itself, an exit of the callee pops and returns
     only to the return block of that site."""
     succs = p.succs()
-    q = Program(entry=p.entry, code_hash=p.code_hash)
+    q = Program(entry=p.entry, code_hash=p.code_hash, context_sensitive=True)
     q.storage_selected, q.dynamic_selected = p.storage_selected, p.dynamic_selected
     q.extra_locations = set(p.extra_locations)
     clone_of: dict[str, list[str]] = defaultdict(list)

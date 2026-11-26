@@ -91,6 +91,8 @@ class Program:
     extra_locations: set[str] = field(default_factory=set)
     """Locations added to Sloc_P besides guard locations (resolved proxy slots, for the writer closure)."""
     code_hash: str | None = None
+    context_sensitive: bool = False
+    """Private functions were cloned per call string (False: context-insensitive supergraph)."""
 
     def preds(self) -> dict[str, list[Edge]]:
         out: dict[str, list[Edge]] = {n: [] for n in self.nodes}

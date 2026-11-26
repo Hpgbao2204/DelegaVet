@@ -117,6 +117,7 @@ def analyse(work: Path, name: str, addresses: dict[str, str] | None = None) -> d
         verdict=str(res.verdict),
         reasons=res.reasons,
         blocks=len(program.nodes),
+        context_sensitive=program.context_sensitive,
         effects=len(res.effects),
         unauthorized=len(res.unauthorized),
         owner_locations=sorted(res.owner_locations),
