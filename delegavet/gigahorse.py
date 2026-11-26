@@ -8,6 +8,7 @@ through fresh intermediate nodes, so that the atoms of all of them hold on the t
 from __future__ import annotations
 
 import csv
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -227,16 +228,79 @@ def _keeps_relevant_blocks(out: Path, code_hash: str | None, q: Program) -> bool
     return not ((relevant & reach_ci) - reach_cs)
 
 
+def _recursive_entries(p: Program, calls: dict[str, list[tuple[str, str]]]) -> set[str]:
+    """Entries of private functions that lie on a cycle of the call graph (recursive SCCs)."""
+    succs = p.succs()
+    body_calls: dict[str, set[str]] = {}
+    callees = {e for pairs in calls.values() for e, _ in pairs}
+    for e in callees:
+        seen, stack, out = {e}, [e], set()
+        while stack:
+            n = stack.pop()
+            for entry, _ in calls.get(n, []):
+                out.add(entry)
+            for ed in succs.get(n, []):
+                if ed.dst not in seen:
+                    seen.add(ed.dst)
+                    stack.append(ed.dst)
+        body_calls[e] = out
+    # Tarjan's strongly connected components over the callee graph
+    index, low, on, stack, rec, counter = {}, {}, set(), [], set(), [0]
+
+    def strong(v: str) -> None:
+        index[v] = low[v] = counter[0]
+        counter[0] += 1
+        stack.append(v)
+        on.add(v)
+        for w in body_calls.get(v, ()):
+            if w not in index:
+                strong(w)
+                low[v] = min(low[v], low[w])
+            elif w in on:
+                low[v] = min(low[v], index[w])
+        if low[v] == index[v]:
+            comp = []
+            while True:
+                w = stack.pop()
+                on.discard(w)
+                comp.append(w)
+                if w == v:
+                    break
+            if len(comp) > 1 or v in body_calls.get(v, ()):
+                rec.update(comp)
+
+    old_limit = sys.getrecursionlimit()
+    sys.setrecursionlimit(max(old_limit, 10 * len(body_calls) + 1000))
+    try:
+        for v in body_calls:
+            if v not in index:
+                strong(v)
+    finally:
+        sys.setrecursionlimit(old_limit)
+    return rec
+
+
+SHARED = "@shared"
+
+
 def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
                          exits: dict[str, set[str]], reentry: set[str] = frozenset(),
                          entries: list[str] = ()) -> tuple[Program, dict[str, list[str]]]:
     """Clone nodes per call string: a call site pushes itself, an exit of the callee pops and returns
-    only to the return block of that site."""
+    only to the return block of that site.
+
+    Partial context sensitivity: a function in a recursive SCC of the call graph, or a call beyond
+    MAX_CALL_DEPTH, goes to ONE shared, context-insensitive copy (context ("@shared",)). Its entry
+    receives the classes of every call site that reaches it, from any clone, and its exits return to
+    all of those sites. This over-approximates the paths, so it stays sound."""
     succs = p.succs()
+    recursive = _recursive_entries(p, calls)
     q = Program(entry=p.entry, code_hash=p.code_hash, context_sensitive=True)
     q.storage_selected, q.dynamic_selected = p.storage_selected, p.dynamic_selected
     q.extra_locations = set(p.extra_locations)
     clone_of: dict[str, list[str]] = defaultdict(list)
+    shared_callers: dict[str, set[tuple[str, tuple[str, ...]]]] = defaultdict(set)  # entry -> (site, ctx)
+    shared_exits: dict[str, set[str]] = defaultdict(set)  # entry -> exit blocks visited in the shared copy
 
     def name(n: str, ctx: tuple[str, ...]) -> str:
         return n if not ctx else f"{n}|{'.'.join(ctx)}"
@@ -252,6 +316,11 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
                 raise _Fallback()
         return nm
 
+    def ret_to(site: str, sctx: tuple[str, ...], entry: str, exit_name: str) -> None:
+        for e2, ret in calls.get(site, []):
+            if e2 == entry:
+                q.edges.append(Edge(exit_name, visit(ret, sctx)))
+
     work: list[tuple[str, tuple[str, ...]]] = []
     visit(p.entry, ())
     while work:
@@ -260,17 +329,28 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
         for e in succs[n]:
             q.edges.append(Edge(src, visit(e.dst, ctx), e.guard, e.tags, e.vreq))
         for entry, ret in calls.get(n, []):
-            if n in ctx or len(ctx) >= MAX_CALL_DEPTH:
-                raise _Fallback()  # recursion or very deep nesting: use the context-insensitive graph
-            q.edges.append(Edge(src, visit(entry, ctx + (n,))))
+            if entry in recursive or len(ctx) >= MAX_CALL_DEPTH or n in ctx:
+                q.edges.append(Edge(src, visit(entry, (SHARED,))))
+                if (n, ctx) not in shared_callers[entry]:
+                    shared_callers[entry].add((n, ctx))
+                    for x in shared_exits[entry]:  # exits already seen return to this caller too
+                        ret_to(n, ctx, entry, name(x, (SHARED,)))
+            else:
+                q.edges.append(Edge(src, visit(entry, ctx + (n,))))
         if n in reentry:  # self delegate call: the dispatcher again, at top level, same frame context
             for e in entries:
                 q.edges.append(Edge(src, visit(e, ())))
         if n in exits and ctx:
-            site = ctx[-1]
-            for entry, ret in calls.get(site, []):
-                if entry in exits[n]:
-                    q.edges.append(Edge(src, visit(ret, ctx[:-1])))
+            if ctx == (SHARED,):
+                for entry in exits[n]:
+                    shared_exits[entry].add(n)
+                    for site, sctx in list(shared_callers[entry]):
+                        ret_to(site, sctx, entry, src)
+            else:
+                site = ctx[-1]
+                for entry, ret in calls.get(site, []):
+                    if entry in exits[n]:
+                        q.edges.append(Edge(src, visit(ret, ctx[:-1])))
     for b, nms in clone_of.items():
         if b in p.block_selectors:
             for nm in nms:

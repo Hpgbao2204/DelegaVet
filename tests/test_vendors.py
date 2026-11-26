@@ -24,7 +24,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "vendors_dv.tgz"
 # open precision item (see docs). The test is strict both ways: a change of verdict must be reviewed.
 EXPECTED = {
     "MetaMask_EIP7702StatelessDeleGator": Verdict.BLOCK,  # addDeposit forwards msg.value to the entry point
-    "Ambire_AmbireAccount7702": Verdict.BLOCK,
+    "Ambire_AmbireAccount7702": Verdict.UNDECIDED,  # authorized via mem(privileges); unresolved jumps (top) remain
     "Uniswap_Calibur": Verdict.BLOCK,
     "Simple7702Account_v08": Verdict.ALLOW,  # self || entryPoint(): allowed with path classes
     "Coinbase_impl": Verdict.BLOCK,

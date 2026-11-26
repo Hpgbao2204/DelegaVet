@@ -132,3 +132,22 @@ def test_self_delegatecall_reenters_dispatcher_in_same_context(tmp_path):
     p, _ = load_program(tmp_path)
     assert ("mc", "0x0") in {(e.src, e.dst) for e in p.edges}
     assert analyze_code(p).verdict is Verdict.ALLOW  # the guard still applies inside the re-entry
+
+
+def test_recursive_helper_shared_by_guarded_and_unguarded_paths(tmp_path):
+    # h is recursive (calls itself); pub_a calls h after caller==self, pub_b calls h without a guard.
+    # The effect after h returns in pub_a's continuation is guarded; the effect inside h is reached from
+    # both, so it must stay unauthorized.
+    blocks = ["0x0", "a", "a_ok", "a_ret", "b", "b_ret", "h", "h_rec", "h_rret", "h_exit", "pay"]
+    base(tmp_path, blocks, [("0x0", "a"), ("a", "a_ok"), ("0x0", "b")])
+    write(tmp_path, "DV_LocalEdge", [("0x0", "a"), ("a", "a_ok"), ("0x0", "b"), ("h", "h_rec"), ("h", "pay"),
+                                     ("pay", "h_exit"), ("h_rret", "h_exit")])
+    write(tmp_path, "DV_Call", [("a_ok", "h", "a_ret"), ("b", "h", "b_ret"), ("h_rec", "h", "h_rret")])
+    write(tmp_path, "DV_Exit", [("h_exit", "h")])
+    write(tmp_path, "DV_Guard", [("a", "a_ok", "caller==address", "-", "-", "-")])
+    write(tmp_path, "DV_Effect", [("pay", "call")])
+    p, _ = load_program(tmp_path)
+    assert p.context_sensitive
+    r = analyze_code(p)
+    assert r.verdict is Verdict.BLOCK
+    assert any(n.startswith("pay") for n, _ in r.unauthorized)
