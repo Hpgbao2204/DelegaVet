@@ -194,6 +194,13 @@ def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list
         return "0x" + sel.removeprefix("0x").rjust(8, "0") + "".join(f"{w:064x}" for w in words)
 
     seqs = []
+    # initializers that take a list of owners as bytes[] (e.g. initialize(bytes[] owners) with
+    # owners[i] = abi.encode(owner)): install the attacker that way too
+    owners_arg = [0x20, 1, 0x20, 0x20, att]
+    for sel in (all_selectors or []):
+        for e in plan.get("effect_selectors") or (all_selectors or []):
+            for ea in effect_args[:2]:
+                seqs.append([enc(sel, owners_arg), enc(e, ea)])
     writers = plan.get("writer_selectors") or [None]
     for w in writers:
         for wa in (arg_sets if w else [None]):
@@ -201,7 +208,7 @@ def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list
             for e in plan.get("effect_selectors") or (all_selectors or []):
                 for ea in effect_args:
                     seqs.append(([enc(w, wa)] if w else []) + [enc(e, ea)])
-    return seqs[:400]
+    return seqs[:1200]
 
 
 def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: list[str], calls: int,
