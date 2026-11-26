@@ -24,3 +24,13 @@ def test_calldata_starts_with_a_selector():
     for _ in range(50):
         d = calldata(rng, ["0x12345678", "0xabcdef01"])
         assert d[2:10] in ("12345678", "abcdef01") and (len(d) - 10) % 64 == 0
+
+
+def test_handle_ops_encoding_layout():
+    from experiments.e2_confirm import ACCOUNT, handle_ops_calldata
+
+    data = bytes.fromhex(handle_ops_calldata(ACCOUNT, b"\x12\x34\x56\x78", b"\x01" * 65, "0x" + "ab" * 20)[2:])
+    assert data[:4].hex() == "765e827f"  # handleOps selector of EntryPoint v0.7/v0.8
+    w = lambda i: int.from_bytes(data[4 + 32 * i: 4 + 32 * (i + 1)], "big")
+    assert w(0) == 64 and w(2) == 1 and w(3) == 32  # ops offset, array length, tuple offset
+    assert w(4) == int(ACCOUNT, 16)  # sender

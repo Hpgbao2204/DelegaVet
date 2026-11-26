@@ -15,4 +15,4 @@ source /datastore/$USER/delegavet/code/hpc/env.sh
 cd $DV_CODE
 RUN=${DV_RUN:-$DV/runs/e2e_smoke}
 $VENV/bin/python -m experiments.e2_confirm --results $RUN/results.jsonl --work $RUN/results.work \
-  --hex-dir $RUN/hex --out $RUN/e2.jsonl --calls ${DV_E2_CALLS:-2000} --block-calls ${DV_E2_BLOCK_CALLS:-2000}
+  --hex-dir $RUN/hex --out $RUN/e2.jsonl --entrypoints $DV/data/entrypoints --calls ${DV_E2_CALLS:-2000} --block-calls ${DV_E2_BLOCK_CALLS:-2000}

@@ -121,6 +121,41 @@ def calldata(rng: random.Random, selectors: list[str], depth: int = 0) -> str:
     return "0x" + data.hex()
 
 
+# ---------------------------------------------------------------- ERC-4337 entry point
+
+VALIDATE_SELECTORS = {"0x19822f7c"}  # validateUserOp(PackedUserOperation,bytes32,uint256), v0.7 and v0.8
+ENTRY_POINTS = ["0x0000000071727de22e5e9d8baf0edac6f37da032", "0x4337084d9e255ff0702461cf8895ce9e3b5ff108"]
+
+
+def _word(x: int) -> bytes:
+    return x.to_bytes(32, "big")
+
+
+def _bytes(b: bytes) -> bytes:
+    return _word(len(b)) + b + b"\0" * (-len(b) % 32)
+
+
+def handle_ops_calldata(sender: str, call_data: bytes, signature: bytes, beneficiary: str) -> str:
+    """handleOps([PackedUserOperation], beneficiary) with no fees and no paymaster (nothing to prefund)."""
+    from Crypto.Hash import keccak
+
+    sig = "handleOps((address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)[],address)"
+    selector = keccak.new(data=sig.encode(), digest_bits=256).digest()[:4]
+    gas_limits = (1_000_000 << 128) | 1_000_000  # verificationGasLimit | callGasLimit
+    tails = [b"", call_data, b"", signature]  # initCode, callData, paymasterAndData, signature
+    head_len = 9 * 32
+    offs, body, pos = [], b"", head_len
+    for t in tails:
+        offs.append(pos)
+        enc = _bytes(t)
+        body += enc
+        pos += len(enc)
+    tuple_enc = (_word(int(sender, 16)) + _word(0) + _word(offs[0]) + _word(offs[1]) + _word(gas_limits)
+                 + _word(0) + _word(0) + _word(offs[2]) + _word(offs[3]) + body)
+    array_enc = _word(1) + _word(32) + tuple_enc
+    return "0x" + (selector + _word(64) + _word(int(beneficiary, 16)) + array_enc).hex()
+
+
 @dataclass
 class Outcome:
     name: str
@@ -132,7 +167,7 @@ class Outcome:
 
 
 def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: list[str], calls: int,
-            rng: random.Random, libraries: dict[str, str]) -> Outcome:
+            rng: random.Random, libraries: dict[str, str], entry_points: dict[str, str] | None = None) -> Outcome:
     snap = anvil.rpc("evm_snapshot")
     t0 = time.time()
     out = Outcome(name, verdict)
@@ -143,9 +178,20 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
         anvil.rpc("anvil_setCode", ACCOUNT, "0xef0100" + DELEGATE.removeprefix("0x"))
         anvil.rpc("anvil_setBalance", ACCOUNT, hex(FUND))
         sels = selectors or ["0x00000000"]
+        # An account-abstraction delegate is also driven through the entry point it trusts: the third
+        # party submits a user operation for the account with an arbitrary signature.
+        eps = [a for a in (entry_points or {}) if a.removeprefix("0x") in code_hex.lower()]
+        for a in eps:
+            anvil.rpc("anvil_setCode", a, "0x" + entry_points[a])
+        use_ep = bool(eps) and bool(VALIDATE_SELECTORS & set(sels))
         for i in range(calls):
             data = calldata(rng, sels)
-            tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": ACCOUNT, "data": data, "gas": hex(5_000_000)})
+            to = ACCOUNT
+            if use_ep and i % 2 == 1:
+                sig = bytes(rng.getrandbits(8) for _ in range(65))
+                inner = bytes.fromhex(calldata(rng, sels).removeprefix("0x"))
+                data, to = handle_ops_calldata(ACCOUNT, inner, sig, ATTACKER), rng.choice(eps)
+            tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": to, "data": data, "gas": hex(8_000_000)})
             out.calls += 1
             rcpt = anvil.rpc("eth_getTransactionReceipt", tx)
             if rcpt is None or int(rcpt["status"], 16) != 1:
@@ -179,10 +225,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--block-calls", type=int, default=2000, help="budget to confirm a block verdict")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--anvil", default=os.environ.get("ANVIL", "anvil"))
+    ap.add_argument("--entrypoints", type=Path, default=None, help="directory with <address>.hex entry-point code")
     args = ap.parse_args(argv)
     recs = [json.loads(l) for l in args.results.read_text().splitlines() if l.strip()]
     addr_file = args.hex_dir / "addresses.json"
     lib_names = json.loads(addr_file.read_text()) if addr_file.exists() else {}
+    eps = {}
+    if args.entrypoints and args.entrypoints.exists():
+        eps = {p.stem.lower(): p.read_text().strip() for p in args.entrypoints.glob("0x*.hex")}
     anvil = Anvil(args.anvil)
     summary = {"allow": [0, 0], "block": [0, 0]}  # [tested, effect observed]
     try:
@@ -201,7 +251,7 @@ def main(argv: list[str] | None = None) -> None:
                         libs[addr] = p.read_text().strip()
                 rng = random.Random(f"{args.seed}:{name}")
                 budget = args.calls if v == "allow" else args.block_calls
-                o = run_one(anvil, name, v, code, selectors_of(args.work / name / "out"), budget, rng, libs)
+                o = run_one(anvil, name, v, code, selectors_of(args.work / name / "out"), budget, rng, libs, eps)
                 summary[v][0] += 1
                 summary[v][1] += bool(o.effects)
                 fh.write(json.dumps(o.__dict__) + "\n")
