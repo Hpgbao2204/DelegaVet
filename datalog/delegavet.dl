@@ -200,7 +200,18 @@ Slice(r, u) :-
   Slice(r, v), HashBuffer(v, bh, o0), MSTORE(st, a, u), FpOff(a, o), o >= o0, o < o0 + 1024,
   Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
 
+// The IR pipeline often encodes at constant addresses (e.g. 0x80): match stores by absolute address.
+.decl ConstHashBuffer(v: Variable, hashBlock: Block, off: number)
+ConstHashBuffer(v, bh, o0) :- SHA3(s, start, _, v), Variable_NumericValue(start, o0), Statement_Block(s, bh).
+
+Slice(r, u) :-
+  Slice(r, v), ConstHashBuffer(v, bh, o0), MSTORE(st, a, u), Variable_NumericValue(a, o), o >= o0, o < o0 + 1024,
+  Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
+
 .decl SliceCalldataCopy(root: Variable)
+SliceCalldataCopy(r) :-
+  Slice(r, v), ConstHashBuffer(v, bh, o0), Statement_Opcode(st, "CALLDATACOPY"), Statement_Uses(st, a, 0),
+  Variable_NumericValue(a, o), o >= o0, o < o0 + 1024, Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
 SliceCalldataCopy(r) :-
   Slice(r, v), HashBuffer(v, bh, o0), Statement_Opcode(st, "CALLDATACOPY"), Statement_Uses(st, a, 0),
   FpOff(a, o), o >= o0, o < o0 + 1024, Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
