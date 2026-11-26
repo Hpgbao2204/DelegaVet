@@ -112,6 +112,10 @@ class Program:
     """Node -> public selectors through which it is reached (for witness construction in E2)."""
     extra_locations: set[str] = field(default_factory=set)
     """Locations added to Sloc_P besides guard locations (resolved proxy slots, for the writer closure)."""
+    reverts: set[str] = field(default_factory=set)
+    """Nodes that end the frame with REVERT/INVALID: nothing done on a path to them persists."""
+    var_effects: set[str] = field(default_factory=set)
+    """Effect nodes with an effect whose target, value or data is not constant (for guard lifting)."""
     code_hash: str | None = None
     context_sensitive: bool = False
     cs_shared: int = 0  # private functions analyzed in the one shared copy (recursion, depth)

@@ -15,6 +15,7 @@ class Options:
     context_check: bool = True  # off = skip the storage check of the account
     proxy_resolution: bool = True  # off = code selected by a fixed slot stays undecided (no resolution)
     path_sets: bool = True  # decide authorization per path class (guards combined with "or"); off = intersection
+    guard_lifting: bool = True  # lift guards that post-dominate an effect on the paths to a successful exit
 
 
 FULL = Options()

@@ -654,6 +654,27 @@ DV_Guard(b, t, "caller-member", "t:k", "-", "-") :-
   UMember(v, "t:k", key), KeyFromCaller(key), NonzeroBranch(t, v),
   JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
 
+// ---------------------------------------------------------------- frames that revert (guard lifting)
+// A block that ends the frame with a revert: its effects and writes do not persist. The analysis lifts
+// the guards that post-dominate an effect on the paths to a successful exit (Python, analysis.py).
+.decl DV_Revert(b: Block)
+.output DV_Revert
+DV_Revert(b) :- Statement_Opcode(s, op), Statement_Block(s, b), (op = "REVERT" ; op = "INVALID" ; op = "THROW").
+
+// Effects whose target, value and call data are all constants (e.g. NONCE_TRACKER.useNonce()): a
+// signature lifted over them needs no Par condition. Any other effect at the block makes it variable.
+.decl ConstCall(s: Statement)
+ConstCall(s) :- CALL(s, _, t, v, _, len, _, _, _), Variable_Value(t, _), Variable_Value(v, _), Variable_Value(len, "0x0").
+ConstCall(s) :- CALL(s, _, t, v, _, len, _, _, _), Variable_Value(t, _), Variable_Value(v, _), Variable_Value(len, _),
+  MemoryStatement_ActualArg(s, _, _), !NonConstCallArg(s).
+.decl NonConstCallArg(s: Statement)
+NonConstCallArg(s) :- MemoryStatement_ActualArg(s, a, _), !Variable_Value(a, _).
+.decl DV_VarEffect(b: Block)
+.output DV_VarEffect
+DV_VarEffect(b) :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), !ConstCall(s).
+DV_VarEffect(b) :- (CALLCODE(s, _, _, _, _, _, _, _, _) ; DELEGATECALL(s, _, _, _, _, _, _, _) ;
+  CREATE(s, _, _, _, _) ; CREATE2(s, _, _, _, _, _) ; SELFDESTRUCT(s, _)), Statement_Block(s, b).
+
 // ---------------------------------------------------------------- validation success nodes (set V)
 // validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and
 // flows to its sources: a source that is a nonzero constant is a failure path and is dropped; the block

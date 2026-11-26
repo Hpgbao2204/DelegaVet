@@ -152,6 +152,114 @@ def _only_module_calls(program: Program, node: str, owner_locations: frozenset[s
     return bool(effs) and all(e.kind is EffectKind.MODULE and e.note in owner_locations for e in effs)
 
 
+def postdom_lifts(program: Program, nodes) -> tuple[dict[str, list], set[str]]:
+    """Guards that post-dominate each node on the paths that end the frame without a revert.
+
+    State changes of a frame (with its subcalls) persist only if the frame exits without reverting, so
+    an effect at n matters only on paths n ->* successful exit; every guard edge on all such paths holds
+    whenever the effect persists. Successful exits: nodes without successors that are not REVERT/INVALID
+    (unresolved flow counts as success). Returns node -> guards on its post-dominator chain, and the set
+    of nodes from which no successful exit is reachable (whose effects never persist)."""
+    succs = program.succs()
+    sinks = [n for n, es in succs.items() if (not es and n not in program.reverts) or program.nodes[n].top]
+    preds: dict[str, list[tuple[str, object]]] = {n: [] for n in program.nodes}
+    for e in program.edges:
+        preds[e.dst].append((e.src, e))
+    # co-reachability of a successful exit
+    alive, stack = set(sinks), list(sinks)
+    while stack:
+        n = stack.pop()
+        for m, _ in preds[n]:
+            if m not in alive:
+                alive.add(m)
+                stack.append(m)
+    # graph on alive nodes with every guarded edge subdivided by an edge node; dominators of the
+    # reversed graph from a virtual exit X (Cooper, Harvey, Kennedy)
+    X = ("X",)
+    rsucc: dict = {X: list(sinks)}  # reversed edges: from v towards its predecessors
+    guard_of: dict = {}
+    for e in program.edges:
+        if e.src in alive and e.dst in alive:
+            if e.guard is not None:
+                g = ("E", id(e))
+                guard_of[g] = e.guard
+                rsucc.setdefault(e.dst, []).append(g)
+                rsucc.setdefault(g, []).append(e.src)
+            else:
+                rsucc.setdefault(e.dst, []).append(e.src)
+    order, seen = [], {X}
+    stack = [(X, iter(rsucc.get(X, ())))]
+    while stack:
+        v, it = stack[-1]
+        nxt = next(it, None)
+        if nxt is None:
+            stack.pop()
+            order.append(v)
+        elif nxt not in seen:
+            seen.add(nxt)
+            stack.append((nxt, iter(rsucc.get(nxt, ()))))
+    order.reverse()  # reverse postorder of the reversed graph
+    index = {v: i for i, v in enumerate(order)}
+    rpred: dict = {}
+    for v, ws in rsucc.items():
+        for w in ws:
+            rpred.setdefault(w, []).append(v)
+    idom = {X: X}
+    changed = True
+    while changed:
+        changed = False
+        for v in order[1:]:
+            ps = [p for p in rpred.get(v, ()) if p in idom]
+            if not ps:
+                continue
+            new = ps[0]
+            for p in ps[1:]:
+                a, b = new, p
+                while a != b:
+                    while index[a] > index[b]:
+                        a = idom[a]
+                    while index[b] > index[a]:
+                        b = idom[b]
+                new = a
+            if idom.get(v) != new:
+                idom[v] = new
+                changed = True
+    lifts: dict[str, list] = {}
+    for n in nodes:
+        if n not in idom:
+            continue
+        gs, v = [], idom[n]
+        while v != X:
+            if v in guard_of:
+                gs.append(guard_of[v])
+            v = idom[v]
+        lifts[n] = gs
+    dead = {n for n in nodes if n not in alive}
+    return lifts, dead
+
+
+def _lift(program: Program, disj, effects, auth, opts):
+    """Add post-dominating guard atoms to the classes of unauthorized effects; drop effects that never
+    persist. A signature lifted over an effect whose target, value or data is not constant becomes sigw
+    (its digest need not cover those parameters)."""
+    from .facts import guard_atoms
+
+    todo = [nk for nk in effects if any(not (d & auth) for d in disj[nk])]
+    if not todo or not opts.guard_lifting:
+        return disj, effects
+    lifts, dead = postdom_lifts(program, {n for n, _ in todo})
+    out = dict(disj)
+    for n, ctx in todo:
+        if n in dead:
+            continue
+        lifted = frozenset().union(*(guard_atoms(g, ctx, opts) for g in lifts.get(n, ())))
+        if SIG in lifted and n in program.var_effects:
+            lifted = (lifted - {SIG}) | {SIGW}
+        if lifted:
+            out[(n, ctx)] = tuple(d | lifted for d in disj[(n, ctx)])
+    return out, [nk for nk in effects if nk[0] not in dead]
+
+
 def constant_callers(program: Program, entry_points: frozenset[str] = ENTRY_POINTS) -> set[str]:
     """Constants other than entry points compared with the caller or a signer in guards (whose code
     the verdict needs, per chain, for the T_c rule)."""
@@ -183,6 +291,7 @@ def analyze_code(
         disj = {nk: (f,) for nk, f in composed.items()}
     auth = authority_atoms(O)
     effects = sorted(nk for nk in facts.reachable if _has_effect(program, *nk))
+    disj, effects = _lift(program, disj, effects, auth, opts)
     unauthorized = [nk for nk in effects if any(not (d & auth) for d in disj[nk])]
     s_key = frozenset(
         a.arg for nk in effects for d in disj[nk] for a in d if a.kind == "key" and a.arg in O

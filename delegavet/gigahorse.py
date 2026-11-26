@@ -212,6 +212,8 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     for b, loc in _rows(out, "DV_Write"):
         p.nodes[b].writes.append(COMPUTED if loc == "*" else (COMPUTED_T if loc == "t*" else loc))
     p.validation_success = {r[0] for r in _rows(out, "DV_ValidationSuccess")}
+    p.reverts = {r[0] for r in _rows(out, "DV_Revert")}
+    p.var_effects = {r[0] for r in _rows(out, "DV_VarEffect")}
     for b, sel in _rows(out, "DV_BlockSelector"):
         p.block_selectors.setdefault(b, set()).add(sel)
     for row in _rows(out, "DV_StorSel"):
@@ -228,6 +230,10 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
                 p.block_selectors[c] = set(p.block_selectors[b])
             if b in p.validation_success:
                 p.validation_success.add(c)
+            if b in p.reverts:
+                p.reverts.add(c)
+            if b in p.var_effects:
+                p.var_effects.add(c)
         src.effects, src.writes, src.selfcall = [], [], False  # the original is now unreachable
     dcall_targets: dict[str, list[str]] = defaultdict(list)
     for b, k in _rows(out, "DV_DelegateConst"):
@@ -385,6 +391,10 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
                 q.block_selectors[nm] = set(p.block_selectors[b])
         if b in p.validation_success:
             q.validation_success.update(nms)
+        if b in p.reverts:
+            q.reverts.update(nms)
+        if b in p.var_effects:
+            q.var_effects.update(nms)
     for loc, bs in p.proxy_slots.items():
         q.proxy_slots[loc] = [nm for b in bs for nm in clone_of.get(b, [])]
     q.cs_shared = len(shared_callers)
@@ -415,6 +425,9 @@ def merge_library(program: Program, library: Program, prefix: str, call_blocks: 
                 program.edges.append(Edge(x, e.dst))
         program.edges.append(Edge(b, rename[library.entry]))
     program.validation_success |= {rename[v] for v in library.validation_success}
+    # a revert in the library ends only the delegate-call frame (the caller continues): not a frame end
+    # here; its effects keep their kind
+    program.var_effects |= {rename[v] for v in library.var_effects}
     program.storage_selected |= library.storage_selected
     program.dynamic_selected |= library.dynamic_selected
     for loc, blocks in library.proxy_slots.items():
