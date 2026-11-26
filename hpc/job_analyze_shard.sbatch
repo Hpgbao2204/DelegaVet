@@ -29,4 +29,4 @@ for f in mine:
 print(f"shard {i}/{n}: {len(mine)} of {len(files)} codes")
 PY
 $VENV/bin/python -m pipeline.run_batch --hex-dir $SH/hex --out $SH/results.jsonl --work $SH/work \
-  --gigahorse $GIGAHORSE_DIR --jobs ${SLURM_CPUS_PER_TASK:-4} --timeout ${DV_TIMEOUT:-120}
+  --gigahorse $GIGAHORSE_DIR --jobs ${SLURM_CPUS_PER_TASK:-4} --timeout ${DV_TIMEOUT:-120} ${DV_GH_FLAGS:-}

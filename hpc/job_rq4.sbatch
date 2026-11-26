@@ -22,3 +22,4 @@ $VENV/bin/python -m experiments.rq4 --chain $C --chain-dir $CD --results $RUN/re
   --labels $L/labels_by_code_$C.csv --out $RUN/rq4
 $VENV/bin/python -m collect.annotation_sample sample --results $RUN/results.jsonl --delegates $CD/code/delegates.csv \
   --labels $L/labels_by_code_$C.csv --out $L/annotation_sample_$C.csv --n ${DV_ANNOT_N:-60}
+$VENV/bin/python -m experiments.audit_block --run $RUN --out $RUN/audit.csv
