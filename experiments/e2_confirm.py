@@ -232,7 +232,7 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
                 for data in seq:
                     tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": ACCOUNT, "data": data, "gas": hex(5_000_000)})
                     out.guided_calls += 1
-                    rcpt = anvil.rpc("eth_getTransactionReceipt", tx)
+                    rcpt = receipt(anvil, tx)
                     if rcpt is None or int(rcpt["status"], 16) != 1:
                         continue
                     eff = effects_of(anvil.rpc("debug_traceTransaction", tx, {"tracer": "callTracer"}), ACCOUNT)
@@ -263,7 +263,7 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
                 data = handle_ops_calldata(ACCOUNT, inner, sig, ATTACKER, nonce)
             tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": to, "data": data, "gas": hex(8_000_000)})
             out.calls += 1
-            rcpt = anvil.rpc("eth_getTransactionReceipt", tx)
+            rcpt = receipt(anvil, tx)
             if rcpt is None or int(rcpt["status"], 16) != 1:
                 continue
             trace = anvil.rpc("debug_traceTransaction", tx, {"tracer": "callTracer"})
@@ -276,6 +276,18 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
         anvil.rpc("evm_revert", snap)
         out.seconds = round(time.time() - t0, 2)
     return out
+
+
+def receipt(anvil: Anvil, tx: str, timeout: float = 5.0) -> dict | None:
+    """The receipt of a sent transaction. anvil mines asynchronously: the receipt can be missing for a
+    moment after eth_sendTransaction returns, so poll briefly (a missing receipt used to count as a
+    failed call, which lost confirmations at random)."""
+    t0 = time.time()
+    while True:
+        r = anvil.rpc("eth_getTransactionReceipt", tx)
+        if r is not None or time.time() - t0 > timeout:
+            return r
+        time.sleep(0.01)
 
 
 def selectors_of(out_dir: Path) -> list[str]:

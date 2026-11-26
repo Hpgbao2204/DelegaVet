@@ -14,6 +14,7 @@ client at or after the last fix listed here (the `commit` field of every result 
 | 6 | Op fields not recognized under the IR pipeline (`calldataload(4) + 4 + 32k` folded), without the optimizer (`base + 0 + 0`), or when an ABI decoding helper returns the op pointer. | adversarial suite, MetaMask | imprecise (UNDECIDED) | the three offset forms |
 | 7 | Entry point not found in bytecode by E2 (solc pushes the v0.7 address as PUSH16), and handleOps nonces were consumed by earlier attempts. | E2 harness | harness (fewer confirmations) | match without leading zero bytes; read getNonce before every attempt |
 | 8 | Guided E2 had no encoding for batch calls (`executeBatch(Call[])`), so the Coinbase implementation's initialize-then-execute witness was not exercised. | E2 on vendors | harness (fewer confirmations) | Call[] argument form |
+| 9 | E2 read the receipt right after eth_sendTransaction; anvil mines asynchronously, so a receipt could still be missing and a successful call counted as failed. Confirmations were lost at random (DepositFromBalance in some profiles) and ALLOW refutation attempts were weaker than their budget. | E2 flakiness across compiler profiles | harness (fewer confirmations / weaker refutation) | poll for the receipt |
 
 Data-pipeline issues (not analyzer soundness): HyperSync authorization lists arrive as a binary blob;
 429/IncompleteRead during export (resumable checkpoints); D = 0x0 is a revocation, not a missing code.

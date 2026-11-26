@@ -16,7 +16,7 @@ import random
 import re
 from pathlib import Path
 
-from experiments.e2_confirm import ACCOUNT, ATTACKER, DELEGATE, FUND, Anvil, effects_of
+from experiments.e2_confirm import ACCOUNT, ATTACKER, DELEGATE, FUND, Anvil, effects_of, receipt
 
 
 def dispatcher_selectors(code_hex: str) -> list[str]:
@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> None:
                     k = rng.choice(ks)
                     data = calldata(rng, dispatcher_selectors(codes.get(k) or "0x"))
                     tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": k, "data": data, "gas": hex(5_000_000)})
-                    rcpt = anvil.rpc("eth_getTransactionReceipt", tx)
+                    rcpt = receipt(anvil, tx)
                     if rcpt is None or int(rcpt["status"], 16) != 1:
                         continue
                     eff = effects_of(anvil.rpc("debug_traceTransaction", tx, {"tracer": "callTracer"}), ACCOUNT)
