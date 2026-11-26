@@ -184,9 +184,16 @@ PhiOperandFrom(c, d, v) :-
   Statement_Defines(phi, c, _), Statement_Opcode(phi, "PHI"), Statement_Uses(phi, v, _),
   Statement_Defines(dv, v, _), Statement_Block(dv, d), Statement_Block(phi, b), LocalBlockEdge(d, b).
 
+// The jump condition may be the phi itself or its negation: PhiCond(c, pred, v, p) means c is true
+// exactly when operand v is true (p = 1) or false (p = 0).
+.decl PhiCond(c: Variable, pred: Block, v: Variable, p: number)
+PhiCond(c, d, v, 1) :- PhiOperandFrom(c, d, v).
+PhiCond(c, d, v, 1 - p) :- ISZERO(_, x, c), PhiCond(x, d, v, p), p <= 1.
+
+// x == y holds on the jump target when the polarities agree, on the fallthrough otherwise.
 .decl PhiEqHolds(pred: Block, b: Block, to: Block, x: Variable, y: Variable)
-PhiEqHolds(d, b, t, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), PhiOperandFrom(c, d, v), CondEq(v, x, y, 1), JumpTarget(b, t).
-PhiEqHolds(d, b, f, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), PhiOperandFrom(c, d, v), CondEq(v, x, y, 0), FallthroughEdge(b, f).
+PhiEqHolds(d, b, t, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), PhiCond(c, d, v, p), CondEq(v, x, y, q), p = q, JumpTarget(b, t).
+PhiEqHolds(d, b, f, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), PhiCond(c, d, v, p), CondEq(v, x, y, q), p != q, FallthroughEdge(b, f).
 
 .decl DV_PhiGuard(pred: Block, from: Block, to: Block, kind: symbol, loc: symbol, k: symbol, call: symbol)
 .output DV_PhiGuard
