@@ -181,7 +181,8 @@ HashInput(h, u) :- ConstHashBuffer(h, bh, o0), MSTORE(st, a, u), Variable_Numeri
   Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
 
 .decl KeyedSlot(h: Variable, base: Value, key: Variable)
-KeyedSlot(h, base, u) :- HashInput(h, b), Variable_Value(b, base), HashInput(h, u), u != b, !Variable_Value(u, _).
+// the base is a slot-sized constant (namespaced storage: a 32-byte hash), not an ABI length or offset
+KeyedSlot(h, base, u) :- HashInput(h, b), Variable_Value(b, base), strlen(base) > 18, HashInput(h, u), u != b, !Variable_Value(u, _).
 
 // a slot of the element, possibly a field at a constant offset
 .decl ElementSlot(slot: Variable, base: Value, key: Variable)
