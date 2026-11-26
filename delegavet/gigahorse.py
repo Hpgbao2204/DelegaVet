@@ -24,6 +24,7 @@ KIND = {
     "ecrecover==sload": GuardKind.REC_EQ_SLOAD,
     "ecrecover==const": GuardKind.REC_EQ_CONST,
     "origin": GuardKind.ORIGIN,
+    "module-gate": GuardKind.MODULE_GATE,
 }
 
 

@@ -46,6 +46,8 @@ def guard_atoms(guard: Guard | None, context: str, opts: Options = FULL) -> froz
         return frozenset({cst(guard.constant)}) if context == EXT else frozenset()
     if k is GuardKind.REC_EQ_CONST:
         return frozenset({cst(guard.constant)})
+    if k is GuardKind.MODULE_GATE:  # not authority: marks a path decided by an installed module
+        return frozenset({Atom("modg", guard.location)})
     return frozenset()  # ORIGIN and anything unrecognized
 
 

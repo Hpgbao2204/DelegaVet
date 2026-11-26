@@ -27,7 +27,7 @@ def category(reasons: list[str]) -> str:
     """Main reason class of an undecided code-level verdict."""
     text = " ".join(reasons)
     for key, label in (("no graph", "resolution"), ("unresolved control flow", "top"),
-                       ("cst_contract_caller", "cst_contract_caller"), ("module", "module"),
+                       ("cst_contract_caller", "cst_contract_caller"), ("module_validation", "module_validation"), ("module", "module"),
                        ("unbound signature", "sigw"), ("selected by storage", "StorSel"),
                        ("beacon or a mapping", "dynamic"), ("mem_history", "mem_history")):
         if key in text:

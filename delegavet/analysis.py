@@ -260,6 +260,27 @@ def _lift(program: Program, disj, effects, auth, opts):
     return out, [nk for nk in effects if nk[0] not in dead]
 
 
+_GATING = {"own", "sig", "sigw", "key", "cst", "mem", "modg"}
+
+
+def _installable_modules(program: Program, facts, disj) -> set[str]:
+    """Module locations that anyone can write: some external-context writer has a path class with no
+    authority and no module gate. A validator there can be installed by a third party."""
+    from .facts import EXT
+    from .ir import write_targets
+
+    gate_locs = {a.arg for ds in disj.values() for d in ds for a in d if a.kind == "modg"}
+    out = set()
+    for (n, ctx) in facts.reachable:
+        if ctx != EXT:
+            continue
+        for loc in program.nodes[n].writes:
+            hit = set(write_targets(loc, gate_locs))
+            if hit - out and any(not any(a.kind in _GATING for a in d) for d in disj[(n, ctx)]):
+                out |= hit
+    return out
+
+
 def constant_callers(program: Program, entry_points: frozenset[str] = ENTRY_POINTS) -> set[str]:
     """Constants other than entry points compared with the caller or a signer in guards (whose code
     the verdict needs, per chain, for the T_c rule)."""
@@ -302,8 +323,13 @@ def analyze_code(
 
     eps_n = {normalize_const(e) for e in entry_points}
     tc = frozenset(cst(k) for k in contract_constants if normalize_const(k) not in eps_n)
+    installable = _installable_modules(program, facts, disj)
+
+    def module_gated(d) -> bool:
+        return any(a.kind == "modg" and a.arg not in installable for a in d)
+
     hard = [nk for nk in unauthorized
-            if any(not (d & auth) and SIGW not in d and not (d & tc) for d in disj[nk])
+            if any(not (d & auth) and SIGW not in d and not (d & tc) and not module_gated(d) for d in disj[nk])
             and not _only_module_calls(program, nk[0], O)]
     tops = sorted(n for n, node in program.nodes.items() if node.top)
     if hard:
@@ -314,8 +340,12 @@ def analyze_code(
         reasons += [f"unresolved control flow at {n}" for n in tops]
         for n, ctx in unauthorized:
             ks = sorted({a.arg for d in disj[(n, ctx)] for a in d & tc})
+            gates = sorted({a.arg for d in disj[(n, ctx)] if not (d & auth) for a in d
+                            if a.kind == "modg" and a.arg not in installable})
             if _only_module_calls(program, n, O):
                 why = "calls a module installed by the owner"
+            elif gates and not ks:
+                why = "module_validation " + ",".join(gates)
             elif ks:
                 why = "cst_contract_caller " + ",".join(ks)
             else:

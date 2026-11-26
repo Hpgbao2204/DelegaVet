@@ -675,6 +675,20 @@ DV_VarEffect(b) :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !Self
 DV_VarEffect(b) :- (CALLCODE(s, _, _, _, _, _, _, _, _) ; DELEGATECALL(s, _, _, _, _, _, _, _) ;
   CREATE(s, _, _, _, _) ; CREATE2(s, _, _, _, _, _) ; SELFDESTRUCT(s, _)), Statement_Block(s, b).
 
+// ---------------------------------------------------------------- module validation gates
+// A branch on what a call to a module returned (its success flag or return data), where the module is
+// a target loaded from a storage location of A (an ERC-6900/7579 validator): the path is decided by the
+// installed module. Not authority; an otherwise unauthorized effect on such a path is undecided unless
+// anyone can install a module there (analysis.py).
+.decl ModuleCallRet(call: Statement, v: Variable, loc: symbol)
+ModuleCallRet(s, f, loc) :- CALL(s, _, t, _, _, _, _, _, f), StoredVar(t, loc), !SelfVar(t), !Precompile(s, _).
+ModuleCallRet(s, f, loc) :- STATICCALL(s, _, t, _, _, _, _, f), StoredVar(t, loc), !SelfVar(t), !Precompile(s, _).
+ModuleCallRet(s, f, loc) :- (CALL(s, _, t, _, _, _, _, _, _) ; STATICCALL(s, _, t, _, _, _, _, _)), StoredVar(t, loc),
+  !SelfVar(t), !Precompile(s, _), ExternalCall_ActualReturn(s, f, _).
+DV_Guard(b, x, "module-gate", loc, "-", "-") :-
+  ModuleCallRet(_, f, loc), JUMPI(j, _, c), (c = f ; DataFlows(f, c)), Statement_Block(j, b),
+  (JumpTarget(b, x) ; FallthroughEdge(b, x)).
+
 // ---------------------------------------------------------------- validation success nodes (set V)
 // validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and
 // flows to its sources: a source that is a nonzero constant is a failure path and is dropped; the block

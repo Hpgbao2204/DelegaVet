@@ -50,6 +50,7 @@ class GuardKind(str, Enum):
     CALLER_EQ_CONST = "caller==const"
     REC_EQ_CONST = "ecrecover==const"
     ORIGIN = "origin"
+    MODULE_GATE = "module-gate"  # branch on what a module (target loaded from a location) returned
 
 
 @dataclass(frozen=True)
