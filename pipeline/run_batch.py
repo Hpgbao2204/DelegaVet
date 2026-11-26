@@ -88,6 +88,7 @@ def contract_constants(chain: int | None, consts: set[str], cache_path: str | No
         return frozenset()
     from collect.rpc import RpcClient
 
+    consts = {k for k in consts if len(k) == 42}  # only 20-byte constants can be callers with code
     todo = sorted(k for k in consts if (chain, k) not in _CODE_CACHE)
     if todo:
         rpc = RpcClient.from_env(chain, cache_path=cache_path)
