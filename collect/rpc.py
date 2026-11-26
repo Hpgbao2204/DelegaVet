@@ -66,7 +66,7 @@ class Endpoint:
 
 class Cache:
     def __init__(self, path: str) -> None:
-        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.db = sqlite3.connect(path, check_same_thread=False, timeout=120)
         self.db.execute("CREATE TABLE IF NOT EXISTS rpc (chain INTEGER, method TEXT, params TEXT, result TEXT,"
                         " PRIMARY KEY (chain, method, params))")
         self.lock = threading.Lock()

@@ -42,7 +42,21 @@ VENDORS = [
      "https://www.alchemy.com/docs/wallets/transactions/using-eip-7702"),
     ("Coinbase", "EIP7702Proxy (ERC-1967 proxy to CoinbaseSmartWallet)", "0x7702cb554e6bfb442cb743a7df23154544a7176c",
      ALL, "https://github.com/base/eip-7702-proxy"),
+    # added 2026-11-26: addresses hard-coded in the vendor's own SDK source (the address the SDK signs
+    # the 7702 authorization for), read from the default branch on the retrieval date
+    ("EF-AA", "Simple7702Account (EntryPoint v0.8)", "0xe6cae83bde06e4c305530e199d7217f42808555b", ALL,
+     "https://github.com/wevm/viem/blob/main/src/account-abstraction/accounts/implementations/toSimple7702SmartAccount.ts"),
+    ("EF-AA", "Simple7702Account (EntryPoint v0.9)", "0xa46cc63ebf4bd77888aa327837d20b23a63a56b5", ALL,
+     "https://github.com/wevm/viem/blob/main/src/account-abstraction/accounts/implementations/toSimple7702SmartAccount.ts"),
+    ("Pimlico", "to7702SimpleSmartAccount -> Simple7702Account v0.8", "0xe6cae83bde06e4c305530e199d7217f42808555b", ALL,
+     "https://github.com/pimlicolabs/permissionless.js/blob/main/packages/permissionless/accounts/simple/toSimpleSmartAccount.ts"),
+    ("ZeroDev", "Kernel v3.3 implementation (7702 delegation target)", "0xd6cedde84be40893d153be9d467cd6ad37875b28", ALL,
+     "https://github.com/zerodevapp/sdk/blob/main/packages/core/constants.ts"),
+    ("Biconomy", "Nexus implementation (7702 delegation target)", "0x000000004f43c49e93c970e84001853a70923b03", ALL,
+     "https://github.com/bcnmy/abstractjs/blob/main/src/sdk/constants/index.ts"),
 ]
+VENDOR_RETRIEVED = {"EF-AA": "2026-11-26", "Pimlico": "2026-11-26", "ZeroDev": "2026-11-26", "Biconomy": "2026-11-26",
+                    "Coinbase": "2026-11-26"}
 
 FIELDS = ["chain", "address", "label", "source", "evidence", "url", "retrieved"]
 
@@ -66,12 +80,16 @@ def huang_rows(artifact: Path) -> list[dict]:
 
 def vendor_rows() -> list[dict]:
     return [{"chain": c, "address": a, "label": "benign", "source": f"vendor:{v}",
-             "evidence": f"{v} {name}", "url": url, "retrieved": RETRIEVED}
+             "evidence": f"{v} {name}", "url": url, "retrieved": VENDOR_RETRIEVED.get(v, RETRIEVED)}
             for v, name, a, chains, url in VENDORS for c in chains]
 
 
-def propagate(labels: Path, delegates: Path, out: Path) -> None:
-    """Extend labels to all delegates with the same code on the same chain; write one row per code id."""
+def propagate(labels: Path, delegates: Path, out: Path, rpc=None) -> None:
+    """Extend labels to all delegates with the same code on the same chain; write one row per code id.
+
+    With ``rpc`` (a client for the chain of ``delegates``), labelled addresses that no account delegates
+    to on this chain get their code fetched, so delegates with identical code still inherit the label
+    (vendor code deployed at another address, e.g. a fork or redeployment with the same bytecode)."""
     by_addr = defaultdict(list)
     for r in csv.DictReader(labels.open()):
         by_addr[(int(r["chain"]), r["address"].lower())].append(r)
@@ -79,6 +97,14 @@ def propagate(labels: Path, delegates: Path, out: Path) -> None:
     for r in csv.DictReader(delegates.open()):
         if r["code_hash"]:
             code_of[(int(r["chain_id"]), r["delegate"].lower())] = r["code_hash"]
+    chains = {c for c, _ in code_of}
+    if rpc is not None and chains:
+        missing = sorted(k for k in by_addr if k[0] in chains and k not in code_of)
+        if missing:
+            from .fetch_code import code_id
+            for k, code in zip(missing, rpc.call_many("eth_getCode", [[a, "latest"] for _, a in missing])):
+                if code and code != "0x" and not code.startswith("0xef0100"):
+                    code_of[k] = code_id(code)
     per_code: dict[str, list[dict]] = defaultdict(list)
     for key, rows in by_addr.items():
         h = code_of.get(key)
@@ -105,9 +131,15 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--propagate", action="store_true")
     ap.add_argument("--labels", type=Path)
     ap.add_argument("--delegates", type=Path)
+    ap.add_argument("--chain", type=int, default=None, help="with --propagate: fetch code of labelled addresses")
+    ap.add_argument("--rpc-cache", default=None)
     args = ap.parse_args(argv)
     if args.propagate:
-        propagate(args.labels, args.delegates, args.out)
+        rpc = None
+        if args.chain is not None:
+            from .rpc import RpcClient
+            rpc = RpcClient.from_env(args.chain, cache_path=args.rpc_cache)
+        propagate(args.labels, args.delegates, args.out, rpc)
         return
     rows = (huang_rows(args.huang) if args.huang else []) + vendor_rows()
     with args.out.open("w", newline="") as fh:

@@ -17,7 +17,7 @@ cd ${DV_CODE_SNAPSHOT:-$DV_CODE}   # a run pins the code it was submitted with
 C=${DV_CHAIN:?set DV_CHAIN}
 CD=$DV/data/chains/$C; RUN=$DV/runs/chain_$C; L=$DV/data/labels
 $VENV/bin/python -m collect.labels --propagate --labels $L/labels.csv --delegates $CD/code/delegates.csv \
-  --out $L/labels_by_code_$C.csv
+  --chain $C --rpc-cache $DV/cache/rpc.sqlite --out $L/labels_by_code_$C.csv
 $VENV/bin/python -m experiments.rq4 --chain $C --chain-dir $CD --results $RUN/results.jsonl \
   --labels $L/labels_by_code_$C.csv --out $RUN/rq4
 $VENV/bin/python -m collect.annotation_sample sample --results $RUN/results.jsonl --delegates $CD/code/delegates.csv \

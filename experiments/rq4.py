@@ -43,6 +43,9 @@ def block_times(chain: int, first: int, last: int) -> tuple[int, int, int, int]:
     return first, int(a["timestamp"], 16), last, int(b["timestamp"], 16)
 
 
+ZERO = "0x" + "0" * 40
+
+
 def main(argv: list[str] | None = None) -> None:
     import duckdb
 
@@ -66,7 +69,8 @@ def main(argv: list[str] | None = None) -> None:
             commits.add(r.get("commit", "unknown"))
     code_of = {}
     for r in csv.DictReader((args.chain_dir / "code" / "delegates.csv").open()):
-        code_of[r["delegate"].lower()] = r["code_hash"] or "nocode"
+        if r["delegate"].lower() != ZERO:
+            code_of[r["delegate"].lower()] = r["code_hash"] or "nocode"
     label = {}
     if args.labels and args.labels.exists():
         label = {r["code_hash"]: r["label"] for r in csv.DictReader(args.labels.open())}
@@ -79,7 +83,10 @@ def main(argv: list[str] | None = None) -> None:
     first, last = con.execute(f"SELECT min(block), max(block) FROM '{pq}'").fetchone()
     b0, t0, b1, t1 = block_times(args.chain, first, last)
     rate = (t1 - t0) / max(1, b1 - b0)
-    con.execute(f"""CREATE VIEW j AS SELECT a.*, coalesce(m.verdict, 'missing') AS verdict,
+    # D = 0x0 clears the delegation (EIP-7702 revocation): not a delegation, reported apart and left out
+    # of every rate. Nonzero D with empty code stays "no code".
+    con.execute(f"""CREATE VIEW j AS SELECT a.*, CASE WHEN lower(a.delegate) = '{ZERO}' THEN 'revocation'
+        ELSE coalesce(m.verdict, 'missing') END AS verdict,
         strftime(to_timestamp({t0} + (a.block - {b0}) * {rate}), '%Y-%m') AS month
         FROM '{pq}' a LEFT JOIN m ON lower(a.delegate) = m.delegate""")
     with (args.out / "monthly.csv").open("w", newline="") as fh:

@@ -49,16 +49,24 @@ def load_program(out: Path, code_hash: str | None = None, call_strings: bool = T
     which is sound but merges all callers of a shared function."""
     out = Path(out)
     calls_rows = _rows(out, "DV_Call") if call_strings else []
+    reason = "disabled" if not call_strings else "no_private_calls"
     if calls_rows:
         try:
             return _load(out, code_hash, calls_rows)
-        except _Fallback:
-            pass
-    return _load(out, code_hash, [])
+        except _Fallback as exc:
+            reason = exc.reason
+    p, targets = _load(out, code_hash, [])
+    p.cs_fallback = reason
+    return p, targets
 
 
 class _Fallback(Exception):
-    pass
+    """Why call strings were given up: "cap" (more than MAX_NODES clones) or "safety_net" (a block
+    with an effect, write, self call or guard source was not reached by the expansion)."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
 
 
 def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tuple[Program, dict[str, list[str]]]:
@@ -215,7 +223,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     if calls_rows:
         q, clone_of = _expand_call_strings(p, calls, exits, reentry, entries)
         if not _keeps_relevant_blocks(out, code_hash, q):
-            raise _Fallback()
+            raise _Fallback("safety_net")
         p = q
         dcall_targets = {k: [c for b in bs for c in clone_of.get(b, [])] for k, bs in dcall_targets.items()}
     return p, dict(dcall_targets)
@@ -320,7 +328,7 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
             clone_of[n].append(nm)
             work.append((n, ctx))
             if len(q.nodes) > MAX_NODES:
-                raise _Fallback()
+                raise _Fallback("cap")
         return nm
 
     def ret_to(site: str, sctx: tuple[str, ...], entry: str, exit_name: str) -> None:
@@ -366,6 +374,7 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
             q.validation_success.update(nms)
     for loc, bs in p.proxy_slots.items():
         q.proxy_slots[loc] = [nm for b in bs for nm in clone_of.get(b, [])]
+    q.cs_shared = len(shared_callers)
     q.validate()
     return q, clone_of
 

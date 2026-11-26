@@ -151,3 +151,10 @@ def test_recursive_helper_shared_by_guarded_and_unguarded_paths(tmp_path):
     r = analyze_code(p)
     assert r.verdict is Verdict.BLOCK
     assert any(n.startswith("pay") for n, _ in r.unauthorized)
+
+
+def test_fallback_reason_recorded_without_calls(tmp_path):
+    from delegavet.gigahorse import _Fallback
+
+    e = _Fallback("cap")
+    assert e.reason == "cap"
