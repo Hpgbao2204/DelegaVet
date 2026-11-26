@@ -65,6 +65,19 @@ def analyse(work: Path, name: str, addresses: dict[str, str] | None = None) -> d
         rec.update(verdict=str(Verdict.UNDECIDED), reasons=[f"no graph: {exc}"], top=True)
         return rec
     res = analyze_code(program)
+    if program.proxy_slots:
+        # Both modes, so that either choice needs no rerun: without a resolver the verdict above stands
+        # (undecided); with one, the code-level part is the proxy with its slot in the closure, here with
+        # the slot unset. The implementation itself is resolved per account in the context stage.
+        from delegavet.proxy import resolved_program
+
+        r2 = analyze_code(resolved_program(program, {loc: None for loc in program.proxy_slots}))
+        rec["proxy"] = {
+            "slots": sorted(program.proxy_slots),
+            "verdict_resolved_unset": str(r2.verdict),
+            "upgrade_owner_bound": all(loc in r2.owner_locations for loc in program.proxy_slots),
+            "reasons_resolved": r2.reasons,
+        }
     rec.update(
         verdict=str(res.verdict),
         reasons=res.reasons,
