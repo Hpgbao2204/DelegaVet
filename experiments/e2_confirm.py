@@ -105,6 +105,11 @@ def words(rng: random.Random) -> int:
 
 def calldata(rng: random.Random, selectors: list[str], depth: int = 0) -> str:
     sel = rng.choice(selectors)
+    if rng.random() < 0.3:
+        # the common (address, uint256, bytes) shape of execute-style functions, well formed
+        body = [int(ATTACKER, 16), rng.choice([0, 1, 10**18]), 0x60, 0]
+        return "0x" + (bytes.fromhex(sel.removeprefix("0x").rjust(8, "0"))
+                       + b"".join(w.to_bytes(32, "big") for w in body)).hex()
     n = rng.randint(0, 6)
     body = [words(rng) for _ in range(n)]
     data = bytes.fromhex(sel.removeprefix("0x").rjust(8, "0")) + b"".join(w.to_bytes(32, "big") for w in body)
