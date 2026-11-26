@@ -13,7 +13,7 @@
 set -uo pipefail
 source /datastore/$USER/delegavet/code/hpc/env.sh
 set -a; source $DV/.env; set +a
-cd $DV_CODE
+cd ${DV_CODE_SNAPSHOT:-$DV_CODE}   # a run pins the code it was submitted with
 C=${DV_CHAIN:?set DV_CHAIN}
 CD=$DV/data/chains/$C; RUN=$DV/runs/chain_$C; L=$DV/data/labels
 $VENV/bin/python -m collect.labels --propagate --labels $L/labels.csv --delegates $CD/code/delegates.csv \

@@ -12,7 +12,7 @@ set -uo pipefail
 source /datastore/$USER/delegavet/code/hpc/env.sh
 set -a; source $DV/.env; set +a   # RPC for the code of guard constants (T_c); values are never printed
 module load boost/1.81.0
-cd $DV_CODE
+cd ${DV_CODE_SNAPSHOT:-$DV_CODE}   # a run pins the code it was submitted with
 SHARDS=${DV_SHARDS:-30}
 i=$SLURM_ARRAY_TASK_ID
 HEX=${DV_HEX:-$DV/data/code/hex}
