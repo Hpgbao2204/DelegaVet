@@ -49,11 +49,15 @@ def vet(
     wallet_addresses: frozenset[str] = frozenset(),
     delegate_verdict: Callable[[int, str], Verdict] | None = None,
     opts: Options = FULL,
+    resolve_proxy: Callable[[int, dict[str, str | None], CodeResult], CodeResult] | None = None,
 ) -> Decision:
     """Vet the authorization (chain scope, delegate) for account.
 
     analyze(chain_id, code_hash) returns the (cached) code-level result for the resolved program.
     delegate_verdict(chain_id, address) returns the cached verdict of the account's current delegate.
+    resolve_proxy(chain_id, slot -> implementation or None, proxy result) analyses the proxy together
+    with the implementation stored in the account (delegavet.proxy.make_resolver); without it, code
+    selected by storage stays undecided.
     """
     wallet = {normalize_const(w) for w in wallet_addresses}
     reasons: list[str] = []
@@ -67,6 +71,18 @@ def vet(
         return Decision(Verdict.BLOCK, ["delegate code differs across chains in scope"])
     for j, state in chains.items():
         res = analyze(j, hashes[j])
+        slots = res.facts.program.proxy_slots
+        if slots and resolve_proxy is not None and opts.context_check:
+            impls = {}
+            for loc in sorted(slots):
+                word = state.storage(account, loc)
+                impls[loc] = None if _is_zero(word) else _as_address(word)
+            res = resolve_proxy(j, impls, res)
+            reasons += [f"chain {j}: proxy slot {loc} -> {a or 'unset (no code runs)'}" for loc, a in impls.items()]
+            not_owner = [loc for loc in impls if loc not in res.owner_locations]
+            if not_owner:
+                verdict = max(verdict, Verdict.UNDECIDED)
+                reasons += [f"chain {j}: proxy slot {loc} is writable without owner authority" for loc in not_owner]
         verdict = max(verdict, res.verdict)
         reasons += [f"chain {j}: {r}" for r in res.reasons]
         if not opts.context_check:

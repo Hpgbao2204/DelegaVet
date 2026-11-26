@@ -83,7 +83,10 @@ def load_program(out: Path, code_hash: str | None = None) -> tuple[Program, dict
     for b, loc in _rows(out, "DV_Write"):
         p.nodes[b].writes.append(COMPUTED if loc == "*" else loc)
     p.validation_success = {r[0] for r in _rows(out, "DV_ValidationSuccess")}
-    p.storage_selected = bool(_rows(out, "DV_StorSel"))
+    for row in _rows(out, "DV_StorSel"):
+        b, loc = row[0], (row[1] if len(row) > 1 else "?")
+        p.proxy_slots.setdefault(loc, []).append(b)
+    p.storage_selected = bool(p.proxy_slots)
     dcall_targets: dict[str, list[str]] = defaultdict(list)
     for b, k in _rows(out, "DV_DelegateConst"):
         dcall_targets[normalize_const(k)].append(b)

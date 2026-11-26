@@ -285,9 +285,11 @@ DV_SelfCall(b) :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), SelfVa
 DV_DelegateConst(b, k) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), Variable_Value(t, k).
 
 // Code selected by storage (proxy or beacon).
-.decl DV_StorSel(b: Block)
+// with the storage location that holds the implementation (e.g. the ERC-1967 slot), so the vetting step
+// can resolve the implementation from the account's storage
+.decl DV_StorSel(b: Block, loc: symbol)
 .output DV_StorSel
-DV_StorSel(b) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), StoredVar(t, _).
+DV_StorSel(b, loc) :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), StoredVar(t, loc).
 
 .decl DV_Write(b: Block, loc: symbol)
 .output DV_Write

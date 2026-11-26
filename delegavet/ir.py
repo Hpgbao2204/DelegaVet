@@ -81,6 +81,10 @@ class Program:
     """Nodes at which validateUserOp returns success (the set V)."""
     storage_selected: bool = False
     """Code that runs is selected by a storage location or beacon (StorSel)."""
+    proxy_slots: dict[str, list[str]] = field(default_factory=dict)
+    """Storage location -> blocks whose delegate call targets the address stored there (proxies)."""
+    extra_locations: set[str] = field(default_factory=set)
+    """Locations added to Sloc_P besides guard locations (resolved proxy slots, for the writer closure)."""
     code_hash: str | None = None
 
     def preds(self) -> dict[str, list[Edge]]:

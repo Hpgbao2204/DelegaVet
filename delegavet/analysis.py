@@ -35,8 +35,8 @@ class CodeResult:
 
 
 def storage_locations(facts: Facts) -> frozenset[str]:
-    """Sloc_P: locations that appear in guards."""
-    return frozenset(a.arg for a in facts.universe if a.kind == "key")
+    """Sloc_P: locations that appear in guards, plus resolved proxy slots."""
+    return frozenset(a.arg for a in facts.universe if a.kind == "key") | frozenset(facts.program.extra_locations)
 
 
 def compose(
