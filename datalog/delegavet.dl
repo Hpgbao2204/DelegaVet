@@ -174,8 +174,26 @@ DV_Guard(b, t, "origin", "-", "-", "-") :- EqHolds(b, t, x, _), OriginVar(x).
 // atom mem(m), external context only. The key is the caller, or a memory buffer holding the caller
 // (bytes keys). The tested value may come back through a private function (DataFlows) or be a packed
 // field of the entry (MemberFlag).
+.decl HashInput(h: Variable, u: Variable)
+HashInput(h, u) :- HashBuffer(h, bh, o0), MSTORE(st, a, u), FpOff(a, o), o >= o0, o < o0 + 1024,
+  Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
+HashInput(h, u) :- ConstHashBuffer(h, bh, o0), MSTORE(st, a, u), Variable_NumericValue(a, o), o >= o0, o < o0 + 1024,
+  Statement_Block(st, bs), (bs = bh ; Dominates(bs, bh)).
+
+.decl KeyedSlot(h: Variable, base: Value, key: Variable)
+KeyedSlot(h, base, u) :- HashInput(h, b), Variable_Value(b, base), HashInput(h, u), u != b, !Variable_Value(u, _).
+
+// a slot of the element, possibly a field at a constant offset
+.decl ElementSlot(slot: Variable, base: Value, key: Variable)
+ElementSlot(h, base, k) :- KeyedSlot(h, base, k).
+ElementSlot(x, base, k) :- ElementSlot(h, base, k), ADD(_, h, c, x), Variable_Value(c, _).
+ElementSlot(x, base, k) :- ElementSlot(h, base, k), ADD(_, c, h, x), Variable_Value(c, _).
+
+MemberFlag(r, base, k) :- SLOAD(_, slot, r), ElementSlot(slot, base, k).
+
 .decl KeyFromCaller(k: Variable)
 KeyFromCaller(k) :- CallerVar(k).
+KeyFromCaller(k) :- ElementSlot(_, _, k), CallerVar(k).
 KeyFromCaller(arr) :- MSTORE(_, a, c), CallerVar(c), (a = arr ; ADD(_, arr, _, a) ; ADD(_, _, arr, a)),
   LoadFromDataStructure(_, _, arr, _).
 
@@ -452,7 +470,10 @@ DV_DynSel(b, "mapping") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block
 .output DV_Write
 DV_Write(b, cat("g:", slot)) :- StoreGlobalVariable(s, slot, _), Statement_Block(s, b).
 DV_Write(b, cat("m:", id)) :- StoreToDataStructure(s, id, _), Statement_Block(s, b).
-DV_Write(b, "*") :- SSTORE(s, _, _), Statement_Block(s, b), !StoreGlobalVariable(s, _, _), !StoreToDataStructure(s, _, _).
+DV_Write(b, cat("m:", base)) :- SSTORE(s, slot, _), ElementSlot(slot, base, _), Statement_Block(s, b),
+  !StoreGlobalVariable(s, _, _), !StoreToDataStructure(s, _, _).
+DV_Write(b, "*") :- SSTORE(s, slot, _), Statement_Block(s, b), !StoreGlobalVariable(s, _, _), !StoreToDataStructure(s, _, _),
+  !ElementSlot(slot, _, _).
 
 // ---------------------------------------------------------------- validation success nodes (set V)
 // validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and
