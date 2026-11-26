@@ -54,3 +54,35 @@ def test_membership_test_in_self_frame_gives_no_atom():
     r = analyze_code(b.build())
     assert all(mem("m:owners") not in d for d in r.disjuncts[("exec", SELF)])
     assert r.verdict is Verdict.BLOCK
+
+
+def transient_wallet(add_guard, unresolved_tstore=False):
+    b = ProgramBuilder()
+    b.node("approve", writes=["t:k"]).edge("entry", "approve", add_guard)
+    b.node("pull", effects=[CALL]).edge("entry", "pull", caller_is_member("t:k"))
+    if unresolved_tstore:
+        b.node("tw", writes=["t*"]).edge("entry", "tw")
+    return b.build()
+
+
+def test_transient_membership_needs_no_history():
+    p = transient_wallet(caller_is_self())
+    r = analyze_code(p)
+    assert r.verdict is Verdict.ALLOW and r.mem_locations == {"t:k"}
+    # an earlier delegation to other code cannot leave transient state behind
+    assert vet_with_history(p, ["other"]).verdict is Verdict.ALLOW
+    assert vet_with_history(p, None).verdict is Verdict.ALLOW
+
+
+def test_transient_location_goes_through_the_closure():
+    assert analyze_code(transient_wallet(None)).verdict is Verdict.BLOCK
+    # an unresolved TSTORE reachable by anyone writes every transient location
+    assert analyze_code(transient_wallet(caller_is_self(), unresolved_tstore=True)).verdict is Verdict.BLOCK
+
+
+def test_unresolved_sstore_does_not_write_transient_locations():
+    b = ProgramBuilder()
+    b.node("approve", writes=["t:k"]).edge("entry", "approve", caller_is_self())
+    b.node("pull", effects=[CALL]).edge("entry", "pull", caller_is_member("t:k"))
+    b.node("sw", writes=["*"]).edge("entry", "sw")
+    assert analyze_code(b.build()).verdict is Verdict.ALLOW

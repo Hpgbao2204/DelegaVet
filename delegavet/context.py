@@ -93,12 +93,15 @@ def vet(
         reasons += [f"chain {j}: {r}" for r in res.reasons]
         if not opts.context_check:
             continue
-        for s in sorted(res.key_locations):
+        # transient locations ("t:...") are zero at the start of every transaction and the account's
+        # code cannot change within one: no state or history condition applies to them
+        for s in sorted(k for k in res.key_locations if not k.startswith("t:")):
             word = state.storage(account, s)
             if not _is_zero(word) and _as_address(word) not in wallet:
                 verdict = Verdict.BLOCK
                 reasons.append(f"chain {j}: key location {s} already holds {word}")
-        if res.mem_locations:
+        persistent_mem = sorted(m for m in res.mem_locations if not m.startswith("t:"))
+        if persistent_mem:
             # Elements of an owner-installed mapping cannot be enumerated from storage. They were all
             # written by D's own code under owner authority only if every earlier delegation of A on this
             # chain was to the same code (or to none).
@@ -106,7 +109,7 @@ def vet(
             if hist is None or any(h is not None and h != hashes[j] for h in hist):
                 verdict = max(verdict, Verdict.UNDECIDED)
                 known = "unknown" if hist is None else sorted({h for h in hist if h})
-                reasons.append(f"chain {j}: mem_history (membership in {sorted(res.mem_locations)}; earlier {known})")
+                reasons.append(f"chain {j}: mem_history (membership in {persistent_mem}; earlier {known})")
         current = state.current_delegate(account)
         if current is not None and normalize_const(current) != normalize_const(delegate):
             v_cur = delegate_verdict(j, current) if delegate_verdict else Verdict.UNDECIDED

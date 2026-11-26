@@ -11,7 +11,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
-COMPUTED = "*"
+COMPUTED = "*"  # an SSTORE whose slot is not resolved: may write every persistent location
+COMPUTED_T = "t*"  # a TSTORE whose slot is not resolved: may write every transient location ("t:...")
+
+
+def write_targets(loc: str, locations) -> list:
+    """Locations a write may change: transient and persistent storage never alias."""
+    if loc == COMPUTED:
+        return [s for s in locations if not s.startswith("t:")]
+    if loc == COMPUTED_T:
+        return [s for s in locations if s.startswith("t:")]
+    return [loc] if loc in locations else []
 """Location of a write whose slot is computed from input and is not an element of a recognized mapping.
 It counts as a write to every location."""
 

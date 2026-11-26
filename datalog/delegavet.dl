@@ -606,13 +606,53 @@ Addr160Mask("0xffffffffffffffffffffffffffffffffffffffff").
 CSelf(y, pv, d) :- (CEq1(y, pv, d, x) ; CEq2(y, pv, d, x)), ADDRESS(_, x).
 CSelf(y, pv, d) :- CSelf(x, pv, d), (AND(_, x, mc, y) ; AND(_, mc, x, y)), Variable_Value(mc, m), Addr160Mask(m).
 
-.decl DV_CondGuard(b: Block, t: Block, kind: symbol, pv: Variable, d: Block, call: Statement)
+.decl DV_CondGuard(b: Block, t: Block, kind: symbol, loc: symbol, pv: Variable, d: Block, call: Statement)
 .output DV_CondGuard
-DV_CondGuard(b, t, "ecrecover==address", pv, d, call) :- EqHolds(b, t, x, y), SignerVar(x, call), CSelf(y, pv, d).
+DV_CondGuard(b, t, "ecrecover==address", "-", pv, d, call) :- EqHolds(b, t, x, y), SignerVar(x, call), CSelf(y, pv, d).
 
 .decl DV_PhiTag(d: Block, b: Block, v: Variable)
 .output DV_PhiTag
-DV_PhiTag(d, b, pv) :- DV_CondGuard(_, _, _, pv, d, _), Statement_Defines(phi, pv, _), Statement_Block(phi, b).
+DV_PhiTag(d, b, pv) :- DV_CondGuard(_, _, _, _, pv, d, _), Statement_Defines(phi, pv, _), Statement_Block(phi, b).
+
+// ---------------------------------------------------------------- allowances: m[CALLER] >= x, x != 0
+// A guard m[CALLER] >= x on a path where x != 0 is established (an x != 0 / x > 0 branch that dominates
+// the test, or x a nonzero constant) implies m[CALLER] != 0: atom mem(m), external context only. The
+// tested value must be a copy of the element (private-call returns included); if it comes through a
+// phi (e.g. a default allowance for a constant spender), the atom holds only on paths through the
+// operand that is the element (DV_CondGuard).
+.decl TKeyed(h: Variable, key: Variable)
+TKeyed(h, u) :- SHA3(_, start, len, h), Variable_Value(start, "0x0"), Variable_Value(len, "0x20"), HashInput(h, u), !Variable_Value(u, _).
+
+// transient storage: a slot keccak(key) is the location t:k; other TSTOREs may write any transient location
+DV_Write(b, "t:k") :- Statement_Opcode(st, "TSTORE"), Statement_Uses(st, slot, 0), TKeyed(slot, _), Statement_Block(st, b).
+DV_Write(b, "t*") :- Statement_Opcode(st, "TSTORE"), Statement_Uses(st, slot, 0), !TKeyed(slot, _), Statement_Block(st, b).
+
+.decl UMember(v: Variable, loc: symbol, key: Variable)
+UMember(v, cat("m:", id), k) :- MemberFlag(v, id, k).
+UMember(r, "t:k", k) :- Statement_Opcode(st, "TLOAD"), Statement_Uses(st, slot, 0), TKeyed(slot, k), Statement_Defines(st, r, _).
+UMember(r, loc, k) :- UMember(u, loc, k), FormalReturnArgs(fn, u, j), CallGraphEdge(cb, fn), ActualReturnArgs(cb, r, j).
+.decl CMember(v: Variable, loc: symbol, key: Variable, pv: Variable, d: Block)
+CMember(pv, loc, k, pv, d) :- PhiOperandFrom(pv, d, u), UMember(u, loc, k).
+CMember(r, loc, k, pv, d) :- CMember(u, loc, k, pv, d), FormalReturnArgs(fn, u, j), CallGraphEdge(cb, fn), ActualReturnArgs(cb, r, j).
+
+// v >= x holds on the edge b -> t
+.decl GeHolds(b: Block, t: Block, v: Variable, x: Variable)
+GeHolds(b, f, v, x) :- JUMPI(s, _, c), LT(_, v, x, c), Statement_Block(s, b), FallthroughEdge(b, f).
+GeHolds(b, t, v, x) :- JUMPI(s, _, c), ISZERO(_, l, c), LT(_, v, x, l), Statement_Block(s, b), JumpTarget(b, t).
+GeHolds(b, f, v, x) :- JUMPI(s, _, c), GT(_, x, v, c), Statement_Block(s, b), FallthroughEdge(b, f).
+GeHolds(b, t, v, x) :- JUMPI(s, _, c), ISZERO(_, l, c), GT(_, x, v, l), Statement_Block(s, b), JumpTarget(b, t).
+
+.decl NonzeroAt(x: Variable, b: Block)
+NonzeroAt(x, b) :- GeHolds(b, _, _, x), Variable_Value(x, c), c != "0x0".
+NonzeroAt(x, b) :- GeHolds(b, _, _, x), NonzeroBranch(t2, x), (t2 = b ; Dominates(t2, b)).
+
+DV_Guard(b, t, "caller-member", loc, "-", "-") :-
+  GeHolds(b, t, v, x), UMember(v, loc, key), KeyFromCaller(key), NonzeroAt(x, b).
+DV_CondGuard(b, t, "caller-member", loc, pv, d, "-") :-
+  GeHolds(b, t, v, x), CMember(v, loc, key, pv, d), KeyFromCaller(key), NonzeroAt(x, b).
+DV_Guard(b, t, "caller-member", "t:k", "-", "-") :-
+  UMember(v, "t:k", key), KeyFromCaller(key), NonzeroBranch(t, v),
+  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
 
 // ---------------------------------------------------------------- validation success nodes (set V)
 // validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and

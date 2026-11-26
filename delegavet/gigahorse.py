@@ -13,7 +13,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from .atoms import normalize_const
-from .ir import COMPUTED, Effect, EffectKind, Edge, Guard, GuardKind, Node, Program
+from .ir import COMPUTED, COMPUTED_T, Effect, EffectKind, Edge, Guard, GuardKind, Node, Program
 
 KIND = {
     "caller==address": GuardKind.CALLER_EQ_ADDRESS,
@@ -155,8 +155,8 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
             if cl == f"{b}@{d}":
                 tags[(d, cl)].add(Atom("val", f"{v}=@{d}"))
     cguards: dict[tuple[str, str], set] = defaultdict(set)
-    for frm, to, kind, pv, d, call in _rows(out, "DV_CondGuard"):
-        cg = (pv, f"@{d}", Guard(KIND[kind], bound=call in bound))
+    for frm, to, kind, loc, pv, d, call in _rows(out, "DV_CondGuard"):
+        cg = (pv, f"@{d}", Guard(KIND[kind], location=None if loc == "-" else loc, bound=call in bound))
         cguards[(frm, to)].add(cg)
         for cl in clones.get(frm, []):  # a split source block: each copy keeps the conditional guard
             cguards[(cl, to)].add(cg)
@@ -210,7 +210,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     for (b,) in _rows(out, "DV_Top"):
         p.nodes[b].top = True
     for b, loc in _rows(out, "DV_Write"):
-        p.nodes[b].writes.append(COMPUTED if loc == "*" else loc)
+        p.nodes[b].writes.append(COMPUTED if loc == "*" else (COMPUTED_T if loc == "t*" else loc))
     p.validation_success = {r[0] for r in _rows(out, "DV_ValidationSuccess")}
     for b, sel in _rows(out, "DV_BlockSelector"):
         p.block_selectors.setdefault(b, set()).add(sel)

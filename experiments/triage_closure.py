@@ -18,7 +18,7 @@ import json
 
 from delegavet.analysis import _closure_paths, _compose_paths, _has_effect, storage_locations
 from delegavet.atoms import ENTRY_POINTS, authority_atoms
-from delegavet.ir import COMPUTED
+from delegavet.ir import COMPUTED, COMPUTED_T, write_targets
 from delegavet.options import FULL
 from delegavet.paths import infer_paths
 
@@ -49,11 +49,11 @@ def main(argv: list[str] | None = None) -> None:
     writers = {s: [] for s in locations}
     for (n, ctx) in facts.reachable:
         for loc in program.nodes[n].writes:
-            for s in (locations if loc == COMPUTED else ([loc] if loc in writers else [])):
+            for s in write_targets(loc, writers):
                 writers[s].append((n, ctx, loc))
     for s in sorted(locations):
         print(f"  writers of {s}: {len(writers[s])} " +
-              ", ".join(sorted({f'{n}/{c}{" (computed *)" if l == COMPUTED else ""}' for n, c, l in writers[s]}))[:400])
+              ", ".join(sorted({f'{n}/{c}{" (computed " + l + ")" if l in (COMPUTED, COMPUTED_T) else ""}' for n, c, l in writers[s]}))[:400])
     O = set(locations)
     print("\nclosure (greatest fixpoint):")
     changed = True
@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> None:
             bad = [(n, c, l, d) for n, c, l in writers[s] for d in disj[(n, c)] if not (d & auth)]
             if bad:
                 n, c, l, d = bad[0]
-                print(f"  drop {s}: writer {n} ({c}) sel={sel(n)} write={'*' if l == COMPUTED else l} "
+                print(f"  drop {s}: writer {n} ({c}) sel={sel(n)} write={l} "
                       f"class without authority {fmt(d)}  [{len(bad)} such classes]")
                 O.discard(s)
                 changed = True

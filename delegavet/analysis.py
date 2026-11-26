@@ -7,7 +7,7 @@ from enum import IntEnum
 
 from .atoms import ENTRY_POINTS, SIG, SIGW, Atom, authority_atoms, cst
 from .facts import EXT, Facts, infer
-from .ir import COMPUTED, Program
+from .ir import Program, write_targets
 from .options import FULL, Options
 
 
@@ -80,8 +80,7 @@ def writer_closure(
     writers: dict[str, list[tuple[str, str]]] = {s: [] for s in locations}
     for (n, ctx) in facts.reachable:
         for loc in program.nodes[n].writes:
-            targets = locations if loc == COMPUTED else ([loc] if loc in writers else [])
-            for s in targets:
+            for s in write_targets(loc, writers):
                 writers[s].append((n, ctx))
     O = set(locations)
     changed = True
@@ -120,7 +119,7 @@ def _closure_paths(facts: Facts, disj, opts) -> frozenset[str]:
     writers: dict[str, list[tuple[str, str]]] = {s: [] for s in locations}
     for (n, ctx) in facts.reachable:
         for loc in program.nodes[n].writes:
-            for s in (locations if loc == COMPUTED else ([loc] if loc in writers else [])):
+            for s in write_targets(loc, writers):
                 writers[s].append((n, ctx))
     O = set(locations)
     changed = True
