@@ -369,3 +369,46 @@ def test_constant_callers_lists_guard_constants_without_entry_points():
     from delegavet.analysis import constant_callers
 
     assert constant_callers(guarded_by_constant()) == {K}
+
+
+# ---------------------------------------------------------------- phi constants (MAGIC-returning checks)
+
+
+def magic_program(second_path_checks_signature):
+    """isValidSignature inlined: path A verifies the signature and selects MAGIC; path B selects
+    MAGIC (if second_path_checks_signature is False: without any check) or FAIL; the caller requires
+    the selected value == MAGIC before the effect."""
+    from delegavet.atoms import Atom
+    from delegavet.ir import Edge
+
+    b = ProgramBuilder()
+    b.edge("entry", "a", signer_is_self(bound=True))
+    b.edge("entry", "b")
+    b.node("pay", effects=[CALL])
+    p = b.build()
+    p.nodes["m"] = type(p.nodes["a"])("m")
+    p.edges.append(Edge("a", "m", None, frozenset({Atom("val", "v=MAGIC")})))
+    p.edges.append(Edge("b", "m", None, frozenset({Atom("val", f"v={'MAGIC' if not second_path_checks_signature else 'FAIL'}")})))
+    p.edges.append(Edge("m", "pay", None, frozenset(), ("v", "MAGIC", True)))
+    return p
+
+
+def test_failure_constant_path_is_pruned():
+    assert analyze_code(magic_program(second_path_checks_signature=True)).verdict is Verdict.ALLOW
+
+
+def test_magic_without_signature_check_stays_unauthorized():
+    assert analyze_code(magic_program(second_path_checks_signature=False)).verdict is Verdict.BLOCK
+
+
+def test_value_tags_are_overwritten_by_a_later_phi():
+    from delegavet.atoms import Atom
+    from delegavet.ir import Edge
+
+    p = magic_program(second_path_checks_signature=True)
+    # path b gets FAIL, then a later phi resets v to MAGIC without a check: must not be pruned
+    p.nodes["r"] = type(p.nodes["a"])("r")
+    p.edges = [e for e in p.edges if not (e.src == "b" and e.dst == "m")]
+    p.edges.append(Edge("b", "r", None, frozenset({Atom("val", "v=FAIL")})))
+    p.edges.append(Edge("r", "m", None, frozenset({Atom("val", "v=MAGIC")})))
+    assert analyze_code(p).verdict is Verdict.BLOCK

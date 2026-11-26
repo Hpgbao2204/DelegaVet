@@ -17,10 +17,14 @@ contract DepositOk {
     }
 }
 
-/// Constant target that is not an entry point: still an effect.
+/// Constant target that is not an entry point: still an effect. A low-level call, so that it also
+/// executes against an address without code (E2 on anvil confirms it).
 contract DepositOtherTarget {
     function addDeposit() external payable {
-        IEntryPointDeposit(0x000000000000000000000000000000000000dEaD).depositTo{value: msg.value}(address(this));
+        (bool ok,) = address(0x000000000000000000000000000000000000dEaD).call{value: msg.value}(
+            abi.encodeCall(IEntryPointDeposit.depositTo, (address(this)))
+        );
+        require(ok);
     }
 }
 

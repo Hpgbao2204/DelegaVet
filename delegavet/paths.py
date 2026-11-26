@@ -44,6 +44,21 @@ def infer_paths(program: Program, opts: Options = FULL, cap: int = 16) -> tuple[
     P: dict[tuple[str, str], frozenset[Conj]] = {nk: frozenset() for nk in reachable}
     collapsed: set[tuple[str, str]] = set()
 
+    def feasible(d: Conj, vreq) -> bool:
+        """Infeasible-path pruning on phi constants: drop a class whose tag gives the tested value a
+        constant that contradicts the branch. Classes without a tag for the value are kept."""
+        if vreq is None:
+            return True
+        var, const, equal = vreq
+        for a in d:
+            if a.kind == "val" and a.arg.startswith(var + "="):
+                c = a.arg[len(var) + 1:]
+                if equal and c != const:
+                    return False
+                if not equal and c == const:
+                    return False
+        return True
+
     def evaluate(n: str, ctx: str) -> frozenset[Conj]:
         acc: set[Conj] = set()
         if n == program.entry:
@@ -56,8 +71,13 @@ def infer_paths(program: Program, opts: Options = FULL, cap: int = 16) -> tuple[
             src = (e.src, ctx)
             if src not in reachable:
                 continue
-            g = guard_atoms(e.guard, ctx, opts)
-            acc |= {d | g for d in P[src]}
+            g = guard_atoms(e.guard, ctx, opts) | e.tags
+            if e.tags:  # a phi taking a new constant overwrites the earlier value of the same variable
+                tvars = {t.arg.split("=", 1)[0] for t in e.tags}
+                acc |= {frozenset(a for a in d if not (a.kind == "val" and a.arg.split("=", 1)[0] in tvars)) | g
+                        for d in P[src] if feasible(d, e.vreq)}
+            else:
+                acc |= {d | g for d in P[src] if feasible(d, e.vreq)}
         if not acc:
             return frozenset()
         if (n, ctx) in collapsed or len(acc) > cap * 4:

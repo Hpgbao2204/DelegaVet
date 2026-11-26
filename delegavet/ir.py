@@ -72,6 +72,12 @@ class Edge:
     src: str
     dst: str
     guard: Guard | None = None
+    tags: frozenset = frozenset()
+    """Value tags added to every path class along the edge: Atom("val", "<var>=<const>") when a phi
+    takes a constant from this predecessor (path classes only; not authority)."""
+    vreq: tuple | None = None
+    """(var, const, equal): the edge is taken only if the phi value var equals (or differs from) const;
+    path classes tagged with a contradicting constant are infeasible here and are dropped."""
 
 
 @dataclass

@@ -135,17 +135,37 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
                 raw.add((c, y))
                 guards[(c, y)] |= guards.get((b, y), set()) | by_pred.get((a, y), set())
 
+    from .atoms import Atom
+
+    tags: dict[tuple[str, str], set] = defaultdict(set)
+    for d, b, v, c in _rows(out, "DV_PhiConst"):
+        tags[(d, b)].add(Atom("val", f"{v}={c}"))
+        for cl in clones.get(b, []):  # a split phi block keeps the tag on its own incoming edge
+            if cl == f"{b}@{d}":
+                tags[(d, cl)].add(Atom("val", f"{v}={c}"))
+    vreq: dict[tuple[str, str], tuple] = {}
+    ambiguous: set[tuple[str, str]] = set()
+    for frm, to, v, c, eq in _rows(out, "DV_ValGuard"):
+        key, req = (frm, to), (v, c, eq == "1")
+        if key in vreq and vreq[key] != req:
+            ambiguous.add(key)  # several tested values on one edge: do not prune there
+        vreq[key] = req
+    for key in ambiguous:
+        vreq.pop(key, None)
+
     for a, b in raw:
         gs = sorted(guards.get((a, b), ()), key=lambda g: (g.kind.value, g.location or "", g.constant or ""))
+        tg, vr = frozenset(tags.get((a, b), ())), vreq.get((a, b))
         if len(gs) <= 1:
-            p.edges.append(Edge(a, b, gs[0] if gs else None))
+            p.edges.append(Edge(a, b, gs[0] if gs else None, tg, vr))
             continue
         prev = a
         for i, g in enumerate(gs):
-            nxt = b if i == len(gs) - 1 else f"{a}->{b}#{i}"
+            last = i == len(gs) - 1
+            nxt = b if last else f"{a}->{b}#{i}"
             if nxt not in p.nodes:
                 p.nodes[nxt] = Node(nxt)
-            p.edges.append(Edge(prev, nxt, g))
+            p.edges.append(Edge(prev, nxt, g, tg if last else frozenset(), vr if last else None))
             prev = nxt
 
     for b, kind in _rows(out, "DV_Effect"):
@@ -237,7 +257,7 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
         n, ctx = work.pop()
         src = name(n, ctx)
         for e in succs[n]:
-            q.edges.append(Edge(src, visit(e.dst, ctx), e.guard))
+            q.edges.append(Edge(src, visit(e.dst, ctx), e.guard, e.tags, e.vreq))
         for entry, ret in calls.get(n, []):
             if n in ctx or len(ctx) >= MAX_CALL_DEPTH:
                 raise _Fallback()  # recursion or very deep nesting: use the context-insensitive graph

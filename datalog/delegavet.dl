@@ -195,6 +195,26 @@ PhiCond(c, d, v, 1 - p) :- ISZERO(_, x, c), PhiCond(x, d, v, p), p <= 1.
 PhiEqHolds(d, b, t, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), PhiCond(c, d, v, p), CondEq(v, x, y, q), p = q, JumpTarget(b, t).
 PhiEqHolds(d, b, f, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), PhiCond(c, d, v, p), CondEq(v, x, y, q), p != q, FallthroughEdge(b, f).
 
+// Constants selected by a phi (e.g. an inlined isValidSignature returning MAGIC or a failure value),
+// and branches that test such a value against a constant: the adapter tags the incoming edge with the
+// constant and lets path classes drop the classes whose constant contradicts the branch.
+.decl DV_PhiConst(pred: Block, b: Block, v: Variable, c: Value)
+.output DV_PhiConst
+DV_PhiConst(d, b, v, c) :- PhiOperandFrom(v, d, u), Variable_Value(u, c), Statement_Defines(phi, v, _), Statement_Block(phi, b).
+
+.decl EqFails(b: Block, to: Block, x: Variable, y: Variable)
+EqFails(b, t, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, x, y, 0), JumpTarget(b, t).
+EqFails(b, f, x, y) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, x, y, 1), FallthroughEdge(b, f).
+
+.decl PhiValue(v: Variable, x: Variable)
+PhiValue(v, v) :- DV_PhiConst(_, _, v, _).
+PhiValue(v, x) :- DV_PhiConst(_, _, v, _), DataFlows(v, x).
+
+.decl DV_ValGuard(from: Block, to: Block, v: Variable, c: Value, eq: number)
+.output DV_ValGuard
+DV_ValGuard(b, t, v, c, 1) :- EqHolds(b, t, x, y), PhiValue(v, x), Variable_Value(y, c).
+DV_ValGuard(b, t, v, c, 0) :- EqFails(b, t, x, y), PhiValue(v, x), Variable_Value(y, c).
+
 .decl DV_PhiGuard(pred: Block, from: Block, to: Block, kind: symbol, loc: symbol, k: symbol, call: symbol)
 .output DV_PhiGuard
 DV_PhiGuard(d, b, t, "caller==address", "-", "-", "-") :- PhiEqHolds(d, b, t, x, y), CallerVar(x), SelfVar(y).
