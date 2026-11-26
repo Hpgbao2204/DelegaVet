@@ -279,6 +279,10 @@ SliceRoot(w) :- StoreGlobalVariable(_, _, w).
 Slice(r, r) :- SliceRoot(r).
 Slice(r, u) :- Slice(r, v), Statement_Defines(s, v, _), Statement_Uses(s, u, _).
 Slice(r, u) :- Slice(r, v), Statement_Defines(s, v, _), MemoryStatement_ActualArg(s, u, _).
+// the value returned by a private function (e.g. the EIP-712 domain separator from _domainSeparatorV4)
+Slice(r, u) :- Slice(r, v), ActualReturnArgs(cb, v, i), CallGraphEdge(cb, fn), FormalReturnArgs(fn, u, i).
+// a formal argument of a private function stands for the actual arguments of its call sites
+Slice(r, u) :- Slice(r, v), FormalArgs(fn, v, i), CallGraphEdge(cb, fn), ActualArgs(cb, u, i).
 
 // Hash inputs that memory modeling cannot resolve (e.g. abi.encode with dynamic bytes): take every
 // word stored at the hash's base address or at a constant-offset address derived from it.
@@ -372,6 +376,9 @@ Digest(call, d) :-
 .decl OpBase(b: Variable)
 OpBase(b) :- CALLDATALOAD(st, f4, o), Variable_Value(f4, "0x4"), Statement_Function(st, f), ValidationFunction(f),
   (ADD(_, o, c, b) ; ADD(_, c, o, b)), Variable_Value(c, "0x4").
+
+// the operation passed on to a private function (e.g. getPackedUserOperationHash(op))
+OpBase(f) :- OpBase(b), ActualArgs(cb, b, i), CallGraphEdge(cb, fn), FormalArgs(fn, f, i).
 
 .decl OpFieldOff(off: Variable, k: number)
 OpFieldOff(b, 0) :- OpBase(b).
