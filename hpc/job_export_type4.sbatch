@@ -8,7 +8,7 @@
 #SBATCH --cpus-per-task=4
 # 30 exporter processes are I/O-bound; 4 CPUs are enough
 #SBATCH --mem=32G
-#SBATCH --time=2-00:00:00
+#SBATCH --time=3-00:00:00
 #SBATCH --gres=gpu:1g.18gb:1
 # Export every type-4 transaction with its authorizations, activation to the cut-off, for each chain,
 # then download the code of every delegate. Network-bound; the GPU slice is only the mandatory minimum.
@@ -33,14 +33,20 @@ export_segment() {  # retries a segment until it finishes; the exporter resumes 
   done
   return 1
 }
-for chain in ${DV_CHAINS:-1 56 8453 42161 10}; do
+# One process per chain (HyperSync rate-limits a token, so more processes only collect 429s); the
+# segments of a chain run one after another, and finished segments are skipped.
+export_chain() {
+  local chain=$1 END step a b
   END=$(( $($VENV/bin/python -m collect.block_at $chain $CUTOFF) + 1 ))   # exclusive
   echo "chain $chain: blocks ${START[$chain]}..$END in $SEG segments (cut-off $CUTOFF)"
   step=$(( (END - ${START[$chain]} + SEG - 1) / SEG ))
   for k in $(seq 0 $((SEG - 1))); do
     a=$(( ${START[$chain]} + k * step )); b=$(( a + step < END ? a + step : END ))
-    export_segment $chain $a $b $k &
+    export_segment $chain $a $b $k
   done
+}
+for chain in ${DV_CHAINS:-1 56 8453 42161 10}; do
+  export_chain $chain &
 done
 wait
 missing=0

@@ -111,16 +111,27 @@ def query_pages(url: str, token: str, from_block: int, to_block: int | None, tim
             data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
         )
-        for attempt in range(8):
+        failures = 0
+        while True:
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
                     page = json.loads(resp.read())
                 break
-            except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException,
-                    json.JSONDecodeError) as exc:
-                if attempt == 7:
+            except urllib.error.HTTPError as exc:
+                # 429: the token's rate limit. Wait as told (Retry-After) or back off up to 10 minutes,
+                # without giving up: the limit lifts with time.
+                failures += 1
+                if exc.code != 429 and failures >= 8:
                     raise
-                time.sleep(min(2**attempt, 60))
+                retry = exc.headers.get("Retry-After") if exc.headers else None
+                wait = float(retry) if retry and retry.replace(".", "", 1).isdigit() else min(2 ** min(failures, 10), 600)
+                time.sleep(wait)
+            except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException,
+                    json.JSONDecodeError):
+                failures += 1
+                if failures >= 12:
+                    raise
+                time.sleep(min(2**failures, 300))
         yield page
         new_next = page.get("next_block")
         height = page.get("archive_height")
