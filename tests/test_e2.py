@@ -64,3 +64,11 @@ def test_caller_funded_deposit_is_not_an_effect_only_in_the_external_frame():
     via_self = {"type": "CALL", "from": "0xatt", "to": ACCOUNT, "value": "0x5",
                 "calls": [{"type": "CALL", "from": ACCOUNT, "to": ACCOUNT, "value": "0x5", "calls": ok["calls"]}]}
     assert effects_of(via_self, ACCOUNT)
+
+
+def test_dispatcher_selectors_from_push4_eq():
+    from experiments.e2_operator import dispatcher_selectors
+
+    # PUSH4 0xa9059cbb EQ PUSH2 0x0010 JUMPI ; PUSH4 0x095ea7b3 EQ
+    code = "63a9059cbb14610010576309" + "5ea7b314"
+    assert dispatcher_selectors(code) == ["0x095ea7b3", "0xa9059cbb"]

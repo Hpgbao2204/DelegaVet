@@ -78,11 +78,15 @@ def main(argv: list[str] | None = None) -> None:
                                 FROM j GROUP BY 1""").fetchall()
     codes = Counter(verdict.get(c, "missing") for c in set(code_of.values()) if c != "nocode")
     reasons = Counter(reason[c] for c in set(code_of.values()) if c in reason and verdict[c] != "allow")
+    n_codes = sum(codes.values()) or 1
+    reject = sum(v for k, v in codes.items() if k in ("block", "undecided"))
     summary = {
         "chain": args.chain,
         "distinct_codes_by_verdict": dict(codes),
         "by_verdict": {v: {"delegates": d, "authorizations": n, "accounts": a} for v, d, n, a in by_verdict},
         "top_reasons": reasons.most_common(10),
+        "reject_pct_codes": round(100 * reject / n_codes, 2),
+        "block_only_pct_codes": round(100 * codes.get("block", 0) / n_codes, 2),
         "blocks": [first, last],
     }
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
