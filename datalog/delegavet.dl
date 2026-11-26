@@ -113,6 +113,14 @@ SignerVar(f, call) :- EcrecoverReturn(call, f).
 
 .decl ConstVar(v: Variable, k: Value)
 ConstVar(v, k) :- Variable_Value(v, k), !CallerVar(v), !SelfVar(v), !StoredVar(v, _), !SignerVar(v, _).
+// A constant that arrives through flows, e.g. the return value of entryPoint() { return EP; }, when it
+// is the only constant that can reach the variable and nothing else defines it.
+.decl ConstSource(v: Variable, k: Value)
+ConstSource(v, k) :- AddrFlow(c, v), Variable_Value(c, k), c != v.
+.decl ConstSourceCount(v: Variable, n: number)
+ConstSourceCount(v, n) :- ConstSource(v, _), n = count : { ConstSource(v, _) }.
+ConstVar(v, k) :- ConstSource(v, k), ConstSourceCount(v, 1), !Variable_Value(v, _),
+  !CallerVar(v), !SelfVar(v), !StoredVar(v, _), !SignerVar(v, _).
 
 // ---------------------------------------------------------------- conditions and passing branches
 
