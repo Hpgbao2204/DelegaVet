@@ -136,6 +136,9 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
 
     for b, kind in _rows(out, "DV_Effect"):
         p.nodes[b].effects.append(Effect(EffectKind(kind)))
+    for b, loc in _rows(out, "DV_ModuleCall"):  # the note names the location that selects the module
+        p.nodes[b].effects.append(Effect(EffectKind.MODULE, loc))
+        p.extra_locations.add(loc)
     for (b,) in _rows(out, "DV_SelfCall"):
         p.nodes[b].selfcall = True
     for (b,) in _rows(out, "DV_Top"):

@@ -134,11 +134,14 @@ def _closure_paths(facts: Facts, disj, opts) -> frozenset[str]:
     return frozenset(O)
 
 
-def _only_module_calls(program: Program, node: str) -> bool:
+def _only_module_calls(program: Program, node: str, owner_locations: frozenset[str] = frozenset()) -> bool:
+    """Every effect at the node calls a module whose selecting location only the owner can write (in O):
+    its behaviour depends on code the owner installed, so an unauthorized call is undecided. A module
+    location writable without owner authority lets anyone install a module: the effect stays a block."""
     from .ir import EffectKind
 
     effs = program.nodes[node].effects
-    return bool(effs) and all(e.kind is EffectKind.MODULE for e in effs)
+    return bool(effs) and all(e.kind is EffectKind.MODULE and e.note in owner_locations for e in effs)
 
 
 def analyze_code(
@@ -165,7 +168,7 @@ def analyze_code(
     reasons: list[str] = []
     # block: some path to an effect has no authority and no (unbound) signature either
     hard = [nk for nk in unauthorized if any(not (d & auth) and SIGW not in d for d in disj[nk])
-            and not _only_module_calls(program, nk[0])]
+            and not _only_module_calls(program, nk[0], O)]
     tops = sorted(n for n, node in program.nodes.items() if node.top)
     if hard:
         verdict = Verdict.BLOCK
@@ -173,7 +176,7 @@ def analyze_code(
     elif tops or unauthorized or program.storage_selected or program.dynamic_selected:
         verdict = Verdict.UNDECIDED
         reasons += [f"unresolved control flow at {n}" for n in tops]
-        reasons += [f"effect at {n} ({ctx}) " + ("calls a module selected by storage" if _only_module_calls(program, n)
+        reasons += [f"effect at {n} ({ctx}) " + ("calls a module installed by the owner" if _only_module_calls(program, n, O)
                     else "rests on an unbound signature") for n, ctx in unauthorized]
         if program.dynamic_selected:
             reasons.append("code selected by a beacon or a mapping element")

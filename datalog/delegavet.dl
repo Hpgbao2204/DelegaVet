@@ -315,7 +315,9 @@ DV_Bound(call) :- Digest(call, _), !DigestUnbound(call).
 DV_Effect(b, "call") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), !StoredVar(t, _).
 // A call to an address read from the account's storage (a module of a modular account, ERC-6900/7579):
 // what it does depends on the installed module, which the code alone does not determine.
-DV_Effect(b, "module") :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), StoredVar(t, _).
+.decl DV_ModuleCall(b: Block, loc: symbol)
+.output DV_ModuleCall
+DV_ModuleCall(b, loc) :- CALL(s, _, t, _, _, _, _, _, _), Statement_Block(s, b), !SelfVar(t), !Precompile(s, _), StoredVar(t, loc).
 DV_Effect(b, "call") :- CALLCODE(s, _, _, _, _, _, _, _, _), Statement_Block(s, b).
 DV_Effect(b, "delegatecall") :- DELEGATECALL(s, _, t, _, _, _, _, _), Statement_Block(s, b), !Variable_Value(t, _), !StoredVar(t, _), !BeaconVar(t).
 DV_Effect(b, "create") :- CREATE(s, _, _, _, _), Statement_Block(s, b).

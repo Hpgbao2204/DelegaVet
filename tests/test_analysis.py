@@ -282,9 +282,27 @@ def test_path_sets_agree_on_suite(case, run_vet):
     assert analyze_code(case.program, opts=replace(FULL, path_sets=False)).verdict is analyze_code(case.program).verdict
 
 
-def test_unauthorized_module_call_is_undecided_not_block():
+def module_account(install_guard):
+    from delegavet.ir import Effect
+
     b = ProgramBuilder()
-    b.node("fallback", effects=[EffectKind.MODULE]).edge("entry", "fallback")
-    assert analyze_code(b.build()).verdict is Verdict.UNDECIDED
-    b.node("pay", effects=[CALL]).edge("entry", "pay")
-    assert analyze_code(b.build()).verdict is Verdict.BLOCK
+    b.node("install", writes=["m:modules"]).edge("entry", "install", install_guard)
+    b.node("fallback", effects=[Effect(EffectKind.MODULE, "m:modules")]).edge("entry", "fallback")
+    p = b.build()
+    p.extra_locations.add("m:modules")
+    return p
+
+
+def test_owner_installed_module_call_is_undecided():
+    assert analyze_code(module_account(caller_is_self())).verdict is Verdict.UNDECIDED
+
+
+def test_module_installable_by_anyone_is_blocked():
+    assert analyze_code(module_account(None)).verdict is Verdict.BLOCK
+
+
+def test_plain_unguarded_call_still_blocks_next_to_module():
+    p = module_account(caller_is_self())
+    p.nodes["pay"] = type(p.nodes["install"])("pay", [__import__("delegavet.ir", fromlist=["Effect"]).Effect(EffectKind.CALL)])
+    p.edges.append(type(p.edges[0])("entry", "pay"))
+    assert analyze_code(p).verdict is Verdict.BLOCK
