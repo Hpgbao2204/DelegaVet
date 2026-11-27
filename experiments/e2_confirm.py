@@ -214,7 +214,9 @@ def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list
 
 def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: list[str], calls: int,
             rng: random.Random, libraries: dict[str, str], entry_points: dict[str, str] | None = None,
-            plans: list[dict] | None = None) -> Outcome:
+            plans: list[dict] | None = None, callers: list[str] = ()) -> Outcome:
+    """callers: further third-party senders besides ATTACKER, impersonated on anvil -- e.g. the constant
+    EOAs a delegate compares msg.sender or tx.origin with (an operator key is a third party too)."""
     snap = anvil.rpc("evm_snapshot")
     t0 = time.time()
     out = Outcome(name, verdict)
@@ -224,13 +226,19 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
             anvil.rpc("anvil_setCode", addr, "0x" + lib_hex)
         anvil.rpc("anvil_setCode", ACCOUNT, "0xef0100" + DELEGATE.removeprefix("0x"))
         anvil.rpc("anvil_setBalance", ACCOUNT, hex(FUND))
+        senders = [ATTACKER]
+        for c in callers:
+            if c.lower() not in (ACCOUNT, DELEGATE):
+                anvil.rpc("anvil_impersonateAccount", c)
+                anvil.rpc("anvil_setBalance", c, hex(10**18))
+                senders.append(c)
         sels = selectors or ["0x00000000"]
         # Witness-guided first: the calls that the block verdict names, each sequence on a fresh state.
-        for plan in plans or []:
+        for plan, sender in [(pl, s) for pl in (plans or []) for s in senders]:
             for seq in guided_sequences(plan, sels):
                 snap2 = anvil.rpc("evm_snapshot")
                 for data in seq:
-                    tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": ACCOUNT, "data": data, "gas": hex(5_000_000)})
+                    tx = anvil.rpc("eth_sendTransaction", {"from": sender, "to": ACCOUNT, "data": data, "gas": hex(5_000_000)})
                     out.guided_calls += 1
                     rcpt = receipt(anvil, tx)
                     if rcpt is None or int(rcpt["status"], 16) != 1:
@@ -261,7 +269,8 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
                 # even if its execution failed, so read it before every attempt
                 nonce = int(anvil.rpc("eth_call", {"to": to, "data": "0x35567e1a" + ACCOUNT[2:].rjust(64, "0") + "0" * 64}), 16)
                 data = handle_ops_calldata(ACCOUNT, inner, sig, ATTACKER, nonce)
-            tx = anvil.rpc("eth_sendTransaction", {"from": ATTACKER, "to": to, "data": data, "gas": hex(8_000_000)})
+            sender = senders[i % len(senders)] if to == ACCOUNT else ATTACKER
+            tx = anvil.rpc("eth_sendTransaction", {"from": sender, "to": to, "data": data, "gas": hex(8_000_000)})
             out.calls += 1
             rcpt = receipt(anvil, tx)
             if rcpt is None or int(rcpt["status"], 16) != 1:

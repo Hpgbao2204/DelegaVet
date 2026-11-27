@@ -92,6 +92,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--rpc-cache", default=None, help="SQLite cache for eth_getCode of constant addresses")
     ap.add_argument("--no-constants", action="store_true", help="do not load code of constant addresses")
     ap.add_argument("--anvil", default="anvil")
+    ap.add_argument("--no-impersonation", action="store_true", help="only the attacker account sends calls")
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--shards", type=int, default=1, help="split the selection over array tasks")
     ap.add_argument("--summarize", action="store_true", help="only merge the shard outputs into summary.json")
@@ -132,11 +133,14 @@ def main(argv: list[str] | None = None) -> None:
         with (args.out / f"e2_real.{args.shard}.jsonl").open("w") as fh:
             for name, v, b in todo:
                 libs = {a: code_at[a] for a in consts[name] if a in code_at}
+                # constants without code are EOAs (e.g. an operator key): impersonate them as senders
+                eoas = [a for a in consts[name] if a not in code_at and a.lower() not in eps
+                        and int(a, 16) > 0xffff] if not args.no_impersonation else []
                 o = run_one(anvil, name, v, codes[name], bytecode_selectors(codes[name]),
                             args.calls if v == "allow" else args.block_calls,
                             random.Random(f"{args.seed}:{name}"), libs, eps,
-                            recs[name].get("witness") if v == "block" else None)
-                fh.write(json.dumps({**o.__dict__, "bucket": b, "constants_loaded": len(libs),
+                            recs[name].get("witness") if v == "block" else None, callers=eoas[:8])
+                fh.write(json.dumps({**o.__dict__, "bucket": b, "constants_loaded": len(libs), "impersonated": len(eoas[:8]),
                                      "commit": recs[name].get("commit", "unknown")}) + "\n")
                 fh.flush()
                 print(f"{name[:24]} {v:6s} {b:16s} effect={'yes' if o.effects else 'no '} {o.seconds}s", flush=True)
