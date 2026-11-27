@@ -17,3 +17,4 @@ cd $DV_CODE
 export GIGAHORSE_DIR
 $VENV/bin/python -m experiments.vendor_check --chain ${DV_CHAIN:-1} --out $DV/runs/vendors \
   --auths $DV/data/chains/10/auths.parquet --impl-chain 10
+$VENV/bin/python -m pipeline.prune_work $DV/runs/vendors/results.work

@@ -31,3 +31,7 @@ print(f"shard {i}/{n}: {len(mine)} of {len(files)} codes")
 PY
 $VENV/bin/python -m pipeline.run_batch --hex-dir $SH/hex --out $SH/results.jsonl --work $SH/work \
   --gigahorse $GIGAHORSE_DIR --jobs ${SLURM_CPUS_PER_TASK:-4} --timeout ${DV_TIMEOUT:-120} ${DV_CHAIN:+--chain $DV_CHAIN --rpc-cache $DV/cache/rpc.sqlite} ${DV_GH_FLAGS:-}
+rc=$?
+# keep only what the analysis and experiments read (and the decompile cache): storage quota
+[ $rc = 0 ] && $VENV/bin/python -m pipeline.prune_work $SH/work
+exit $rc

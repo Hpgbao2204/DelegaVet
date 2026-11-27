@@ -24,4 +24,6 @@ for v in ${DV_VARIANTS:-1 2 3 4 5 6}; do
 done
 time $VENV/bin/python -m pipeline.run_batch --hex-dir $RUN/hex --out $RUN/results.jsonl \
   --gigahorse $GIGAHORSE_DIR --jobs 8 --timeout 600 ${DV_GH_FLAGS:-}
+$VENV/bin/python -m pipeline.prune_work $RUN/results.work
+rm -rf $RUN/forge-* $RUN/cache-*   # compiler outputs, rebuilt from source on every run
 $VENV/bin/python -m pipeline.check_expected $RUN/results.jsonl adversarial/expected.json --variants
