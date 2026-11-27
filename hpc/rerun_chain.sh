@@ -14,7 +14,7 @@ if [ -f $RUN/results.jsonl ]; then
   for f in results.jsonl audit.csv audit.sample.json e2_operator.jsonl coinbase_impl.json; do
     [ -f $RUN/$f ] && mv $RUN/$f $P/
   done
-  for d in rq4 e2_real; do [ -d $RUN/$d ] && mv $RUN/$d $P/; done
+  for d in rq4 e2_real rq3; do [ -d $RUN/$d ] && mv $RUN/$d $P/; done
   for s in $RUN/shard_*; do [ -f $s/results.jsonl ] && mv $s/results.jsonl $P/$(basename $s).results.jsonl; done
 fi
 S=${DV_SHARDS:-8}; half=$(( S / 2 ))
@@ -25,4 +25,5 @@ N=$(sbatch --parsable -p normal --gres=gpu:2g.35gb:1 -c 8 --mem=60G --array=$hal
 M=$(sbatch --parsable --dependency=afterany:$L:$N --export=ALL,DV_RUN_DIR=$RUN,DV_CODE_SNAPSHOT=$SNAP hpc/job_merge.sbatch)
 Q=$(sbatch --parsable --dependency=afterok:$M --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_rq4.sbatch)
 X=$(sbatch --parsable --dependency=afterok:$Q --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_e2_real.sbatch)
-echo "chain $C on $(basename $SNAP): shards=$L,$N merge=$M rq4=$Q e2_real=$X"
+R3=$(sbatch --parsable --dependency=afterok:$M --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_rq3.sbatch)
+echo "chain $C on $(basename $SNAP): shards=$L,$N merge=$M rq4=$Q e2_real=$X rq3=$R3"
