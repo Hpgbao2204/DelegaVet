@@ -40,7 +40,8 @@ MAX_CALL_DEPTH = 8
 MAX_NODES = 300_000
 
 
-def load_program(out: Path, code_hash: str | None = None, call_strings: bool = True) -> tuple[Program, dict[str, list[str]]]:
+def load_program(out: Path, code_hash: str | None = None, call_strings: bool = True,
+                 delegated: bool = True) -> tuple[Program, dict[str, list[str]]]:
     """Return the program and, per constant delegate-call target, the blocks that call it.
     Resolution must add each target's code to P (merge_library) or mark the calls as effects.
 
@@ -53,10 +54,10 @@ def load_program(out: Path, code_hash: str | None = None, call_strings: bool = T
     reason = "disabled" if not call_strings else "no_private_calls"
     if calls_rows:
         try:
-            return _load(out, code_hash, calls_rows)
+            return _load(out, code_hash, calls_rows, delegated)
         except _Fallback as exc:
             reason = exc.reason
-    p, targets = _load(out, code_hash, [])
+    p, targets = _load(out, code_hash, [], delegated)
     p.cs_fallback = reason
     return p, targets
 
@@ -70,7 +71,8 @@ class _Fallback(Exception):
         self.reason = reason
 
 
-def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tuple[Program, dict[str, list[str]]]:
+def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
+          delegated: bool = True) -> tuple[Program, dict[str, list[str]]]:
     blocks = {r[0] for r in _rows(out, "DV_Block")}
     entries = [r[0] for r in _rows(out, "DV_Entry")]
     if not blocks or not entries:
@@ -119,8 +121,11 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     else:
         raw = set(global_edges)
         raw |= {(b, e) for b in reentry for e in entries}  # re-enter the dispatcher, same context
-    # Branches that cannot be taken by a delegated account (its code is the 7702 designator).
-    raw -= {(r[0], r[1]) for r in _rows(out, "DV_Infeasible")}
+    # Branches that cannot be taken by a delegated account: P is analysed as the code a 7702 account runs,
+    # and EXTCODE* of such an account return its 23-byte designator 0xef0100 || D. Analysed as an
+    # ordinary contract (delegated=False), both edges stay.
+    if delegated:
+        raw -= {(r[0], r[1]) for r in _rows(out, "DV_Infeasible")}
     # Split each block that jumps on a phi of conditions into one copy per predecessor, so the operand
     # that holds on that path guards the copy's outgoing edge (guards combined with "or").
     phi: dict[str, dict[tuple[str, str], set[Guard]]] = defaultdict(lambda: defaultdict(set))
@@ -267,20 +272,20 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     p.validate()
     if calls_rows:
         q, clone_of = _expand_call_strings(p, calls, exits, reentry, entries)
-        if not _keeps_relevant_blocks(out, code_hash, q):
+        if not _keeps_relevant_blocks(out, code_hash, q, delegated):
             raise _Fallback("safety_net")
         p = q
         dcall_targets = {k: [c for b in bs for c in clone_of.get(b, [])] for k, bs in dcall_targets.items()}
     return p, dict(dcall_targets)
 
 
-def _keeps_relevant_blocks(out: Path, code_hash: str | None, q: Program) -> bool:
+def _keeps_relevant_blocks(out: Path, code_hash: str | None, q: Program, delegated: bool = True) -> bool:
     """Safety net: call strings may only remove infeasible paths. If any block with an effect, a write,
     a self-call, or a guard source that the context-insensitive graph reaches is unreachable in the
     cloned graph, the expansion lost an edge kind it does not model: use the context-insensitive graph."""
     from .facts import infer
 
-    ci, _ = _load(out, code_hash, [])
+    ci, _ = _load(out, code_hash, [], delegated)
     reach_ci = {n for (n, _) in infer(ci).reachable}
     reach_cs = {n.split("|")[0] for (n, _) in infer(q).reachable}
     relevant = {n for n, node in ci.nodes.items() if node.effects or node.writes or node.selfcall}

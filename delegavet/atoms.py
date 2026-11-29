@@ -53,7 +53,10 @@ def authority_atoms(locations: Iterable[str]) -> frozenset[Atom]:
     return frozenset({OWN, SIG, *(key(s) for s in locs), *(mem(s) for s in locs)})
 
 
-# Canonical ERC-4337 entry points (v0.6, v0.7, v0.8, v0.9; addresses as in viem's constants).
+# Canonical ERC-4337 entry points v0.6-v0.9. Source: viem, src/account-abstraction/constants/address.ts
+# (entryPoint06Address .. entryPoint09Address), matching the eth-infinitism/account-abstraction releases.
+# This is the one list: E2 imports it, and tests/test_entrypoints.py checks that the Datalog client's
+# EntryPointConst facts are the same set.
 ENTRY_POINTS: frozenset[str] = frozenset(
     normalize_const(a)
     for a in (
