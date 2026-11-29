@@ -138,7 +138,8 @@ def calldata(rng: random.Random, selectors: list[str], depth: int = 0) -> str:
 # ---------------------------------------------------------------- ERC-4337 entry point
 
 VALIDATE_SELECTORS = {"0x19822f7c"}  # validateUserOp(PackedUserOperation,bytes32,uint256), v0.7 and v0.8
-ENTRY_POINTS = ["0x0000000071727de22e5e9d8baf0edac6f37da032", "0x4337084d9e255ff0702461cf8895ce9e3b5ff108"]
+ENTRY_POINTS = ["0x0000000071727de22e5e9d8baf0edac6f37da032", "0x4337084d9e255ff0702461cf8895ce9e3b5ff108",
+                "0x433709009b8330fda32311df1c2afa402ed8d009"]  # v0.7, v0.8, v0.9 (same PackedUserOperation)
 
 
 def _word(x: int) -> bytes:

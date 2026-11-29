@@ -53,12 +53,13 @@ def authority_atoms(locations: Iterable[str]) -> frozenset[Atom]:
     return frozenset({OWN, SIG, *(key(s) for s in locs), *(mem(s) for s in locs)})
 
 
-# Canonical ERC-4337 entry points (v0.6, v0.7, v0.8).
+# Canonical ERC-4337 entry points (v0.6, v0.7, v0.8, v0.9; addresses as in viem's constants).
 ENTRY_POINTS: frozenset[str] = frozenset(
     normalize_const(a)
     for a in (
         "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789",
         "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
         "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+        "0x433709009B8330FDa32311DF1C2AFA402eD8D009",
     )
 )

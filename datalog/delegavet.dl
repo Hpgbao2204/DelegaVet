@@ -466,6 +466,7 @@ EntryPointConst("0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789").
 EntryPointConst("0x71727de22e5e9d8baf0edac6f37da032").
 EntryPointConst("0x0000000071727de22e5e9d8baf0edac6f37da032").
 EntryPointConst("0x4337084d9e255ff0702461cf8895ce9e3b5ff108").
+EntryPointConst("0x433709009b8330fda32311df1c2afa402ed8d009").
 
 .decl CallValueVar(v: Variable)
 CallValueVar(f) :- Statement_Opcode(s, "CALLVALUE"), Statement_Defines(s, f, _).
