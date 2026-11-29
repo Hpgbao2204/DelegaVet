@@ -119,6 +119,8 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
     else:
         raw = set(global_edges)
         raw |= {(b, e) for b in reentry for e in entries}  # re-enter the dispatcher, same context
+    # Branches that cannot be taken by a delegated account (its code is the 7702 designator).
+    raw -= {(r[0], r[1]) for r in _rows(out, "DV_Infeasible")}
     # Split each block that jumps on a phi of conditions into one copy per predecessor, so the operand
     # that holds on that path guards the copy's outgoing edge (guards combined with "or").
     phi: dict[str, dict[tuple[str, str], set[Guard]]] = defaultdict(lambda: defaultdict(set))

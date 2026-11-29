@@ -690,6 +690,26 @@ DV_Guard(b, x, "module-gate", loc, "-", "-") :-
   ModuleCallRet(_, f, loc), JUMPI(j, _, c), (c = f ; DataFlows(f, c)), Statement_Block(j, b),
   (JumpTarget(b, x) ; FallthroughEdge(b, x)).
 
+// ---------------------------------------------------------------- the account's own code under delegation
+// Under EIP-7702 the account's code is the designator 0xef0100 || D. A comparison of the first bytes of
+// address(this).code (EXTCODECOPY(ADDRESS, dst, 0, ..) read back from dst) with 0xef0100.. holds in every
+// context of the delegate; the other branch is infeasible (e.g. Kernel v3.3: initialize reverts when the
+// account is a 7702 account).
+.decl SelfCodeCopy(dst: Variable)
+SelfCodeCopy(dst) :- Statement_Opcode(st, "EXTCODECOPY"), Statement_Uses(st, a, 0), SelfVar(a),
+  Statement_Uses(st, dst, 1), Statement_Uses(st, off, 2), Variable_Value(off, "0x0").
+.decl SelfCodePrefix(v: Variable)
+SelfCodePrefix(v) :- SelfCodeCopy(dst), MLOAD(_, a, v), (a = dst ; FpOff(dst, o), FpOff(a, o)).
+SelfCodePrefix(v) :- SelfCodePrefix(x), DataFlows(x, v).
+.decl DesignatorPrefix(y: Variable)
+DesignatorPrefix(y) :- Variable_Value(y, c), match("0xef0100(00)*", c).
+.decl DV_Infeasible(b: Block, to: Block)
+.output DV_Infeasible
+DV_Infeasible(b, o) :- EqHolds(b, t, x, y), SelfCodePrefix(x), DesignatorPrefix(y),
+  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, o) ; FallthroughEdge(b, o)), o != t.
+DV_Infeasible(b, o) :- EqHolds(b, t, y, x), SelfCodePrefix(x), DesignatorPrefix(y),
+  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, o) ; FallthroughEdge(b, o)), o != t.
+
 // ---------------------------------------------------------------- validation success nodes (set V)
 // validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and
 // flows to its sources: a source that is a nonzero constant is a failure path and is dropped; the block

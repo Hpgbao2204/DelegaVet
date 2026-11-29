@@ -32,6 +32,9 @@ VENDORS = {
     "Coinbase_EIP7702Proxy": "0x7702cb554e6bfb442cb743a7df23154544a7176c",
     # eth-infinitism Simple7702Account for EntryPoint v0.8, as listed by viem's account-abstraction docs
     "Simple7702Account_v08": "0xe6cae83bde06e4c305530e199d7217f42808555b",
+    "Simple7702Account_v09": "0xa46cc63ebf4bd77888aa327837d20b23a63a56b5",
+    "ZeroDev_Kernel_v3_3": "0xd6cedde84be40893d153be9d467cd6ad37875b28",
+    "Biconomy_Nexus": "0x000000004f43c49e93c970e84001853a70923b03",
 }
 ERC1967_IMPL = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
 
