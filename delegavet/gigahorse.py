@@ -134,6 +134,29 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]]) -> tupl
         succs = sorted(y for x, y in raw if x == b)
         if not preds:
             continue
+        ds = {d for d, _ in by_pred}
+        if not ds <= set(preds) and len(preds) == 1:
+            # The phi sits in the single predecessor pb and the jump on it in b (pb -> b straight line):
+            # split pb and b together, one copy of the pair per predecessor of pb.
+            pb = preds[0]
+            pb_preds = sorted(a for a, x in raw if x == pb)
+            pb_succs = [y for x, y in raw if x == pb]
+            if (ds <= set(pb_preds) and pb_succs == [b] and pb not in calls and pb not in exits
+                    and pb not in clones and pb not in phi):
+                clones[pb], clones[b] = [], []
+                raw -= {(a, pb) for a in pb_preds} | {(pb, b)} | {(b, y) for y in succs}
+                for a in pb_preds:
+                    c1, c2 = f"{pb}@{a}", f"{b}@{a}"
+                    clones[pb].append(c1)
+                    clones[b].append(c2)
+                    p.nodes[c1], p.nodes[c2] = Node(c1), Node(c2)
+                    raw |= {(a, c1), (c1, c2)}
+                    guards[(a, c1)] |= guards.get((a, pb), set())
+                    guards[(c1, c2)] |= guards.get((pb, b), set())
+                    for y in succs:
+                        raw.add((c2, y))
+                        guards[(c2, y)] |= guards.get((b, y), set()) | by_pred.get((a, y), set())
+                continue
         clones[b] = []
         raw -= {(a, b) for a in preds} | {(b, y) for y in succs}
         for a in preds:

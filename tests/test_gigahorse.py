@@ -158,3 +158,22 @@ def test_fallback_reason_recorded_without_calls(tmp_path):
 
     e = _Fallback("cap")
     assert e.reason == "cap"
+
+
+def test_phi_in_predecessor_block_splits_the_pair(tmp_path):
+    # Same guard, but the phi sits in m (the merge) and the jump on it in j, m's only successor.
+    base(tmp_path, ["0x0", "b0", "b1", "m", "j", "go"],
+         [("0x0", "b0"), ("b0", "m"), ("b0", "b1"), ("b1", "m"), ("m", "j"), ("j", "go")])
+    write(tmp_path, "DV_Guard", [("b0", "m", "caller==address", "-", "-", "-")])
+    write(tmp_path, "DV_PhiGuard", [("b1", "j", "go", "caller==const", "-", EP, "-"),
+                                    ("b0", "j", "go", "caller==address", "-", "-", "-")])
+    write(tmp_path, "DV_Effect", [("go", "call")])
+    p, _ = load_program(tmp_path)
+    assert {"m@b0", "m@b1", "j@b0", "j@b1"} <= set(p.nodes)
+    from delegavet.atoms import OWN, cst
+    from delegavet.facts import EXT
+    from delegavet.paths import infer_paths
+
+    _, paths = infer_paths(p)
+    classes = paths[("go", EXT)]
+    assert classes and all(d & {OWN, cst(EP)} for d in classes)
