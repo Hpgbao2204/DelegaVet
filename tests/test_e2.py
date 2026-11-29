@@ -72,3 +72,15 @@ def test_dispatcher_selectors_from_push4_eq():
     # PUSH4 0xa9059cbb EQ PUSH2 0x0010 JUMPI ; PUSH4 0x095ea7b3 EQ
     code = "63a9059cbb14610010576309" + "5ea7b314"
     assert dispatcher_selectors(code) == ["0x095ea7b3", "0xa9059cbb"]
+
+
+def test_block_pcs_and_value_moved():
+    from experiments.e2_confirm import block_pcs, moves_value
+
+    # 0: PUSH1 1, 2: PUSH1 0, 4: CALL(f1), 5: JUMPDEST, 6: STOP
+    code = "6001" + "6000" + "f1" + "5b" + "00"
+    assert block_pcs(code, 0) == {0, 2, 4}
+    assert block_pcs(code, 5) == {5, 6}
+    assert moves_value(["CALL 0xabc value=0x1 sel=0x"])
+    assert moves_value(["CALL 0xabc value=0x0 sel=0xa9059cbb"])
+    assert not moves_value(["CALL 0xabc value=0x0 sel=0x12345678"])
