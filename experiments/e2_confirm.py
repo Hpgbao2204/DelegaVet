@@ -96,7 +96,7 @@ def effects_of(trace: dict, account: str) -> list[str]:
                        and (frame.get("input") or "").lower() == deposit_input
                        and int(frame.get("value") or "0x0", 16) == top_value)
             if not deposit:
-                found.append(f"{typ} {to} value={frame.get('value', '0x0')}")
+                found.append(f"{typ} {to} value={frame.get('value', '0x0')} sel={(frame.get('input') or '0x')[:10]}")
         child_self = in_self or (typ in ("CALL", "CALLCODE") and frm == account and to == account)
         for c in frame.get("calls", []) or []:
             walk(c, child_self)
@@ -170,6 +170,105 @@ def handle_ops_calldata(sender: str, call_data: bytes, signature: bytes, benefic
     return "0x" + (selector + _word(64) + _word(int(beneficiary, 16)) + array_enc).hex()
 
 
+def keccak256(data: bytes) -> bytes:
+    from Crypto.Hash import keccak
+
+    return keccak.new(data=data, digest_bits=256).digest()
+
+
+def flagged_pcs(code_hex: str, plans: list[dict] | None) -> set[int]:
+    """Program counters of the basic blocks of the BLOCK verdict's effects (node names start with the
+    block's start pc; clones and phi copies add suffixes; library nodes are skipped)."""
+    import re
+
+    pcs: set[int] = set()
+    for pl in plans or []:
+        m = re.match(r"(0x[0-9a-f]+)", pl.get("effect", ""))
+        if m and ":" not in pl.get("effect", ""):
+            pcs |= block_pcs(code_hex, int(m.group(1), 16))
+    return pcs
+
+
+TOKEN_MOVES = {"0xa9059cbb", "0x23b872dd", "0x095ea7b3", "0x39509351", "0xd505accf"}  # transfer(From), approve, increaseAllowance, permit
+
+
+def moves_value(effects: list[str]) -> bool:
+    """An effect that moves value: native value, a token transfer/approval, a create or a self-destruct."""
+    for e in effects:
+        typ, _, rest = e.partition(" ")
+        val = rest.split("value=")[1].split(" ")[0] if "value=" in rest else "0x0"
+        sel = rest.split("sel=")[1] if "sel=" in rest else ""
+        if typ in ("CREATE", "CREATE2", "SELFDESTRUCT") or int(val or "0x0", 16) > 0 or sel in TOKEN_MOVES:
+            return True
+    return False
+
+
+def block_pcs(code_hex: str, start: int) -> set[int]:
+    """Program counters of the straight-line basic block that starts at `start`."""
+    code = bytes.fromhex(code_hex)
+    pcs, pc = set(), start
+    while pc < len(code):
+        op = code[pc]
+        if pc != start and op == 0x5B:  # JUMPDEST starts the next block
+            break
+        pcs.add(pc)
+        if op in (0x56, 0x57, 0x00, 0xF3, 0xFD, 0xFE, 0xFF):  # JUMP JUMPI STOP RETURN REVERT INVALID SELFDESTRUCT
+            break
+        pc += 1 + (op - 0x5F if 0x60 <= op <= 0x7F else 0)
+    return pcs
+
+
+EFFECT_OPS = {"CALL", "CALLCODE", "DELEGATECALL", "CREATE", "CREATE2", "SELFDESTRUCT"}
+
+
+def effect_pcs_reached(anvil, tx: str, code_hex: str, flagged: set[int]) -> bool:
+    """Whether an effect opcode at a flagged pc of the delegate's code ran in the account's context, in a
+    frame that did not revert (struct logs; frames tracked by depth and the address whose code runs)."""
+    tr = anvil.rpc("debug_traceTransaction", tx, {"disableStorage": True, "disableMemory": True})
+    logs = tr.get("structLogs") or []
+    ctx = {1: True}  # depth -> the frame runs the delegate's code for the account
+    hits: list[tuple[int, int]] = []  # (log index, depth)
+    for i, st in enumerate(logs):
+        d, op = st["depth"], st["op"]
+        if ctx.get(d) and op in EFFECT_OPS and st["pc"] in flagged:
+            hits.append((i, d))
+        if op in ("CALL", "CALLCODE", "STATICCALL", "DELEGATECALL"):
+            stack = st.get("stack") or []
+            tgt = f"0x{int(stack[-2], 16):040x}" if len(stack) >= 2 else ""
+            ctx[d + 1] = (tgt == ACCOUNT and op in ("CALL", "STATICCALL")) or (op == "DELEGATECALL" and ctx.get(d) and tgt == ACCOUNT)
+    for i, d in hits:  # the frame must end without REVERT/INVALID
+        j = i + 1
+        while j < len(logs) and logs[j]["depth"] >= d:
+            if logs[j]["depth"] == d and logs[j]["op"] in ("REVERT", "INVALID"):
+                break
+            if logs[j]["depth"] == d and logs[j]["op"] in ("STOP", "RETURN", "SELFDESTRUCT"):
+                return True
+            j += 1
+        else:
+            return True
+    return False
+
+
+def fund_tokens(anvil, tokens: list[str], amount: int = 10**24) -> int:
+    """Give the account a balance of each token contract (code loaded from the chain, no storage): try the
+    usual mapping slots of balanceOf and keep the first one that balanceOf(account) reads back."""
+    funded = 0
+    sel = "0x70a08231" + ACCOUNT.removeprefix("0x").rjust(64, "0")
+    for t in tokens:
+        for slot in list(range(0, 10)) + [51, 101]:
+            key = "0x" + keccak256(bytes.fromhex(ACCOUNT.removeprefix("0x").rjust(64, "0") + f"{slot:064x}")).hex()
+            try:
+                anvil.rpc("anvil_setStorageAt", t, key, "0x" + f"{amount:064x}")
+                got = anvil.rpc("eth_call", {"to": t, "data": sel})
+            except Exception:
+                break
+            if got and got != "0x" and int(got[:66], 16) == amount:
+                funded += 1
+                break
+            anvil.rpc("anvil_setStorageAt", t, key, "0x" + "0" * 64)
+    return funded
+
+
 @dataclass
 class Outcome:
     name: str
@@ -180,6 +279,9 @@ class Outcome:
     mode: str | None = None  # "guided" (from the block verdict's witness plan) or "random"
     guided_calls: int = 0
     seconds: float = 0.0
+    value_moved: bool = False  # the observed effect moved value (native, token transfer/approval, create)
+    flagged_pc: bool | None = None  # the confirming tx ran an effect opcode in a flagged block (BLOCK only)
+    tokens_funded: int = 0
 
 
 def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list[list[str]]:
@@ -214,7 +316,8 @@ def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list
 
 def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: list[str], calls: int,
             rng: random.Random, libraries: dict[str, str], entry_points: dict[str, str] | None = None,
-            plans: list[dict] | None = None, callers: list[str] = ()) -> Outcome:
+            plans: list[dict] | None = None, callers: list[str] = (), tokens: list[str] = ()) -> Outcome:
+    flagged = flagged_pcs(code_hex, plans) if verdict == "block" else set()
     """callers: further third-party senders besides ATTACKER, impersonated on anvil -- e.g. the constant
     EOAs a delegate compares msg.sender or tx.origin with (an operator key is a third party too)."""
     snap = anvil.rpc("evm_snapshot")
@@ -226,6 +329,7 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
             anvil.rpc("anvil_setCode", addr, "0x" + lib_hex)
         anvil.rpc("anvil_setCode", ACCOUNT, "0xef0100" + DELEGATE.removeprefix("0x"))
         anvil.rpc("anvil_setBalance", ACCOUNT, hex(FUND))
+        out.tokens_funded = fund_tokens(anvil, list(tokens)) if tokens else 0
         senders = [ATTACKER]
         for c in callers:
             if c.lower() not in (ACCOUNT, DELEGATE):
@@ -247,6 +351,8 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
                     if eff:
                         out.effects += eff
                         out.witness, out.mode = " ; ".join(seq), "guided"
+                        if flagged:
+                            out.flagged_pc = effect_pcs_reached(anvil, tx, code_hex, flagged)
                         break
                 anvil.rpc("evm_revert", snap2)
                 if out.effects:
@@ -280,10 +386,13 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
             if eff:
                 out.effects += eff
                 out.witness, out.mode = data, "random"
+                if flagged and to == ACCOUNT:
+                    out.flagged_pc = effect_pcs_reached(anvil, tx, code_hex, flagged)
                 break  # one third-party effect decides both cases
     finally:
         anvil.rpc("evm_revert", snap)
         out.seconds = round(time.time() - t0, 2)
+    out.value_moved = moves_value(out.effects)
     return out
 
 

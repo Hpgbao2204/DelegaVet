@@ -139,7 +139,8 @@ def main(argv: list[str] | None = None) -> None:
                 o = run_one(anvil, name, v, codes[name], bytecode_selectors(codes[name]),
                             args.calls if v == "allow" else args.block_calls,
                             random.Random(f"{args.seed}:{name}"), libs, eps,
-                            recs[name].get("witness") if v == "block" else None, callers=eoas[:8])
+                            recs[name].get("witness") if v == "block" else None, callers=eoas[:8],
+                            tokens=[a for a in consts[name] if a in code_at and a.lower() not in eps][:16])
                 fh.write(json.dumps({**o.__dict__, "bucket": b, "constants_loaded": len(libs), "impersonated": len(eoas[:8]),
                                      "commit": recs[name].get("commit", "unknown")}) + "\n")
                 fh.flush()
@@ -161,6 +162,8 @@ def summarize(args) -> None:
             key = f"{o['verdict']}:{o['bucket']}"
             stats[key]["tested"] += 1
             stats[key]["effect"] += bool(o["effects"])
+            stats[key]["value_moved"] += bool(o.get("value_moved"))
+            stats[key]["flagged_pc"] += bool(o.get("flagged_pc"))
             if o.get("mode"):
                 stats[key][o["mode"]] += 1
             commits.add(o.get("commit", "unknown"))
@@ -174,7 +177,9 @@ def summarize(args) -> None:
         "allow_tested": allow_s["tested"], "allow_refuted": allow_s["effect"],
         "block_tested": blk["tested"], "block_confirmed": blk["effect"],
         "block_confirmed_guided": blk["guided"], "block_confirmed_random": blk["random"],
-        "by_bucket": {k.split(":", 1)[1]: {"tested": c["tested"], "confirmed": c["effect"]}
+        "block_confirmed_value_moved": blk["value_moved"], "block_confirmed_at_flagged_block": blk["flagged_pc"],
+        "by_bucket": {k.split(":", 1)[1]: {"tested": c["tested"], "confirmed": c["effect"],
+                                           "value_moved": c["value_moved"], "flagged_pc": c["flagged_pc"]}
                       for k, c in sorted(stats.items()) if k.startswith("block:")},
         "calls_allow": args.calls, "calls_block": args.block_calls, "seed": args.seed,
     }
