@@ -219,7 +219,7 @@ def main(argv: list[str] | None = None) -> None:
         with args.out.open("r+b") as fh:
             fh.truncate(offset)
             fh.seek(max(0, offset - (1 << 24)))
-            damaged = b" " in fh.read()
+            damaged = b"\0" in fh.read()
         if damaged:  # zero-filled data before the checkpoint: cut back to the last intact block
             from .repair_segment import plan
 
