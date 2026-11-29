@@ -209,9 +209,24 @@ def main(argv: list[str] | None = None) -> None:
     ckpt = args.out.with_suffix(args.out.suffix + ".ckpt")
     start = args.from_block
     if ckpt.exists() and args.out.exists():
-        nb, offset = map(int, ckpt.read_text().split())
+        try:
+            nb, offset = map(int, ckpt.read_text().split())
+        except ValueError:  # damaged checkpoint (e.g. written while the storage quota was full)
+            from .repair_segment import plan
+
+            offset, nb, _ = plan(args.out)
+            print(f"checkpoint unreadable: recovered from the CSV, block {nb} offset {offset}", flush=True)
         with args.out.open("r+b") as fh:
             fh.truncate(offset)
+            fh.seek(max(0, offset - (1 << 24)))
+            damaged = b" " in fh.read()
+        if damaged:  # zero-filled data before the checkpoint: cut back to the last intact block
+            from .repair_segment import plan
+
+            offset, nb, _ = plan(args.out)
+            with args.out.open("r+b") as fh:
+                fh.truncate(offset)
+            print(f"zero-filled data before the checkpoint: resuming at block {nb} offset {offset}", flush=True)
         start, mode = nb, "a"
         print(f"resuming at block {nb}", flush=True)
     else:
@@ -230,7 +245,13 @@ def main(argv: list[str] | None = None) -> None:
             fh.flush()
             if page.get("next_block") is not None:
                 tmp = ckpt.with_suffix(".tmp")
-                tmp.write_text(f"{page['next_block']} {fh.tell()}")
+                text = f"{page['next_block']} {fh.tell()}"
+                with tmp.open("w") as ck:
+                    ck.write(text)
+                    ck.flush()
+                    os.fsync(ck.fileno())
+                if tmp.read_text() != text:  # a full quota can leave the file empty or zeroed
+                    raise SystemExit("checkpoint write did not persist (storage quota?)")
                 tmp.replace(ckpt)
             print(f"next_block={page.get('next_block')} txs={n_tx} auths={n_auth}", flush=True)
     print(f"done: {n_tx} type-4 transactions, {n_auth} authorizations -> {args.out}")
