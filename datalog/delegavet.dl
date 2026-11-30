@@ -709,6 +709,12 @@ DV_Infeasible(b, o) :- EqHolds(b, t, x, y), SelfCodePrefix(x), DesignatorPrefix(
   JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, o) ; FallthroughEdge(b, o)), o != t.
 DV_Infeasible(b, o) :- EqHolds(b, t, y, x), SelfCodePrefix(x), DesignatorPrefix(y),
   JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, o) ; FallthroughEdge(b, o)), o != t.
+// the comparison as one operand of a condition phi (if (a || code == prefix) revert): infeasible only on
+// the path through that operand
+.decl DV_PhiInfeasible(d: Block, b: Block, to: Block)
+.output DV_PhiInfeasible
+DV_PhiInfeasible(d, b, o) :- PhiEqHolds(d, b, t, x, y), (SelfCodePrefix(x), DesignatorPrefix(y) ; SelfCodePrefix(y), DesignatorPrefix(x)),
+  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, o) ; FallthroughEdge(b, o)), o != t.
 
 // ---------------------------------------------------------------- validation success nodes (set V)
 // validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and

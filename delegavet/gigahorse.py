@@ -133,6 +133,11 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
         phi[frm][(d, to)].add(Guard(KIND[kind], location=None if loc == "-" else loc,
                                     constant=None if k == "-" else k, bound=call in bound,
                                     nonzero=(frm, call, loc) in nonzero))
+    # the 7702-prefix comparison as a phi operand: split the block per predecessor like a phi guard, then
+    # drop the infeasible edge of the copy for that operand (delegated code only)
+    phi_infeasible = {(r[0], r[1], r[2]) for r in _rows(out, "DV_PhiInfeasible")} if delegated else set()
+    for d, b, o in phi_infeasible:
+        phi[b].setdefault((d, o), set())
     clones: dict[str, list[str]] = {}
     for b, by_pred in phi.items():
         if b in calls or b in exits:
@@ -175,6 +180,9 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
             for y in succs:
                 raw.add((c, y))
                 guards[(c, y)] |= guards.get((b, y), set()) | by_pred.get((a, y), set())
+
+    for d, b, o in phi_infeasible:
+        raw.discard((f"{b}@{d}", o))
 
     from .atoms import Atom
 
