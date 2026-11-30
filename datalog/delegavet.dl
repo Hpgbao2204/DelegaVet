@@ -478,6 +478,11 @@ DepositCall(s) :-
   CALLWithPossibleSigHash(s, "0xb760faf9"), ExternalCall_NumOfArgs(s, 1),
   StatementUsesMemory_ActualMemoryArg(s, _, 1, a), SelfVar(a),
   CallValueVar(val).
+// a plain transfer of msg.value to the entry point: its receive() deposits for the sender, i.e. A
+// (Nexus addDeposit: entryPoint.call{value: msg.value}(""))
+DepositCall(s) :-
+  CALL(s, _, t, val, _, len, _, _, _), Variable_Value(t, k), EntryPointConst(k), Variable_Value(len, "0x0"),
+  CallValueVar(val).
 
 .decl DV_Deposit(b: Block)
 .output DV_Deposit
