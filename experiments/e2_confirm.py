@@ -93,7 +93,7 @@ def effects_of(trace: dict, account: str) -> list[str]:
         frm = (frame.get("from") or "").lower()
         if frm == account and typ in EFFECT_TYPES - {"DELEGATECALL"} and to != account and to not in PRECOMPILES:
             deposit = (typ == "CALL" and not in_self and to in eps
-                       and (frame.get("input") or "0x").lower() in (deposit_input, "0x")
+                       and (frame.get("input") or "").lower() == deposit_input
                        and int(frame.get("value") or "0x0", 16) == top_value)
             if not deposit:
                 found.append(f"{typ} {to} value={frame.get('value', '0x0')} sel={(frame.get('input') or '0x')[:10]}")
