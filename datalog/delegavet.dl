@@ -478,8 +478,10 @@ DepositCall(s) :-
   CALLWithPossibleSigHash(s, "0xb760faf9"), ExternalCall_NumOfArgs(s, 1),
   StatementUsesMemory_ActualMemoryArg(s, _, 1, a), SelfVar(a),
   CallValueVar(val).
-// a plain transfer of msg.value to the entry point: its receive() deposits for the sender, i.e. A
-// (Nexus addDeposit: entryPoint.call{value: msg.value}(""))
+// Variant of the same exception: empty calldata (calldatasize 0). The canonical entry points' receive()
+// is `depositTo(msg.sender)` in every version v0.6.0-v0.9.0 (eth-infinitism/account-abstraction,
+// contracts/core/StakeManager.sol at each release tag), so the deposit is for A
+// (e.g. Nexus addDeposit: entryPoint.call{value: msg.value}("")).
 DepositCall(s) :-
   CALL(s, _, t, val, _, len, _, _, _), Variable_Value(t, k), EntryPointConst(k), Variable_Value(len, "0x0"),
   CallValueVar(val).

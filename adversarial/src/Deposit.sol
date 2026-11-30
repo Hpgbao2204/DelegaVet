@@ -61,3 +61,20 @@ contract DepositViaSelfCall {
         require(ok);
     }
 }
+
+/// The Nexus addDeposit pattern: msg.value sent to the entry point with empty calldata; its receive()
+/// deposits for msg.sender (the account). Not an effect in the external frame.
+contract DepositReceive {
+    function addDeposit() external payable {
+        (bool ok,) = ENTRY_POINT.call{value: msg.value}("");
+        require(ok);
+    }
+}
+
+/// Empty calldata, but the value comes from the account's balance: an effect.
+contract DepositReceiveFromBalance {
+    function addDeposit() external payable {
+        (bool ok,) = ENTRY_POINT.call{value: address(this).balance}("");
+        require(ok);
+    }
+}

@@ -84,3 +84,17 @@ def test_block_pcs_and_value_moved():
     assert moves_value(["CALL 0xabc value=0x1 sel=0x"])
     assert moves_value(["CALL 0xabc value=0x0 sel=0xa9059cbb"])
     assert not moves_value(["CALL 0xabc value=0x0 sel=0x12345678"])
+
+
+def test_empty_calldata_deposit_variant():
+    from experiments.e2_confirm import ACCOUNT, effects_of
+
+    ep = "0x0000000071727de22e5e9d8baf0edac6f37da032"
+    dep = {"type": "CALL", "from": ACCOUNT, "to": ep, "value": "0x5", "input": "0x"}
+    # ext frame, value == msg.value: the entry point's receive() deposits for A -- not an effect
+    assert effects_of({"type": "CALL", "from": "0xatt", "to": ACCOUNT, "value": "0x5", "calls": [dep]}, ACCOUNT) == []
+    # same call in a self frame: paid from A's balance -- an effect
+    selfcall = {"type": "CALL", "from": ACCOUNT, "to": ACCOUNT, "value": "0x0", "calls": [dep]}
+    assert effects_of({"type": "CALL", "from": "0xatt", "to": ACCOUNT, "value": "0x5", "calls": [selfcall]}, ACCOUNT)
+    # value not equal to msg.value (from A's balance): an effect
+    assert effects_of({"type": "CALL", "from": "0xatt", "to": ACCOUNT, "value": "0x0", "calls": [dep]}, ACCOUNT)

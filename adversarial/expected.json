@@ -21,6 +21,8 @@
   "DepositToArg": "block",
   "DepositFromBalance": "block",
   "DepositViaSelfCall": "block",
+  "DepositReceive": "allow",
+  "DepositReceiveFromBalance": "block",
   "OpDigestFull": "allow",
   "OpDigestNoGasFees": "undecided",
   "OpDigestTwoEntryPoints": "undecided"
