@@ -42,8 +42,13 @@ export_chain() {
   step=$(( (END - ${START[$chain]} + SEG - 1) / SEG ))
   for k in $(seq 0 $((SEG - 1))); do
     a=$(( ${START[$chain]} + k * step )); b=$(( a + step < END ? a + step : END ))
-    export_segment $chain $a $b $k
+    if [ -n "${DV_PARALLEL:-}" ]; then
+      export_segment $chain $a $b $k &   # one chain left: its segments share the token's rate
+    else
+      export_segment $chain $a $b $k
+    fi
   done
+  wait
 }
 for chain in ${DV_CHAINS:-1 56 8453 42161 10}; do
   export_chain $chain &
@@ -54,8 +59,8 @@ for chain in ${DV_CHAINS:-1 56 8453 42161 10}; do
   for k in $(seq 0 $((SEG - 1))); do
     [ -e $OUT/auths_${chain}_$k.csv.done ] || { echo "chain $chain segment $k NOT exported"; missing=1; }
   done
-  echo "chain $chain: $(cat $OUT/auths_${chain}_*.csv | grep -vc '^chain,') authorizations"
 done
+[ -n "${DV_EXPORT_ONLY:-}" ] && exit $missing
 [ $missing = 0 ] || exit 1   # downstream jobs wait on afterok
 # Delegate code, one RPC batch per 50 addresses, cached
 $VENV/bin/python - <<'PY'
