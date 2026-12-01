@@ -22,6 +22,9 @@ $VENV/bin/python -m experiments.rq1_prepare --root $DV --chains $CH --out $R || 
 # full Gigahorse outputs for the labelled codes (B5 reads the TAC; not pruned)
 $VENV/bin/python -m pipeline.run_batch --hex-dir $R/hex --out $R/delegavet.jsonl --work $R/work \
   --gigahorse $GIGAHORSE_DIR --jobs ${SLURM_CPUS_PER_TASK:-8} --timeout 600
+# primary: grouped stratified 5-fold CV (families never span train and test), 5 seeds
+$VENV/bin/python -m baselines.learned_cv --labels $R/labels.csv --hex-dir $R/hex --out $R/b123_cv.jsonl
+# secondary robustness row: temporal split
 $VENV/bin/python -m baselines.learned --labels $R/labels.csv --hex-dir $R/hex --cutoff ${DV_CUTOFF:-2026-07-01} \
   --out $R/b123.jsonl
 $DV/envs/vllm/bin/python -m baselines.b5_llm --names $R/names.txt --work $R/work --out $R/b5.jsonl \
@@ -35,3 +38,6 @@ for c in $CH; do
 done
 $VENV/bin/python -m experiments.rq1 --labels $LBL --results $RES --weights $W --baselines $R/b123.jsonl $R/b5.jsonl \
   --out $R/rq1.json
+VC=""; for c in $CH; do [ -f $DV/data/labels/labels_by_code_$c.csv ] && VC="$VC $DV/data/labels/labels_by_code_$c.csv"; done
+$VENV/bin/python -m experiments.rq1_cv --labels $R/labels.csv --delegavet $R/delegavet.jsonl $RES \
+  --vendor-codes $VC --b123 $R/b123_cv.jsonl --b5 $R/b5.jsonl --out $R/rq1_cv.json
