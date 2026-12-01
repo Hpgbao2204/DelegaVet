@@ -43,6 +43,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--artifacts", type=Path, required=True)
     ap.add_argument("--commit", required=True, help="client commit whose verdicts go into the release")
     ap.add_argument("--chains", type=int, nargs="+", required=True)
+    ap.add_argument("--layout", choices=["artifacts", "cluster"], default="artifacts",
+                    help="artifacts: pulled layout (data/<c>, results/<commit>/chain_<c>); "
+                         "cluster: /datastore layout (data/chains/<c>, runs/chain_<c>)")
     args = ap.parse_args(argv)
     A, out = args.artifacts, args.artifacts / "release"
     for sub in ("authorizations", "bytecode", "delegates", "verdicts"):
@@ -50,7 +53,7 @@ def main(argv: list[str] | None = None) -> None:
     con = duckdb.connect()
     stats = {}
     for c in args.chains:
-        d = A / "data" / str(c)
+        d = A / "data" / ("chains" if args.layout == "cluster" else "") / str(c)
         pq = d / "auths.parquet"
         con.execute(f"""COPY (SELECT chain, block, tx_hash, tx_index, sender, auth_index, auth_chain_id,
                               account AS authority, delegate, auth_nonce, status AS tx_status
@@ -63,7 +66,8 @@ def main(argv: list[str] | None = None) -> None:
             dst = out / "bytecode" / h.name
             if not dst.exists():
                 shutil.copy(h, dst)
-        res = A / "results" / args.commit / f"chain_{c}" / "results.jsonl"
+        res = (A / "runs" / f"chain_{c}" / "results.jsonl" if args.layout == "cluster"
+               else A / "results" / args.commit / f"chain_{c}" / "results.jsonl")
         nv = 0
         if res.exists():
             with (out / "verdicts" / f"{c}.csv").open("w", newline="") as fh:
