@@ -43,7 +43,9 @@ export_chain() {
   for k in $(seq 0 $((SEG - 1))); do
     a=$(( ${START[$chain]} + k * step )); b=$(( a + step < END ? a + step : END ))
     if [ -n "${DV_PARALLEL:-}" ]; then
-      export_segment $chain $a $b $k &   # one chain left: its segments share the token's rate
+      # one chain left: its segments share the token's rate; at most DV_PARALLEL run at once (429s)
+      while [ "$(jobs -rp | wc -l)" -ge "${DV_PARALLEL}" ]; do wait -n; done
+      export_segment $chain $a $b $k &
     else
       export_segment $chain $a $b $k
     fi
