@@ -7,7 +7,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
-#SBATCH --time=06:00:00
+#SBATCH --time=12:00:00
 #SBATCH --gres=gpu:2g.35gb:1
 # One chain after its merge: propagate labels to codes, RQ4 scan, and the annotation sample.
 set -uo pipefail

@@ -48,7 +48,10 @@ class Anvil:
         self.port = free_port()
         self.proc = subprocess.Popen(
             [anvil, "--port", str(self.port), "--hardfork", "prague", "--silent", "--steps-tracing",
-             "--gas-limit", "100000000", "--code-size-limit", "1000000"],
+             "--gas-limit", "100000000", "--code-size-limit", "1000000",
+             # fees play no role in E2; without this the base fee climbs over thousands of calls and the
+             # senders run out of funds ("insufficient funds for gas * price + value")
+             "--base-fee", "0", "--gas-price", "0", "--disable-min-priority-fee"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.url = f"http://127.0.0.1:{self.port}"
         self._id = 0
@@ -342,7 +345,7 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
         for c in callers:
             if c.lower() not in (ACCOUNT, DELEGATE):
                 anvil.rpc("anvil_impersonateAccount", c)
-                anvil.rpc("anvil_setBalance", c, hex(10**18))
+                anvil.rpc("anvil_setBalance", c, hex(10**24))
                 senders.append(c)
         sels = selectors or ["0x00000000"]
         # Witness-guided first: the calls that the block verdict names, each sequence on a fresh state.
