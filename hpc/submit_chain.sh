@@ -21,7 +21,7 @@ N=$(sbatch --parsable --dependency=afterok:$P -p normal --gres=gpu:2g.35gb:1 -c 
 M=$(sbatch --parsable --dependency=afterany:$L:$N --export=ALL,DV_RUN_DIR=$RUN,DV_CODE_SNAPSHOT=$SNAP hpc/job_merge.sbatch)
 Q=$(sbatch --parsable --dependency=afterok:$M --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_rq4.sbatch)
 X=none
-[ -z "${DV_NO_E2:-}" ] && X=$(sbatch --parsable --dependency=afterok:$Q --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_e2_real.sbatch)
+[ -z "${DV_NO_E2:-}" ] && X=$(sbatch --parsable --dependency=afterok:$Q --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=${DV_E2_SNAPSHOT:-$SNAP} hpc/job_e2_real.sbatch)  # E2 harness may be newer than the client
 R3=$(sbatch --parsable --dependency=afterok:$M --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_rq3.sbatch)
 echo "chain $C on $(basename $SNAP): prep=$P shards=$L,$N merge=$M rq4=$Q e2_real=$X rq3=$R3"
 LAST_JOBS="$Q:$R3"; export LAST_JOBS

@@ -6,7 +6,7 @@
 set -euo pipefail
 C=${1:?chain}
 D=/datastore/$USER/delegavet
-SNAP=$(bash $D/code/hpc/snapshot.sh)
+SNAP=${DV_SNAPSHOT:-$(bash $D/code/hpc/snapshot.sh)}
 RUN=$D/runs/chain_$C; HEX=$D/data/chains/$C/code/hex
 if [ -f $RUN/results.jsonl ]; then
   old=$(head -c 2000 $RUN/results.jsonl | grep -o '"commit": "[0-9a-f]*"' | head -1 | cut -d'"' -f4)
@@ -24,6 +24,6 @@ L=$(sbatch --parsable -p normal --gres=gpu:2g.35gb:1 -c 8 --mem=60G --array=0-$(
 N=$(sbatch --parsable -p normal --gres=gpu:2g.35gb:1 -c 8 --mem=60G --array=$half-$((S - 1))%5 --export=$E hpc/job_analyze_shard.sbatch)
 M=$(sbatch --parsable --dependency=afterany:$L:$N --export=ALL,DV_RUN_DIR=$RUN,DV_CODE_SNAPSHOT=$SNAP hpc/job_merge.sbatch)
 Q=$(sbatch --parsable --dependency=afterok:$M --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_rq4.sbatch)
-X=$(sbatch --parsable --dependency=afterok:$Q --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_e2_real.sbatch)
+X=$(sbatch --parsable --dependency=afterok:$Q --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=${DV_E2_SNAPSHOT:-$SNAP} hpc/job_e2_real.sbatch)  # E2 harness may be newer than the client
 R3=$(sbatch --parsable --dependency=afterok:$M --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_rq3.sbatch)
 echo "chain $C on $(basename $SNAP): shards=$L,$N merge=$M rq4=$Q e2_real=$X rq3=$R3"
