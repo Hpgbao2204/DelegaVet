@@ -20,7 +20,7 @@ fi
 S=${DV_SHARDS:-8}; half=$(( S / 2 ))
 E="ALL,DV_SHARDS=$S,DV_HEX=$HEX,DV_RUN_DIR=$RUN,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP,DV_GH_FLAGS=--rerun_clients"
 cd $SNAP
-L=$(sbatch --parsable -p large --gres=gpu:3g.71gb:1 -c 16 --mem=120G --array=0-$((half - 1))%3 --export=$E hpc/job_analyze_shard.sbatch)
+L=$(sbatch --parsable -p normal --gres=gpu:2g.35gb:1 -c 8 --mem=60G --array=0-$((half - 1))%3 --export=$E hpc/job_analyze_shard.sbatch)
 N=$(sbatch --parsable -p normal --gres=gpu:2g.35gb:1 -c 8 --mem=60G --array=$half-$((S - 1))%5 --export=$E hpc/job_analyze_shard.sbatch)
 M=$(sbatch --parsable --dependency=afterany:$L:$N --export=ALL,DV_RUN_DIR=$RUN,DV_CODE_SNAPSHOT=$SNAP hpc/job_merge.sbatch)
 Q=$(sbatch --parsable --dependency=afterok:$M --export=ALL,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP hpc/job_rq4.sbatch)

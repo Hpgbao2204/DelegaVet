@@ -14,7 +14,7 @@ RUN=$D/runs/chain_$C
 HEX=$D/data/chains/$C/code/hex
 half=$(( S / 2 ))
 E="ALL,DV_SHARDS=$S,DV_HEX=$HEX,DV_RUN_DIR=$RUN,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP"
-L=$(sbatch --parsable --dependency=afterok:$P -p large  --gres=gpu:3g.71gb:1 -c 16 --mem=120G --array=0-$((half - 1))%3 \
+L=$(sbatch --parsable --dependency=afterok:$P -p normal --gres=gpu:2g.35gb:1 -c 8 --mem=60G --array=0-$((half - 1))%3 \
      --export=$E hpc/job_analyze_shard.sbatch)
 N=$(sbatch --parsable --dependency=afterok:$P -p normal --gres=gpu:2g.35gb:1 -c 8 --mem=60G --array=$half-$((S - 1))%5 \
      --export=$E hpc/job_analyze_shard.sbatch)
