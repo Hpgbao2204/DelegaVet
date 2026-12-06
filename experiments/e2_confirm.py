@@ -48,10 +48,7 @@ class Anvil:
         self.port = free_port()
         self.proc = subprocess.Popen(
             [anvil, "--port", str(self.port), "--hardfork", "prague", "--silent", "--steps-tracing",
-             "--gas-limit", "100000000", "--code-size-limit", "1000000",
-             # fees play no role in E2; without this the base fee climbs over thousands of calls and the
-             # senders run out of funds ("insufficient funds for gas * price + value")
-             "--base-fee", "0", "--gas-price", "0", "--disable-min-priority-fee"],
+             "--gas-limit", "100000000", "--code-size-limit", "1000000"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.url = f"http://127.0.0.1:{self.port}"
         self._id = 0
@@ -386,6 +383,9 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
                 # even if its execution failed, so read it before every attempt
                 nonce = int(anvil.rpc("eth_call", {"to": to, "data": "0x35567e1a" + ACCOUNT[2:].rjust(64, "0") + "0" * 64}), 16)
                 data = handle_ops_calldata(ACCOUNT, inner, sig, ATTACKER, nonce)
+            if i % 500 == 0:  # keep every sender funded over long runs (fees add up)
+                for snd in senders:
+                    anvil.rpc("anvil_setBalance", snd, hex(10**24))
             sender = senders[i % len(senders)] if to == ACCOUNT else ATTACKER
             tx = anvil.rpc("eth_sendTransaction", {"from": sender, "to": to, "data": data, "gas": hex(8_000_000)})
             out.calls += 1
