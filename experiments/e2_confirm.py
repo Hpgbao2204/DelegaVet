@@ -335,6 +335,8 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
         # the attacker pays gas (and sometimes value) for every call: refill it for each code, or a long
         # run exhausts anvil's default balance and later codes fail with "insufficient funds"
         anvil.rpc("anvil_setBalance", ATTACKER, hex(10**24))
+        if int(anvil.rpc("eth_getBalance", ATTACKER, "latest"), 16) < 10**21:
+            raise RuntimeError("attacker balance was not refilled")
         out.tokens_funded = fund_tokens(anvil, list(tokens)) if tokens else 0
         senders = [ATTACKER]
         for c in callers:
