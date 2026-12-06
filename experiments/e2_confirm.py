@@ -332,6 +332,9 @@ def run_one(anvil: Anvil, name: str, verdict: str, code_hex: str, selectors: lis
             anvil.rpc("anvil_setCode", addr, "0x" + lib_hex)
         anvil.rpc("anvil_setCode", ACCOUNT, "0xef0100" + DELEGATE.removeprefix("0x"))
         anvil.rpc("anvil_setBalance", ACCOUNT, hex(FUND))
+        # the attacker pays gas (and sometimes value) for every call: refill it for each code, or a long
+        # run exhausts anvil's default balance and later codes fail with "insufficient funds"
+        anvil.rpc("anvil_setBalance", ATTACKER, hex(10**24))
         out.tokens_funded = fund_tokens(anvil, list(tokens)) if tokens else 0
         senders = [ATTACKER]
         for c in callers:

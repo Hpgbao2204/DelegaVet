@@ -35,7 +35,8 @@ def main(argv: list[str] | None = None) -> None:
     con = duckdb.connect()
     n_auth, = con.execute(f"SELECT count(*) FROM '{args.auths}' WHERE lower(delegate) = ?", [IMPL]).fetchone()
     accounts = [r[0].lower() for r in con.execute(
-        f"SELECT DISTINCT account FROM '{args.auths}' WHERE lower(delegate) = ?", [IMPL]).fetchall()]
+        f"SELECT DISTINCT account FROM '{args.auths}' WHERE lower(delegate) = ? AND account IS NOT NULL AND account <> ''",
+        [IMPL]).fetchall()]
     rpc = RpcClient.from_env(args.chain, cache_path=None)  # current state: never cached
     codes = rpc.call_many("eth_getCode", [[a, "latest"] for a in accounts]) if accounts else []
     designator = "0xef0100" + IMPL[2:]
