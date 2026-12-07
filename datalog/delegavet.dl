@@ -205,12 +205,31 @@ KeyFromCaller(k) :- ElementSlot(_, _, k), CallerVar(k).
 KeyFromCaller(arr) :- MSTORE(_, a, c), CallerVar(c), (a = arr ; ADD(_, arr, _, a) ; ADD(_, _, arr, a)),
   LoadFromDataStructure(_, _, arr, _).
 
+// The tested value must be the entry itself: copied through phis and private-function arguments or
+// returns, or a masked or shifted field of it (packed flags), or !!entry. A value computed from the
+// entry (an overflow check of nonces[msg.sender]++, a comparison, a negation) says nothing about
+// membership, and DataFlows also passes through ISZERO, so it gave the guard to the branch on which
+// the entry is zero (a deny list: require(!revoked[msg.sender])).
+.decl FlagValue(v: Variable, id: Value, key: Variable)
+FlagValue(r, id, k) :- LoadFromDataStructure(_, id, k, r).
+FlagValue(r, base, k) :- SLOAD(_, slot, r), ElementSlot(slot, base, k).
+FlagValue(v, id, k) :- FlagValue(x, id, k), PHI(_, x, v).
+FlagValue(v, id, k) :- FlagValue(x, id, k), ActualArgs(cb, x, n), CallGraphEdge(cb, fn), FormalArgs(fn, v, n).
+FlagValue(r, id, k) :- FlagValue(u, id, k), FormalReturnArgs(fn, u, j), CallGraphEdge(cb, fn), ActualReturnArgs(cb, r, j).
+FlagValue(v, id, k) :- FlagValue(x, id, k), (SHR(_, c, x, v) ; DIV(_, x, c, v) ; AND(_, x, c, v) ; AND(_, c, x, v)), Variable_Value(c, _).
+FlagValue(v, id, k) :- FlagValue(x, id, k), ISZERO(_, x, y), ISZERO(_, y, v).
+
+// NonzeroBranch with the block of the jump: the edge b -> to on which v is nonzero.
+.decl NonzeroEdge(b: Block, to: Block, v: Variable)
+NonzeroEdge(b, t, v) :- JUMPI(s, _, v), Statement_Block(s, b), JumpTarget(b, t).
+NonzeroEdge(b, f, v) :- JUMPI(s, _, c), ISZERO(_, v, c), Statement_Block(s, b), FallthroughEdge(b, f).
+NonzeroEdge(b, t, v) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, v, z, 0), Variable_Value(z, "0x0"), JumpTarget(b, t).
+NonzeroEdge(b, f, v) :- JUMPI(s, _, c), Statement_Block(s, b), CondEq(c, v, z, 1), Variable_Value(z, "0x0"), FallthroughEdge(b, f).
+NonzeroEdge(b, t, v) :- JUMPI(s, _, c), GT(_, v, z, c), Variable_Value(z, "0x0"), Statement_Block(s, b), JumpTarget(b, t).
+NonzeroEdge(b, t, v) :- JUMPI(s, _, c), LT(_, z, v, c), Variable_Value(z, "0x0"), Statement_Block(s, b), JumpTarget(b, t).
+
 DV_Guard(b, t, "caller-member", cat("m:", id), "-", "-") :-
-  MemberFlag(v0, id, key), KeyFromCaller(key), DataFlows(v0, c0), NonzeroBranch(t, c0),
-  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
-DV_Guard(b, t, "caller-member", cat("m:", id), "-", "-") :-
-  MemberFlag(c0, id, key), KeyFromCaller(key), NonzeroBranch(t, c0),
-  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
+  FlagValue(c0, id, key), KeyFromCaller(key), NonzeroEdge(b, t, c0).
 
 // Guards combined with "or" compile to a jump on a phi of conditions, one per incoming path:
 // require(msg.sender == address(this) || msg.sender == entryPoint). DV_PhiGuard(pred, b, to, ...)
@@ -636,7 +655,7 @@ DV_Write(b, "t:k") :- Statement_Opcode(st, "TSTORE"), Statement_Uses(st, slot, 0
 DV_Write(b, "t*") :- Statement_Opcode(st, "TSTORE"), Statement_Uses(st, slot, 0), !TKeyed(slot, _), Statement_Block(st, b).
 
 .decl UMember(v: Variable, loc: symbol, key: Variable)
-UMember(v, cat("m:", id), k) :- MemberFlag(v, id, k).
+UMember(v, cat("m:", id), k) :- FlagValue(v, id, k).
 UMember(r, "t:k", k) :- Statement_Opcode(st, "TLOAD"), Statement_Uses(st, slot, 0), TKeyed(slot, k), Statement_Defines(st, r, _).
 UMember(r, loc, k) :- UMember(u, loc, k), FormalReturnArgs(fn, u, j), CallGraphEdge(cb, fn), ActualReturnArgs(cb, r, j).
 .decl CMember(v: Variable, loc: symbol, key: Variable, pv: Variable, d: Block)
@@ -659,8 +678,7 @@ DV_Guard(b, t, "caller-member", loc, "-", "-") :-
 DV_CondGuard(b, t, "caller-member", loc, pv, d, "-") :-
   GeHolds(b, t, v, x), CMember(v, loc, key, pv, d), KeyFromCaller(key), NonzeroAt(x, b).
 DV_Guard(b, t, "caller-member", "t:k", "-", "-") :-
-  UMember(v, "t:k", key), KeyFromCaller(key), NonzeroBranch(t, v),
-  JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, t) ; FallthroughEdge(b, t)).
+  UMember(v, "t:k", key), KeyFromCaller(key), NonzeroEdge(b, t, v).
 
 // ---------------------------------------------------------------- frames that revert (guard lifting)
 // A block that ends the frame with a revert: its effects and writes do not persist. The analysis lifts

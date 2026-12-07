@@ -25,5 +25,9 @@
   "DepositReceiveFromBalance": "block",
   "OpDigestFull": "allow",
   "OpDigestNoGasFees": "undecided",
-  "OpDigestTwoEntryPoints": "undecided"
+  "OpDigestTwoEntryPoints": "undecided",
+  "MemberDenyListFlawed": "block",
+  "MemberAllowListRepaired": "allow",
+  "MemberNonceCounterFlawed": "block",
+  "MemberNonceCounterRepaired": "allow"
 }
