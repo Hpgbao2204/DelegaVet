@@ -180,14 +180,38 @@ def main(argv: list[str] | None = None) -> int:
     # Optional map from deployed address to hex-file stem, used to resolve constant delegate calls.
     addr_file = args.hex_dir / "addresses.json"
     addresses = {normalize_const(k): v for k, v in json.loads(addr_file.read_text()).items()} if addr_file.exists() else {}
+    # A contract whose client failed keeps the outputs of an earlier run in its work directory: never
+    # read them. Such a contract is undecided, and a batch in which many clients fail is an error.
+    failed = client_errors(work)
     counts: dict[str, int] = {}
     with args.out.open("w") as fh:
         for h in hex_files:
-            rec = analyse(work, h.stem, addresses, args.chain, args.rpc_cache)
+            if h.stem in failed:
+                rec = {"name": h.stem, "commit": COMMIT, "verdict": str(Verdict.UNDECIDED),
+                       "reasons": [f"client error: {failed[h.stem]}"], "top": True}
+            else:
+                rec = analyse(work, h.stem, addresses, args.chain, args.rpc_cache)
             counts[rec["verdict"]] = counts.get(rec["verdict"], 0) + 1
             fh.write(json.dumps(rec) + "\n")
-    print(json.dumps({"contracts": len(hex_files), **counts}), flush=True)
+    print(json.dumps({"contracts": len(hex_files), "client_errors": len(failed), **counts}), flush=True)
+    if hex_files and len(failed) > 0.05 * len(hex_files):
+        print(f"client failed on {len(failed)} of {len(hex_files)} contracts", file=sys.stderr)
+        return 1
     return 0
+
+
+def client_errors(work: Path) -> dict[str, str]:
+    """Contracts for which Gigahorse reports an error of the client (from its results.json)."""
+    path = work / "results.json"
+    if not path.exists():
+        return {}
+    out: dict[str, str] = {}
+    for row in json.loads(path.read_text()):
+        name, errors = Path(row[0]).stem, row[2] if len(row) > 2 else []
+        bad = [e for e in errors if "CLIENT" in str(e).upper()]
+        if bad:
+            out[name] = ",".join(map(str, bad))
+    return out
 
 
 if __name__ == "__main__":
