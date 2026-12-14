@@ -29,5 +29,7 @@
   "MemberDenyListFlawed": "block",
   "MemberAllowListRepaired": "allow",
   "MemberNonceCounterFlawed": "block",
-  "MemberNonceCounterRepaired": "allow"
+  "MemberNonceCounterRepaired": "allow",
+  "MemberRoleValueRepaired": "allow",
+  "MemberRoleValueFlawed": "block"
 }

@@ -64,3 +64,37 @@ contract MemberNonceCounterRepaired {
         return ret;
     }
 }
+
+/// A role value per caller (as Ambire stores ENTRY_POINT_MARKER): the entry must equal a nonzero
+/// constant, which implies membership. Only the account installs roles.
+contract MemberRoleValueRepaired {
+    bytes32 constant OPERATOR = bytes32(uint256(0x7171));
+    mapping(address => bytes32) public roles;
+
+    function setRole(address who, bytes32 role) external {
+        require(msg.sender == address(this));
+        roles[who] = role;
+    }
+
+    function sweep(address payable to) external {
+        require(roles[msg.sender] == OPERATOR, "NOT_OPERATOR");
+        (bool ok,) = to.call{value: address(this).balance}("");
+        require(ok);
+    }
+}
+
+/// The same check with an open role setter: anyone grants itself the role.
+contract MemberRoleValueFlawed {
+    bytes32 constant OPERATOR = bytes32(uint256(0x7171));
+    mapping(address => bytes32) public roles;
+
+    function setRole(address who, bytes32 role) external {
+        roles[who] = role;
+    }
+
+    function sweep(address payable to) external {
+        require(roles[msg.sender] == OPERATOR, "NOT_OPERATOR");
+        (bool ok,) = to.call{value: address(this).balance}("");
+        require(ok);
+    }
+}

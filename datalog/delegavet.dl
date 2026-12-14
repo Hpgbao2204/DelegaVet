@@ -230,6 +230,9 @@ NonzeroEdge(b, t, v) :- JUMPI(s, _, c), LT(_, z, v, c), Variable_Value(z, "0x0")
 
 DV_Guard(b, t, "caller-member", cat("m:", id), "-", "-") :-
   FlagValue(c0, id, key), KeyFromCaller(key), NonzeroEdge(b, t, c0).
+// The entry equals a nonzero constant (a role value: privileges[msg.sender] == MARKER): it is nonzero.
+DV_Guard(b, t, "caller-member", cat("m:", id), "-", "-") :-
+  FlagValue(c0, id, key), KeyFromCaller(key), EqHolds(b, t, c0, k), Variable_Value(k, val), val != "0x0".
 
 // Guards combined with "or" compile to a jump on a phi of conditions, one per incoming path:
 // require(msg.sender == address(this) || msg.sender == entryPoint). DV_PhiGuard(pred, b, to, ...)
