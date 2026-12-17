@@ -18,6 +18,7 @@ import csv
 import json
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from itertools import chain
 from pathlib import Path
 
 from delegavet.options import ABLATIONS
@@ -49,6 +50,7 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     tasks = []
+    fixed: dict[str, dict[str, str]] = {}
     for shard in sorted(args.run.glob("shard_*")):
         rf = shard / "results.jsonl"
         if not rf.exists():
@@ -57,6 +59,10 @@ def main(argv: list[str] | None = None) -> None:
             if line.strip():
                 r = json.loads(line)
                 if r.get("top") and r.get("reasons", [""])[0].startswith("no graph"):
+                    continue
+                if any(str(x).startswith("client error") for x in r.get("reasons", [])):
+                    # no complete Datalog output to ablate: undecided under every variant, as in run_batch
+                    fixed[r["name"]] = {v: "undecided" for v in ABLATIONS}
                     continue
                 consts = frozenset(k for k, has in (r.get("constant_callers") or {}).items() if has)
                 tasks.append((str(shard / "work"), r["name"], consts))
@@ -67,7 +73,7 @@ def main(argv: list[str] | None = None) -> None:
     with ProcessPoolExecutor(args.jobs) as ex, (args.out / "verdicts.csv").open("w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["code", "variant", "verdict"])
-        for name, out in ex.map(_one, tasks, chunksize=4):
+        for name, out in chain(fixed.items(), ex.map(_one, tasks, chunksize=4)):
             verdicts[name] = out
             for v, vd in out.items():
                 w.writerow([name, v, vd])
