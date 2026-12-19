@@ -46,6 +46,17 @@ def basic_blocks(code: bytes) -> list[int]:
     return starts
 
 
+def ends_in_revert(code: bytes, starts: list[int], bb: int) -> bool:
+    """The basic block ends with REVERT or INVALID: nothing it reaches is kept."""
+    i = bisect.bisect_right(starts, bb)
+    end = starts[i] if i < len(starts) else len(code)
+    pc, last = bb, None
+    while pc < end:
+        last = code[pc]
+        pc += 1 + (last - 0x5F if 0x60 <= last <= 0x7F else 0)
+    return last in (0xFD, 0xFE)
+
+
 def bb_of(starts: list[int], pc: int) -> int:
     return starts[bisect.bisect_right(starts, pc) - 1]
 
@@ -246,9 +257,12 @@ def main(argv: list[str] | None = None) -> None:
                     anvil.rpc("evm_revert", snap)
                 ex_bb = contracted_edges(seqs, starts, real_blocks(work[n], starts, len(code)))
                 missing = sorted(ex_bb - rec)
+                kept = [m for m in missing if not ends_in_revert(code, starts, m[1])]
                 fh.write(json.dumps({"name": n, "chain": args.chain, "calls": args.calls, "succeeded": ok_calls,
                                      "executed_edges": len(ex_bb), "recovered_edges": len(rec),
                                      "missing": len(missing), "missing_examples": [[hex(a), hex(b)] for a, b in missing[:5]],
+                                     "missing_not_revert": len(kept),
+                                     "missing_not_revert_examples": [[hex(a), hex(b)] for a, b in kept[:5]],
                                      "seconds": round(time.time() - t0, 1)}) + "\n")
                 fh.flush()
                 print(f"{n[:24]} executed={len(ex_bb)} missing={len(missing)}", flush=True)
