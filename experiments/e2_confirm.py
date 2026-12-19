@@ -287,6 +287,23 @@ class Outcome:
     tokens_funded: int = 0
 
 
+def relay_sequences(plan: dict, all_selectors, effect_args, enc) -> list[list[str]]:
+    """Self-call relays: a relay function of A that calls A with caller-supplied data carries a call to
+    the effect function, in the shapes ping(bytes), execute(A, 0, bytes), execute(A, bytes) and
+    multicall(bytes[])."""
+    acc = int(ACCOUNT, 16)
+    out = []
+    for r in plan.get("relay_selectors") or []:
+        for e in plan.get("effect_selectors") or (all_selectors or []):
+            for ea in effect_args[:4]:
+                inner = bytes.fromhex(enc(e, ea)[2:])
+                tail = [len(inner)]
+                body = inner.hex() + "00" * (-len(inner) % 32)
+                for words_ in ([0x20] + tail, [acc, 0, 0x60] + tail, [acc, 0x40] + tail, [0x20, 1, 0x20] + tail):
+                    out.append(["0x" + r.removeprefix("0x").rjust(8, "0") + "".join(f"{w:064x}" for w in words_) + body])
+    return out
+
+
 def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list[list[str]]:
     """Call sequences from a witness plan: install the attacker through each writer, then the effect."""
     att = int(ATTACKER, 16)
@@ -299,7 +316,7 @@ def guided_sequences(plan: dict, all_selectors: list[str] | None = None) -> list
     def enc(sel: str, words: list[int]) -> str:
         return "0x" + sel.removeprefix("0x").rjust(8, "0") + "".join(f"{w:064x}" for w in words)
 
-    seqs = []
+    seqs = relay_sequences(plan, all_selectors, effect_args, enc)
     # initializers that take a list of owners as bytes[] (e.g. initialize(bytes[] owners) with
     # owners[i] = abi.encode(owner)): install the attacker that way too
     owners_arg = [0x20, 1, 0x20, 0x20, att]
