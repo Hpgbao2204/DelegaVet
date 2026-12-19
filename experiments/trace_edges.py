@@ -61,17 +61,34 @@ def _rows(out: Path, name: str) -> list[list[str]]:
     return [r for r in csv.reader(f.open(), delimiter="\t") if r] if f.exists() else []
 
 
-def projected_edges(out: Path, starts: list[int]) -> set[tuple[int, int]]:
+def projected_edges(out: Path, starts: list[int], code_len: int | None = None) -> set[tuple[int, int]]:
+    """Recovered edges as basic-block pairs. Statements that Gigahorse synthesizes (ids past the end of
+    the code) carry no program counter and are left out."""
     pcs: dict[str, list[int]] = {}
     for stmt, blk in _rows(out, "TAC_Block"):
-        pcs.setdefault(blk, []).append(_pc(stmt))
+        pc = _pc(stmt)
+        if code_len is None or pc < code_len:
+            pcs.setdefault(blk, []).append(pc)
     edges: set[tuple[int, int]] = set()
     for blk, ps in pcs.items():
         bbs = sorted({bb_of(starts, p) for p in ps})
         edges |= set(zip(bbs, bbs[1:]))  # basic blocks merged into one TAC block
+    succ: dict[str, set[str]] = {}
     for a, b in _rows(out, "DV_Edge") + _rows(out, "DV_LocalEdge"):
-        if a in pcs and b in pcs:
-            edges.add((bb_of(starts, max(pcs[a])), bb_of(starts, min(pcs[b]))))
+        succ.setdefault(a, set()).add(b)
+    # blocks made only of synthesized statements (the call and return blocks that Gigahorse puts between
+    # the dispatcher and a public function) are passed through
+    for a in pcs:
+        seen, todo = set(), list(succ.get(a, ()))
+        while todo:
+            b = todo.pop()
+            if b in seen:
+                continue
+            seen.add(b)
+            if b in pcs:
+                edges.add((bb_of(starts, max(pcs[a])), bb_of(starts, min(pcs[b]))))
+            else:
+                todo.extend(succ.get(b, ()))
     return edges
 
 
@@ -141,7 +158,7 @@ def main(argv: list[str] | None = None) -> None:
                 t0 = time.time()
                 code = bytes.fromhex(codes[n])
                 starts = basic_blocks(code)
-                rec = projected_edges(work[n], starts)
+                rec = projected_edges(work[n], starts, len(code))
                 snap = anvil.rpc("evm_snapshot")
                 executed: set[tuple[int, int]] = set()
                 ok_calls = 0
