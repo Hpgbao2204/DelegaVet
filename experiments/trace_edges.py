@@ -21,6 +21,7 @@ import argparse
 import bisect
 import csv
 import json
+import re
 import random
 import time
 from pathlib import Path
@@ -51,9 +52,8 @@ def bb_of(starts: list[int], pc: int) -> int:
 
 def _pc(stmt: str) -> int:
     """Program counter of a TAC statement id: the first hex number of ids such as 0x2be, 0x2be0x32f
-    (a context clone) or 0x94cS0x707 (a split statement)."""
-    head = stmt[2:].split("S", 1)[0].split("0x", 1)[0]
-    return int(head, 16)
+    (a context clone), 0x94cS0x707 (a split statement) or 0x1bd_0x0S0x8e."""
+    return int(re.split(r"S|_|B|0x", stmt[2:], maxsplit=1)[0], 16)
 
 
 def _rows(out: Path, name: str) -> list[list[str]]:
