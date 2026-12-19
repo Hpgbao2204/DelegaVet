@@ -66,6 +66,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--vendor-codes", type=Path, nargs="*", default=[], help="labels_by_code files (vendor sources)")
     ap.add_argument("--b123", type=Path, required=True)
     ap.add_argument("--b5", type=Path, default=None)
+    ap.add_argument("--b6", type=Path, default=None, help="B6 per (seed, fold, name), from baselines.b6_llm_cv")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
     y = {r["name"]: int(r["label"] == "malicious") for r in csv.DictReader(args.labels.open())}
@@ -102,11 +103,19 @@ def main(argv: list[str] | None = None) -> None:
         if line.strip():
             r = json.loads(line)
             runs[(r["seed"], r["fold"])].append(r)
+    b6 = {}
+    if args.b6 and args.b6.exists():
+        for line in args.b6.read_text().splitlines():
+            if line.strip():
+                r = json.loads(line)
+                b6[(r["seed"], r["fold"], r["name"])] = r["B6"]
     per_method = defaultdict(lambda: defaultdict(list))
-    for rows in runs.values():
+    for (seed, fold), rows in runs.items():
         test = [(r["name"], r) for r in rows if r["name"] in y]
         methods = {**{m: (lambda n, f=f: int(f(n))) for m, f in untrained.items()},
                    **{b: (lambda n, b=b, d=dict(test): int(d[n][b] != "allow")) for b in ("B1", "B2", "B3")}}
+        if b6 and all((seed, fold, n) in b6 for n, _ in test):
+            methods["B6 LLM (tuned)"] = lambda n, s=seed, f=fold: int(b6[(s, f, n)] != "allow")
         for m, f in methods.items():
             mt = metrics([(y[n], f(n)) for n, _ in test])
             for key in ("malicious", "benign", "balanced"):
