@@ -25,6 +25,7 @@ KIND = {
     "ecrecover==const": GuardKind.REC_EQ_CONST,
     "origin": GuardKind.ORIGIN,
     "module-gate": GuardKind.MODULE_GATE,
+    "nested1271==sload": GuardKind.NESTED1271_EQ_SLOAD,
 }
 
 
@@ -85,6 +86,9 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
         p.edges.append(Edge("__entry__", e))
 
     bound = {r[0] for r in _rows(out, "DV_Bound")}
+    # ERC-1271: signature checks whose digest is computed from the queried hash, and nested queries to a
+    # stored key that pass that hash on
+    hashdep = {r[0] for r in _rows(out, "DV_HashBound")} | {r[0] for r in _rows(out, "DV_NestedHash")}
     nonzero = {(r[0], r[1], r[2]) for r in _rows(out, "DV_Nonzero")}
     guards: dict[tuple[str, str], set[Guard]] = defaultdict(set)
     for frm, to, kind, loc, k, call in _rows(out, "DV_Guard"):
@@ -94,6 +98,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
             constant=None if k == "-" else k,
             bound=call in bound,
             nonzero=(frm, call, loc) in nonzero,
+            hashdep=call in hashdep,
         )
         guards[(frm, to)].add(g)
 
@@ -132,7 +137,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
     for d, frm, to, kind, loc, k, call in _rows(out, "DV_PhiGuard"):
         phi[frm][(d, to)].add(Guard(KIND[kind], location=None if loc == "-" else loc,
                                     constant=None if k == "-" else k, bound=call in bound,
-                                    nonzero=(frm, call, loc) in nonzero))
+                                    nonzero=(frm, call, loc) in nonzero, hashdep=call in hashdep))
     # the 7702-prefix comparison as a phi operand: split the block per predecessor like a phi guard, then
     # drop the infeasible edge of the copy for that operand (delegated code only)
     phi_infeasible = {(r[0], r[1], r[2]) for r in _rows(out, "DV_PhiInfeasible")} if delegated else set()
@@ -195,7 +200,8 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
                 tags[(d, cl)].add(Atom("val", f"{v}=@{d}"))
     cguards: dict[tuple[str, str], set] = defaultdict(set)
     for frm, to, kind, loc, pv, d, call in _rows(out, "DV_CondGuard"):
-        cg = (pv, f"@{d}", Guard(KIND[kind], location=None if loc == "-" else loc, bound=call in bound))
+        cg = (pv, f"@{d}", Guard(KIND[kind], location=None if loc == "-" else loc, bound=call in bound,
+                                 hashdep=call in hashdep))
         cguards[(frm, to)].add(cg)
         for cl in clones.get(frm, []):  # a split source block: each copy keeps the conditional guard
             cguards[(cl, to)].add(cg)
@@ -244,6 +250,10 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
     for b, loc in _rows(out, "DV_ModuleCall"):  # the note names the location that selects the module
         p.nodes[b].effects.append(Effect(EffectKind.MODULE, loc))
         p.extra_locations.add(loc)
+    for b, kind, loc in _rows(out, "DV_Answer"):  # ERC-1271 answers (see EffectKind.ANSWER)
+        note = "" if kind == "var" or kind == "const" else f"{kind}:{loc}"
+        if Effect(EffectKind.ANSWER, note) not in p.nodes[b].effects:
+            p.nodes[b].effects.append(Effect(EffectKind.ANSWER, note))
     for (b,) in _rows(out, "DV_SelfCall"):
         p.nodes[b].selfcall = True
     for (b,) in _rows(out, "DV_Top"):

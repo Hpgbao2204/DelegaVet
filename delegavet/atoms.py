@@ -47,6 +47,29 @@ def mem(mapping: str) -> Atom:
     return Atom("mem", mapping)
 
 
+SIGH = Atom("sigh")  # a signature of A over a digest computed from the queried hash (ERC-1271)
+
+
+def keyh(location: str) -> Atom:
+    """The signer is the key stored at location, over a digest computed from the queried hash, or the
+    ERC-1271 key stored there answered the same query (nested)."""
+    return Atom("keyh", location)
+
+
+def ckey(location: str) -> Atom:
+    """The caller is the key stored at location (key(s) established by a caller guard only)."""
+    return Atom("ckey", location)
+
+
+def answer_atoms(locations: Iterable[str]) -> frozenset[Atom]:
+    """Atoms that authorize an ERC-1271 answer: the query comes from A itself (own) or from an
+    owner-installed caller (ckey, mem), or the answer rests on a signature of A or of an owner-installed
+    key over the queried hash (sigh, keyh). A signature that is bound to a nonce or calldata but not to
+    the queried hash says nothing about that hash."""
+    locs = list(locations)
+    return frozenset({OWN, SIGH, *(keyh(s) for s in locs), *(ckey(s) for s in locs), *(mem(s) for s in locs)})
+
+
 def authority_atoms(locations: Iterable[str]) -> frozenset[Atom]:
     """T_a(X) = {own, sig} U {key(s), mem(s) : s in X}  (equation authatoms, with membership)."""
     locs = list(locations)

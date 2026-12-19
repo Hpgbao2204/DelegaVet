@@ -33,6 +33,10 @@ class EffectKind(str, Enum):
     SELFDESTRUCT = "selfdestruct"
     DEPOSIT = "deposit"  # depositTo(ADDRESS) at a canonical entry point with value CALLVALUE: an effect only in a self frame
     MODULE = "module"  # call to an address read from storage (installed module): undecided when unauthorized
+    ANSWER = "answer"  # ERC-1271 authorization answer: a successful RETURN of isValidSignature that can carry
+    # the magic value, in an external frame (static calls included). note: "" (the answer is decided by
+    # the delegate), "module:<loc>" (forwarded from a module at loc), "nested:<loc>" (the answer of the
+    # ERC-1271 key stored at loc, asked about the queried hash)
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,7 @@ class GuardKind(str, Enum):
     REC_EQ_CONST = "ecrecover==const"
     ORIGIN = "origin"
     MODULE_GATE = "module-gate"  # branch on what a module (target loaded from a location) returned
+    NESTED1271_EQ_SLOAD = "nested1271==sload"  # the ERC-1271 key stored at a location returned the magic value
 
 
 @dataclass(frozen=True)
@@ -68,6 +73,9 @@ class Guard:
     constant: str | None = None
     bound: bool = False
     nonzero: bool = False
+    hashdep: bool = False
+    """REC_EQ_*: the digest is computed from the hash argument of isValidSignature; NESTED1271: the
+    nested query passes that hash on."""
 
 
 @dataclass
@@ -195,12 +203,16 @@ def caller_is_stored(location: str) -> Guard:
     return Guard(GuardKind.CALLER_EQ_SLOAD, location=location)
 
 
-def signer_is_self(bound: bool) -> Guard:
-    return Guard(GuardKind.REC_EQ_ADDRESS, bound=bound)
+def signer_is_self(bound: bool, hashdep: bool = False) -> Guard:
+    return Guard(GuardKind.REC_EQ_ADDRESS, bound=bound, hashdep=hashdep)
 
 
-def signer_is_stored(location: str, nonzero: bool) -> Guard:
-    return Guard(GuardKind.REC_EQ_SLOAD, location=location, nonzero=nonzero)
+def signer_is_stored(location: str, nonzero: bool, hashdep: bool = False) -> Guard:
+    return Guard(GuardKind.REC_EQ_SLOAD, location=location, nonzero=nonzero, hashdep=hashdep)
+
+
+def nested_1271(location: str, hashdep: bool = True) -> Guard:
+    return Guard(GuardKind.NESTED1271_EQ_SLOAD, location=location, hashdep=hashdep)
 
 
 def caller_is(constant: str) -> Guard:

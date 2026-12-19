@@ -31,5 +31,14 @@
   "MemberNonceCounterFlawed": "block",
   "MemberNonceCounterRepaired": "allow",
   "MemberRoleValueRepaired": "allow",
-  "MemberRoleValueFlawed": "block"
+  "MemberRoleValueFlawed": "block",
+  "Always1271Magic": "block",
+  "Sig1271WrongSigner": "block",
+  "Sig1271IgnoresHash": "block",
+  "Owner1271Ecrecover": "allow",
+  "Key1271StoredOwnerKey": "allow",
+  "Key1271OpenKey": "block",
+  "Nested1271OwnerKey": "allow",
+  "Module1271": "undecided",
+  "Fallback1271Magic": "block"
 }

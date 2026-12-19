@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .atoms import OWN, SIG, SIGW, Atom, cst, key, mem
+from .atoms import OWN, SIG, SIGH, SIGW, Atom, ckey, cst, key, keyh, mem
 from .ir import Edge, Guard, GuardKind, Program
 from .options import FULL, Options
 
@@ -36,12 +36,23 @@ def guard_atoms(guard: Guard | None, context: str, opts: Options = FULL) -> froz
     if k is GuardKind.CALLER_MEMBER:  # in a self frame the caller is A: the test says nothing
         return frozenset({mem(guard.location)}) if context == EXT and opts.membership else frozenset()
     if k is GuardKind.CALLER_EQ_SLOAD:
-        return frozenset({key(guard.location)}) if context == EXT else frozenset()
+        if context != EXT:
+            return frozenset()
+        return frozenset({key(guard.location), ckey(guard.location)}) if opts.erc1271 else frozenset({key(guard.location)})
     if k is GuardKind.REC_EQ_ADDRESS:
-        return frozenset({SIG if (guard.bound or not opts.digest_check) else SIGW})
+        out = {SIG if (guard.bound or not opts.digest_check) else SIGW}
+        if opts.erc1271 and (guard.hashdep or not opts.digest_check):
+            out.add(SIGH)
+        return frozenset(out)
     if k is GuardKind.REC_EQ_SLOAD:
         ok = guard.nonzero or not opts.nonzero_check
-        return frozenset({key(guard.location)}) if ok else frozenset()
+        if not ok:
+            return frozenset()
+        if opts.erc1271 and (guard.hashdep or not opts.digest_check):
+            return frozenset({key(guard.location), keyh(guard.location)})
+        return frozenset({key(guard.location)})
+    if k is GuardKind.NESTED1271_EQ_SLOAD:  # the owner-installed ERC-1271 key answered the same hash
+        return frozenset({keyh(guard.location)}) if opts.erc1271 and guard.hashdep else frozenset()
     if k is GuardKind.CALLER_EQ_CONST:
         return frozenset({cst(guard.constant)}) if context == EXT else frozenset()
     if k is GuardKind.REC_EQ_CONST:

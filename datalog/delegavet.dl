@@ -805,3 +805,96 @@ DV_Dbg_Digest(c, d, w) :- Digest(c, d), SliceHas(d, w).
 .output DV_BlockSelector
 DV_BlockSelector(b, sel) :- InFunction(b, f), PublicFunctionSelector(f, sel).
 DV_BlockSelector(b, sel) :- InFunction(b, f), FunctionReachableFromPublic(f, sel, _).
+
+// ---------------------------------------------------------------- ERC-1271 authorization answers
+// After delegation A has code, so Permit2, UniswapX, CoW, Seaport and others ask A.isValidSignature
+// instead of running ecrecover. An answer is a successful RETURN in an external frame (static calls
+// included) of isValidSignature(bytes32,bytes) 0x1626ba7e or the legacy isValidSignature(bytes,bytes)
+// 0x20c13b0b, or of the fallback, whose returned word can be the magic value. The answer node is the
+// block that defines a magic constant returned there (path-specific, as for validation success), or the
+// RETURN block itself when a returned source is not a constant (the merge of all paths: conservative).
+// A source that is a constant other than the magic value is a refusal and is dropped.
+.decl Sel1271(s: symbol)
+Sel1271("0x1626ba7e"). Sel1271("0x20c13b0b").
+.decl Magic1271(c: Value)
+Magic1271(c) :- Variable_Value(_, c), (match("0x1626ba7e(0)*", c) ; match("0x20c13b0b(0)*", c)).
+
+.decl FnSel(f: Function, s: symbol)
+FnSel(f, s) :- PublicFunctionSelector(f, s).
+FnSel(f, s) :- FunctionReachableFromPublic(f, s, _).
+.decl HasFnSel(f: Function)
+HasFnSel(f) :- FnSel(f, _).
+.decl AnswerFn(f: Function)
+AnswerFn(f) :- FnSel(f, s), (Sel1271(s) ; s = "0x00000000").
+// code that no public function claims (dispatcher, unrecognized entry): conservative
+AnswerFn(f) :- InFunction(_, f), !HasFnSel(f).
+
+.decl AnsReturn(ret: Statement, b: Block)
+AnsReturn(ret, b) :- RETURN(ret, _, _), Statement_Block(ret, b), InFunction(b, f), AnswerFn(f).
+
+.decl AnsSource(ret: Statement, v: Variable)
+AnsSource(ret, v) :- AnsReturn(ret, _), MemoryStatement_ActualArg(ret, v, 0).
+AnsSource(ret, u) :- AnsSource(ret, v), Statement_Defines(phi, v, _), Statement_Opcode(phi, "PHI"), Statement_Uses(phi, u, _).
+AnsSource(ret, u) :- AnsSource(ret, v), DataFlows(u, v), u != v.
+// the bytes4 cleanup and(x, 0xffffffff00..00): the sources of x stand for it
+.decl Bytes4Mask(m: Value)
+Bytes4Mask("0xffffffff00000000000000000000000000000000000000000000000000000000").
+.decl AnsForward(v: Variable)
+AnsForward(v) :- Statement_Defines(phi, v, _), Statement_Opcode(phi, "PHI").
+AnsForward(v) :- (AND(_, x, mc, v) ; AND(_, mc, x, v)), Variable_Value(mc, m), (FullMask(m) ; Bytes4Mask(m)), !Variable_Value(x, _).
+AnsSource(ret, x) :- AnsSource(ret, v), (AND(_, x, mc, v) ; AND(_, mc, x, v)), Variable_Value(mc, m), Bytes4Mask(m).
+
+.decl AnsResolved(ret: Statement)
+AnsResolved(ret) :- AnsSource(ret, _).
+
+// a word returned by an external call to a target read from storage (a module, or an ERC-1271 key)
+.decl StoredCallRet(call: Statement, v: Variable, loc: symbol)
+StoredCallRet(s, f, loc) :- (CALL(s, _, t, _, _, _, _, _, _) ; STATICCALL(s, _, t, _, _, _, _, _)), StoredVar(t, loc),
+  !SelfVar(t), !Precompile(s, _), ExternalCall_ActualReturn(s, f, _).
+StoredCallRet(s, v, loc) :- StoredCallRet(s, f, loc), DataFlows(f, v).
+
+// the hash argument of isValidSignature, and values computed from it
+.decl HashArgVar(v: Variable)
+HashArgVar(v) :- CALLDATALOAD(_, off, v), Variable_Value(off, "0x4").
+HashArgVar(a) :- PublicFunctionArg(f, a, 0), PublicFunctionSelector(f, s), Sel1271(s).
+.decl HashDep(v: Variable)
+HashDep(v) :- HashArgVar(v).
+HashDep(v) :- HashArgVar(x), DataFlows(x, v).
+
+// a nested ERC-1271 query to a stored key that passes the hash on
+.decl Nested1271(call: Statement, loc: symbol)
+Nested1271(s, loc) :- StoredCallRet(s, _, loc), CALLWithPossibleSigHash(s, sel), Sel1271(sel).
+.decl DV_NestedHash(call: Statement)
+.output DV_NestedHash
+DV_NestedHash(s) :- Nested1271(s, _), StatementUsesMemory_ActualMemoryArg(s, _, _, a), HashDep(a).
+
+.decl DV_Answer(b: Block, kind: symbol, loc: symbol)
+.output DV_Answer
+DV_Answer(db, "const", "-") :-
+  AnsSource(_, v), Variable_Value(v, c), Magic1271(c), Statement_Defines(d, v, _), Statement_Block(d, db).
+DV_Answer(b, "nested", loc) :- AnsReturn(ret, b), AnsSource(ret, v), StoredCallRet(s, v, loc), DV_NestedHash(s).
+DV_Answer(b, "module", loc) :- AnsReturn(ret, b), AnsSource(ret, v), StoredCallRet(s, v, loc), !DV_NestedHash(s).
+.decl AnsOpaque(ret: Statement)
+AnsOpaque(ret) :- AnsSource(ret, v), !Variable_Value(v, _), !AnsForward(v), !StoredCallRet(_, v, _).
+// an unresolved return (e.g. returndatacopy of a forwarded call): the answer of the module whose call
+// dominates it, if any; otherwise decided by the delegate
+.decl ModuleBefore(ret: Statement, loc: symbol)
+ModuleBefore(ret, loc) :- AnsReturn(ret, b), StoredCallRet(s, _, loc), Statement_Block(s, bs), (Dominates(bs, b) ; bs = b).
+DV_Answer(b, "var", "-") :- AnsReturn(ret, b), AnsOpaque(ret).
+DV_Answer(b, "var", "-") :- AnsReturn(ret, b), !AnsResolved(ret), !ModuleBefore(ret, _).
+DV_Answer(b, "module", loc) :- AnsReturn(ret, b), !AnsResolved(ret), ModuleBefore(ret, loc).
+
+// signatures over a digest computed from the queried hash (every digest candidate)
+SliceHas(v, "hasharg") :- Slice(v, s), HashArgVar(s).
+SliceHas(v, "hasharg") :- Slice(v, s), HashDep(s).
+.decl DigestNoHash(call: Statement)
+DigestNoHash(call) :- Digest(call, d), !SliceHas(d, "hasharg").
+.decl DV_HashBound(call: Statement)
+.output DV_HashBound
+DV_HashBound(call) :- Digest(call, _), !DigestNoHash(call).
+
+// the stored key answered the same query with the magic value
+.decl NestedMagicTest(b: Block, t: Block, call: Statement, loc: symbol)
+NestedMagicTest(b, t, s, loc) :- EqHolds(b, t, x, y), StoredCallRet(s, x, loc), Nested1271(s, loc), Variable_Value(y, c), Magic1271(c).
+NestedMagicTest(b, t, s, loc) :- EqHolds(b, t, y, x), StoredCallRet(s, x, loc), Nested1271(s, loc), Variable_Value(y, c), Magic1271(c).
+DV_Guard(b, t, "nested1271==sload", loc, "-", s) :- NestedMagicTest(b, t, s, loc).

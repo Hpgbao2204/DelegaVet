@@ -14,6 +14,7 @@ from .analysis import Verdict
 from .atoms import ENTRY_POINTS
 from .ir import (
     COMPUTED,
+    Effect,
     EffectKind,
     Program,
     ProgramBuilder,
@@ -103,6 +104,17 @@ def p7_library_path(flawed: bool) -> Program:
     return b.build()
 
 
+def p9_unauthorized_answer(flawed: bool) -> Program:
+    """ERC-1271: isValidSignature returns the magic value. Flawed: unconditionally, so a protocol that
+    asks A (Permit2, order books) accepts any signature. Repaired: only when A signed the queried hash.
+    The account's own execution function is owner-only in both."""
+    b = ProgramBuilder()
+    b.node("exec", effects=[CALL]).edge("entry", "exec", caller_is_self())
+    b.node("magic", effects=[Effect(EffectKind.ANSWER)])
+    b.edge("entry", "magic", None if flawed else signer_is_self(bound=False, hashdep=True))
+    return b.build()
+
+
 def p8_storage_residue() -> Program:
     return p3_unbound_init(flawed=False)
 
@@ -117,6 +129,7 @@ def suite() -> list[Case]:
         ("P5", "signature without account binding", p5_unbound_signature, Verdict.UNDECIDED),
         ("P6", "write to computed slot", p6_computed_write, Verdict.BLOCK),
         ("P7", "library with third-party path", p7_library_path, Verdict.BLOCK),
+        ("P9", "unauthorized ERC-1271 answer", p9_unauthorized_answer, Verdict.BLOCK),
     ]
     for pid, name, make, flawed_verdict in makers:
         cases.append(Case(f"{pid}-flawed", name, True, make(True), flawed_verdict))

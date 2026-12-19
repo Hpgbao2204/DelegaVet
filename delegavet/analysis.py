@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import IntEnum
 
-from .atoms import ENTRY_POINTS, SIG, SIGW, Atom, authority_atoms, cst
+from .atoms import ENTRY_POINTS, SIG, SIGW, Atom, answer_atoms, authority_atoms, cst
 from .facts import EXT, Facts, infer
 from .ir import Program, write_targets
 from .options import FULL, Options
@@ -38,7 +38,10 @@ class CodeResult:
 
 def storage_locations(facts: Facts) -> frozenset[str]:
     """Sloc_P: locations that appear in guards, plus resolved proxy slots."""
-    return frozenset(a.arg for a in facts.universe if a.kind in ("key", "mem")) | frozenset(facts.program.extra_locations)
+    answer_locs = {e.note.split(":", 1)[1] for n in facts.program.nodes.values() for e in n.effects
+                   if e.note.startswith(("nested:", "module:"))}
+    return (frozenset(a.arg for a in facts.universe if a.kind in ("key", "mem", "keyh"))
+            | frozenset(facts.program.extra_locations) | frozenset(answer_locs))
 
 
 def compose(
@@ -134,22 +137,67 @@ def _closure_paths(facts: Facts, disj, opts) -> frozenset[str]:
     return frozenset(O)
 
 
-def _has_effect(program: Program, node: str, ctx: str) -> bool:
+def _counts(e, ctx: str) -> bool:
     """A caller-funded deposit (EffectKind.DEPOSIT) is not an effect in the external context; in a self
-    frame its value comes from the account's balance, so it is one there."""
+    frame its value comes from the account's balance, so it is one there. An ERC-1271 answer is an
+    effect only in the external context: in a self frame the answer goes back to A itself."""
     from .ir import EffectKind
 
-    return any(not (e.kind is EffectKind.DEPOSIT and ctx == EXT) for e in program.nodes[node].effects)
+    if e.kind is EffectKind.DEPOSIT:
+        return ctx != EXT
+    if e.kind is EffectKind.ANSWER:
+        return ctx == EXT
+    return True
 
 
-def _only_module_calls(program: Program, node: str, owner_locations: frozenset[str] = frozenset()) -> bool:
+def _has_effect(program: Program, node: str, ctx: str, opts: Options = FULL) -> bool:
+    from .ir import EffectKind
+
+    return any(_counts(e, ctx) and (opts.erc1271 or e.kind is not EffectKind.ANSWER)
+               for e in program.nodes[node].effects)
+
+
+def _answers(program: Program, node: str, ctx: str, opts: Options = FULL) -> list:
+    from .ir import EffectKind
+
+    if not opts.erc1271 or ctx != EXT:
+        return []
+    return [e for e in program.nodes[node].effects if e.kind is EffectKind.ANSWER]
+
+
+def _others(program: Program, node: str, ctx: str) -> bool:
+    """The node has an effect other than an ERC-1271 answer in this context."""
+    from .ir import EffectKind
+
+    return any(_counts(e, ctx) and e.kind is not EffectKind.ANSWER for e in program.nodes[node].effects)
+
+
+def _answer_ok(e, d, ans_auth, O) -> bool:
+    """An answer is authorized on a path class if the class holds an answer atom, or if the answer is
+    that of the ERC-1271 key stored at an owner-installed location, asked about the queried hash."""
+    if e.note.startswith("nested:") and e.note[7:] in O:
+        return True
+    return bool(d & ans_auth)
+
+
+def _only_module_calls(program: Program, node: str, owner_locations: frozenset[str] = frozenset(),
+                       ctx: str | None = None) -> bool:
     """Every effect at the node calls a module whose selecting location only the owner can write (in O):
     its behaviour depends on code the owner installed, so an unauthorized call is undecided. A module
-    location writable without owner authority lets anyone install a module: the effect stays a block."""
+    location writable without owner authority lets anyone install a module: the effect stays a block.
+    An ERC-1271 answer forwarded from such a module counts the same way."""
     from .ir import EffectKind
 
-    effs = program.nodes[node].effects
-    return bool(effs) and all(e.kind is EffectKind.MODULE and e.note in owner_locations for e in effs)
+    effs = [e for e in program.nodes[node].effects if ctx is None or _counts(e, ctx)]
+
+    def mod(e) -> bool:
+        if e.kind is EffectKind.MODULE:
+            return e.note in owner_locations
+        if e.kind is EffectKind.ANSWER and e.note.startswith("module:"):
+            return e.note[7:] in owner_locations
+        return False
+
+    return bool(effs) and all(mod(e) for e in effs)
 
 
 def postdom_lifts(program: Program, nodes) -> tuple[dict[str, list], set[str]]:
@@ -238,13 +286,13 @@ def postdom_lifts(program: Program, nodes) -> tuple[dict[str, list], set[str]]:
     return lifts, dead
 
 
-def _lift(program: Program, disj, effects, auth, opts):
+def _lift(program: Program, disj, effects, ok, opts):
     """Add post-dominating guard atoms to the classes of unauthorized effects; drop effects that never
     persist. A signature lifted over an effect whose target, value or data is not constant becomes sigw
     (its digest need not cover those parameters)."""
     from .facts import guard_atoms
 
-    todo = [nk for nk in effects if any(not (d & auth) for d in disj[nk])]
+    todo = [nk for nk in effects if any(not ok(nk, d) for d in disj[nk])]
     if not todo or not opts.guard_lifting:
         return disj, effects
     lifts, dead = postdom_lifts(program, {n for n, _ in todo})
@@ -311,9 +359,17 @@ def analyze_code(
         O = writer_closure(facts, composed, opts)
         disj = {nk: (f,) for nk, f in composed.items()}
     auth = authority_atoms(O)
-    effects = sorted(nk for nk in facts.reachable if _has_effect(program, *nk))
-    disj, effects = _lift(program, disj, effects, auth, opts)
-    unauthorized = [nk for nk in effects if any(not (d & auth) for d in disj[nk])]
+    ans_auth = answer_atoms(O)
+
+    def ok(nk, d) -> bool:
+        """Every effect at the node is authorized on the path class d."""
+        if _others(program, *nk) and not (d & auth):
+            return False
+        return all(_answer_ok(e, d, ans_auth, O) for e in _answers(program, *nk, opts))
+
+    effects = sorted(nk for nk in facts.reachable if _has_effect(program, *nk, opts))
+    disj, effects = _lift(program, disj, effects, ok, opts)
+    unauthorized = [nk for nk in effects if any(not ok(nk, d) for d in disj[nk])]
     s_key = frozenset(
         a.arg for nk in effects for d in disj[nk] for a in d if a.kind == "key" and a.arg in O
     )
@@ -328,21 +384,29 @@ def analyze_code(
     def module_gated(d) -> bool:
         return any(a.kind == "modg" and a.arg not in installable for a in d)
 
+    def hard_class(nk, d) -> bool:
+        """A class that reaches the effect with no authority: an unbound signature softens a transfer
+        to undecided, but says nothing about the hash an ERC-1271 answer is asked about."""
+        if _others(program, *nk) and not (d & auth) and SIGW not in d:
+            return True
+        return not all(_answer_ok(e, d, ans_auth, O) for e in _answers(program, *nk, opts))
+
     hard = [nk for nk in unauthorized
-            if any(not (d & auth) and SIGW not in d and not (d & tc) and not module_gated(d) for d in disj[nk])
-            and not _only_module_calls(program, nk[0], O)]
+            if any(hard_class(nk, d) and not (d & tc) and not module_gated(d) for d in disj[nk])
+            and not _only_module_calls(program, nk[0], O, nk[1])]
     tops = sorted(n for n, node in program.nodes.items() if node.top)
     if hard:
         verdict = Verdict.BLOCK
-        reasons += [f"unauthorized effect at {n} ({ctx})" for n, ctx in hard]
+        reasons += [f"unauthorized {'answer' if _answers(program, n, ctx, opts) and not _others(program, n, ctx) else 'effect'}"
+                    f" at {n} ({ctx})" for n, ctx in hard]
     elif tops or unauthorized or program.storage_selected or program.dynamic_selected:
         verdict = Verdict.UNDECIDED
         reasons += [f"unresolved control flow at {n}" for n in tops]
         for n, ctx in unauthorized:
             ks = sorted({a.arg for d in disj[(n, ctx)] for a in d & tc})
-            gates = sorted({a.arg for d in disj[(n, ctx)] if not (d & auth) for a in d
+            gates = sorted({a.arg for d in disj[(n, ctx)] if not ok((n, ctx), d) for a in d
                             if a.kind == "modg" and a.arg not in installable})
-            if _only_module_calls(program, n, O):
+            if _only_module_calls(program, n, O, ctx):
                 why = "calls a module installed by the owner"
             elif gates and not ks:
                 why = "module_validation " + ",".join(gates)

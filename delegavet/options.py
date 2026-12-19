@@ -21,6 +21,7 @@ class Options:
     contract_callers: bool = True  # T_c: an unauthorized class with cst(k), k with code, is undecided
     membership: bool = True  # mem(m) atoms from m[CALLER] != 0 tests
     phi_pruning: bool = True  # drop path classes whose phi constant contradicts a branch
+    erc1271: bool = True  # ERC-1271 answers are effects (off = the effect definition of client-v3.2)
 
 
 FULL = Options()
@@ -41,4 +42,5 @@ ABLATIONS: dict[str, Options] = {
     "no T_c": replace(FULL, contract_callers=False),
     "no mem": replace(FULL, membership=False),
     "no phi pruning": replace(FULL, phi_pruning=False),
+    "no ERC-1271 effect": replace(FULL, erc1271=False),
 }

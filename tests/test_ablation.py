@@ -28,6 +28,7 @@ EXPECTED_LEAKS = {
     "no T_c": set(),
     "no mem": set(),
     "no phi pruning": set(),
+    "no ERC-1271 effect": {"P9"},
 }
 
 
