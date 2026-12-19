@@ -389,7 +389,9 @@ def analyze_code(
         to undecided, but says nothing about the hash an ERC-1271 answer is asked about."""
         if _others(program, *nk) and not (d & auth) and SIGW not in d:
             return True
-        return not all(_answer_ok(e, d, ans_auth, O) for e in _answers(program, *nk, opts))
+        # an answer forwarded from a word the analysis cannot resolve (returndata of a call it cannot
+        # follow) is decided by other code: undecided, as for a contract caller
+        return not all(_answer_ok(e, d, ans_auth, O) or e.note == "var" for e in _answers(program, *nk, opts))
 
     hard = [nk for nk in unauthorized
             if any(hard_class(nk, d) and not (d & tc) and not module_gated(d) for d in disj[nk])
@@ -412,6 +414,8 @@ def analyze_code(
                 why = "module_validation " + ",".join(gates)
             elif ks:
                 why = "cst_contract_caller " + ",".join(ks)
+            elif any(e.note == "var" for e in _answers(program, n, ctx, opts)):
+                why = "answers with a word it receives from unresolved code"
             else:
                 why = "rests on an unbound signature"
             reasons.append(f"effect at {n} ({ctx}) {why}")
