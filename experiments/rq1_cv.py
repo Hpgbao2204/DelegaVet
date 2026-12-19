@@ -37,8 +37,15 @@ def metrics(pairs: list[tuple[int, int]]) -> dict:
         f = 2 * p * r / (p + r) if p == p and r == r and p + r else float("nan")
         return {"precision": round(p, 4), "recall": round(r, 4), "f1": round(f, 4)}
 
+    tpr = tp / (tp + fn) if tp + fn else float("nan")
+    tnr = tn / (tn + fp) if tn + fp else float("nan")
+    den = math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+    # MCC is 0 when a row or column of the confusion matrix is empty (e.g. a method that rejects all)
+    mcc = (tp * tn - fp * fn) / den if den else (0.0 if tp + fn and tn + fp else float("nan"))
     return {"malicious": prf(tp, fp, fn), "benign": prf(tn, fn, fp),
             "false_block_rate_benign": round(fp / (fp + tn), 4) if fp + tn else float("nan"),
+            "balanced": {"tpr": round(tpr, 4), "tnr": round(tnr, 4),
+                         "balanced_accuracy": round((tpr + tnr) / 2, 4), "mcc": round(mcc, 4)},
             "n": len(pairs), "tp": tp, "fn": fn, "fp": fp, "tn": tn}
 
 
@@ -102,7 +109,7 @@ def main(argv: list[str] | None = None) -> None:
                    **{b: (lambda n, b=b, d=dict(test): int(d[n][b] != "allow")) for b in ("B1", "B2", "B3")}}
         for m, f in methods.items():
             mt = metrics([(y[n], f(n)) for n, _ in test])
-            for key in ("malicious", "benign"):
+            for key in ("malicious", "benign", "balanced"):
                 for k, v in mt[key].items():
                     per_method[m][f"{key}_{k}"].append(v)
             per_method[m]["false_block_rate_benign"].append(mt["false_block_rate_benign"])

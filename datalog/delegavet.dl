@@ -852,6 +852,8 @@ AnsResolved(ret) :- AnsSource(ret, _).
 StoredCallRet(s, f, loc) :- (CALL(s, _, t, _, _, _, _, _, _) ; STATICCALL(s, _, t, _, _, _, _, _)), StoredVar(t, loc),
   !SelfVar(t), !Precompile(s, _), ExternalCall_ActualReturn(s, f, _).
 StoredCallRet(s, v, loc) :- StoredCallRet(s, f, loc), DataFlows(f, v).
+// the bytes4 cleanup of the returned word, or its selector shifted down (via-IR)
+StoredCallRet(s, v, loc) :- StoredCallRet(s, x, loc), (AND(_, x, m, v) ; AND(_, m, x, v) ; SHR(_, m, x, v)), Variable_Value(m, _).
 
 // the hash argument of isValidSignature, and values computed from it
 .decl HashArgVar(v: Variable)
