@@ -829,8 +829,20 @@ AnswerFn(f) :- FnSel(f, s), (Sel1271(s) ; s = "0x00000000").
 // code that no public function claims (dispatcher, unrecognized entry): conservative
 AnswerFn(f) :- InFunction(_, f), !HasFnSel(f).
 
+// the selector of the call, and the blocks that the dispatcher reaches only after matching it against
+// a selector other than those of ERC-1271 (a getter inlined into the dispatcher, a shared return tail)
+.decl SelWord(v: Variable)
+SelWord(v) :- CALLDATALOAD(_, z, x), Variable_Value(z, "0x0"), SHR(_, c, x, v), Variable_Value(c, "0xe0").
+SelWord(v) :- CALLDATALOAD(_, z, x), Variable_Value(z, "0x0"), DIV(_, x, c, v),
+  Variable_Value(c, "0x100000000000000000000000000000000000000000000000000000000").
+SelWord(v) :- SelWord(x), (AND(_, x, m, v) ; AND(_, m, x, v)), Variable_Value(m, "0xffffffff").
+.decl OtherSelMatched(t: Block)
+OtherSelMatched(t) :- EqHolds(_, t, x, y), SelWord(x), Variable_Value(y, k), !Sel1271(k).
+.decl NotAnswerBlock(b: Block)
+NotAnswerBlock(b) :- OtherSelMatched(t), (Dominates(t, b) ; t = b).
+
 .decl AnsReturn(ret: Statement, b: Block)
-AnsReturn(ret, b) :- RETURN(ret, _, _), Statement_Block(ret, b), InFunction(b, f), AnswerFn(f).
+AnsReturn(ret, b) :- RETURN(ret, _, _), Statement_Block(ret, b), InFunction(b, f), AnswerFn(f), !NotAnswerBlock(b).
 
 .decl AnsSource(ret: Statement, v: Variable)
 AnsSource(ret, v) :- AnsReturn(ret, _), MemoryStatement_ActualArg(ret, v, 0).
