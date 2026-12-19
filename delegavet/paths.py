@@ -95,7 +95,9 @@ def infer_paths(program: Program, opts: Options = FULL, cap: int | None = None) 
             return frozenset({frozenset.intersection(*m)})
         return m
 
-    work = list(reachable)
+    # A node collapsed once stays collapsed, so the order of the worklist decides which nodes collapse
+    # on the way: keep it fixed (sorted), not the iteration order of a set, so a verdict is reproducible.
+    work = sorted(reachable, reverse=True)
     queued = set(work)
     iterations = 0
     while work:
@@ -110,7 +112,7 @@ def infer_paths(program: Program, opts: Options = FULL, cap: int | None = None) 
         deps = [(e.dst, ctx) for e in succs[n]]
         if nk in sites:
             deps.append((program.entry, SELF))
-        for d in deps:
+        for d in sorted(deps, reverse=True):
             if d in reachable and d not in queued:
                 queued.add(d)
                 work.append(d)
