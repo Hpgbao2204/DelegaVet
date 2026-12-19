@@ -76,6 +76,14 @@ def projected_edges(out: Path, starts: list[int], code_len: int | None = None) -
     succ: dict[str, set[str]] = {}
     for a, b in _rows(out, "DV_Edge") + _rows(out, "DV_LocalEdge"):
         succ.setdefault(a, set()).add(b)
+    # calls into private functions and the returns that match them (the context-sensitive supergraph)
+    exits: dict[str, set[str]] = {}
+    for x, e in _rows(out, "DV_Exit"):
+        exits.setdefault(e, set()).add(x)
+    for c, e, r in _rows(out, "DV_Call"):
+        succ.setdefault(c, set()).add(e)
+        for x in exits.get(e, ()):
+            succ.setdefault(x, set()).add(r)
     # blocks made only of synthesized statements (the call and return blocks that Gigahorse puts between
     # the dispatcher and a public function) are passed through
     for a in pcs:
