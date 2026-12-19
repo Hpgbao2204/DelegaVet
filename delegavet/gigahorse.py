@@ -26,6 +26,7 @@ KIND = {
     "origin": GuardKind.ORIGIN,
     "module-gate": GuardKind.MODULE_GATE,
     "nested1271==sload": GuardKind.NESTED1271_EQ_SLOAD,
+    "ecrecover-member": GuardKind.REC_MEMBER,
 }
 
 

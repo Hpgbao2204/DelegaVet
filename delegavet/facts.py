@@ -51,6 +51,12 @@ def guard_atoms(guard: Guard | None, context: str, opts: Options = FULL) -> froz
         if opts.erc1271 and (guard.hashdep or not opts.digest_check):
             return frozenset({key(guard.location), keyh(guard.location)})
         return frozenset({key(guard.location)})
+    if k is GuardKind.REC_MEMBER:  # a key from an installed set; an unset entry (signer 0) fails the test
+        if not opts.membership:
+            return frozenset()
+        if opts.erc1271 and (guard.hashdep or not opts.digest_check):
+            return frozenset({key(guard.location), keyh(guard.location)})
+        return frozenset({key(guard.location)})
     if k is GuardKind.NESTED1271_EQ_SLOAD:  # the owner-installed ERC-1271 key answered the same hash
         return frozenset({keyh(guard.location)}) if opts.erc1271 and guard.hashdep else frozenset()
     if k is GuardKind.CALLER_EQ_CONST:

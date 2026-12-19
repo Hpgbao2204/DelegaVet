@@ -136,3 +136,33 @@ contract Fallback1271Magic is OwnerExec1271 {
         }
     }
 }
+
+/// The signer of the queried hash belongs to a set of keys that only the account installs, as in
+/// Ambire (privileges[signer] != 0) and Coinbase Smart Wallet (isOwner[signer]) (allow).
+contract KeySet1271Owner is OwnerExec1271 {
+    mapping(address => bool) isKey;
+
+    function addKey(address k) external {
+        require(msg.sender == address(this));
+        isKey[k] = true;
+    }
+
+    function isValidSignature(bytes32 hash, bytes calldata sig) external view returns (bytes4) {
+        (bytes32 r, bytes32 s, uint8 v) = _split(sig);
+        return isKey[ecrecover(hash, v, r, s)] ? MAGIC_1271 : FAIL_1271;
+    }
+}
+
+/// The same set, but anyone can add a key (block).
+contract KeySet1271Open is OwnerExec1271 {
+    mapping(address => bool) isKey;
+
+    function addKey(address k) external {
+        isKey[k] = true;
+    }
+
+    function isValidSignature(bytes32 hash, bytes calldata sig) external view returns (bytes4) {
+        (bytes32 r, bytes32 s, uint8 v) = _split(sig);
+        return isKey[ecrecover(hash, v, r, s)] ? MAGIC_1271 : FAIL_1271;
+    }
+}

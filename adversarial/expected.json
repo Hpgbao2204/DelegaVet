@@ -40,5 +40,7 @@
   "Key1271OpenKey": "block",
   "Nested1271OwnerKey": "allow",
   "Module1271": "undecided",
-  "Fallback1271Magic": "block"
+  "Fallback1271Magic": "block",
+  "KeySet1271Owner": "allow",
+  "KeySet1271Open": "block"
 }

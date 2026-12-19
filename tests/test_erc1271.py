@@ -14,6 +14,7 @@ from delegavet.ir import (
     caller_is_self,
     caller_is_stored,
     nested_1271,
+    signer_is_member,
     signer_is_self,
     signer_is_stored,
 )
@@ -97,3 +98,13 @@ def test_constant_contract_caller_is_undecided():
     k = "0x000000000022d473030f116ddee9f6b43ac78ba3"
     p = account(caller_is(k))
     assert analyze_code(p, contract_constants=frozenset({k})).verdict is Verdict.UNDECIDED
+
+
+def test_signer_in_owner_installed_key_set_allows():
+    assert verdict(account(signer_is_member("s0", hashdep=True))) is Verdict.ALLOW
+    assert verdict(account(signer_is_member("s0", hashdep=False))) is Verdict.BLOCK
+
+    def open_add(b):
+        b.node("add", writes=["s0"]).edge("entry", "add")
+
+    assert verdict(account(signer_is_member("s0", hashdep=True), extra=open_add)) is Verdict.BLOCK

@@ -55,6 +55,7 @@ class GuardKind(str, Enum):
     REC_EQ_CONST = "ecrecover==const"
     ORIGIN = "origin"
     MODULE_GATE = "module-gate"  # branch on what a module (target loaded from a location) returned
+    REC_MEMBER = "ecrecover-member"  # m[signer] != 0: the signer is a key installed in mapping m
     NESTED1271_EQ_SLOAD = "nested1271==sload"  # the ERC-1271 key stored at a location returned the magic value
 
 
@@ -209,6 +210,10 @@ def signer_is_self(bound: bool, hashdep: bool = False) -> Guard:
 
 def signer_is_stored(location: str, nonzero: bool, hashdep: bool = False) -> Guard:
     return Guard(GuardKind.REC_EQ_SLOAD, location=location, nonzero=nonzero, hashdep=hashdep)
+
+
+def signer_is_member(mapping: str, hashdep: bool = False) -> Guard:
+    return Guard(GuardKind.REC_MEMBER, location=mapping, hashdep=hashdep)
 
 
 def nested_1271(location: str, hashdep: bool = True) -> Guard:

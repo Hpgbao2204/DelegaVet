@@ -234,6 +234,17 @@ DV_Guard(b, t, "caller-member", cat("m:", id), "-", "-") :-
 DV_Guard(b, t, "caller-member", cat("m:", id), "-", "-") :-
   FlagValue(c0, id, key), KeyFromCaller(key), EqHolds(b, t, c0, k), Variable_Value(k, val), val != "0x0".
 
+// The recovered signer is a member of a mapping (privileges[signer] != 0, isOwner[signer]): a key that the
+// writers of the mapping installed. A failed recovery returns 0, whose entry is unset (zero).
+.decl KeyFromSigner(k: Variable, call: Statement)
+KeyFromSigner(k, call) :- SignerVar(k, call).
+KeyFromSigner(arr, call) :- MSTORE(_, a, c), SignerVar(c, call), (a = arr ; ADD(_, arr, _, a) ; ADD(_, _, arr, a)),
+  LoadFromDataStructure(_, _, arr, _).
+DV_Guard(b, t, "ecrecover-member", cat("m:", id), "-", call) :-
+  FlagValue(c0, id, key), KeyFromSigner(key, call), NonzeroEdge(b, t, c0).
+DV_Guard(b, t, "ecrecover-member", cat("m:", id), "-", call) :-
+  FlagValue(c0, id, key), KeyFromSigner(key, call), EqHolds(b, t, c0, k), Variable_Value(k, val), val != "0x0".
+
 // Guards combined with "or" compile to a jump on a phi of conditions, one per incoming path:
 // require(msg.sender == address(this) || msg.sender == entryPoint). DV_PhiGuard(pred, b, to, ...)
 // says: on a path that enters b from pred and takes b -> to, the operand of pred holds. The adapter
