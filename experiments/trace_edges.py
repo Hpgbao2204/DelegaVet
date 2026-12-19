@@ -57,6 +57,19 @@ def ends_in_revert(code: bytes, starts: list[int], bb: int) -> bool:
     return last in (0xFD, 0xFE)
 
 
+def reachable_from(edges: set[tuple[int, int]], root: int) -> set[int]:
+    succ: dict[int, list[int]] = {}
+    for a, b in edges:
+        succ.setdefault(a, []).append(b)
+    seen, todo = {root}, [root]
+    while todo:
+        for b in succ.get(todo.pop(), []):
+            if b not in seen:
+                seen.add(b)
+                todo.append(b)
+    return seen
+
+
 def bb_of(starts: list[int], pc: int) -> int:
     return starts[bisect.bisect_right(starts, pc) - 1]
 
@@ -258,11 +271,17 @@ def main(argv: list[str] | None = None) -> None:
                 ex_bb = contracted_edges(seqs, starts, real_blocks(work[n], starts, len(code)))
                 missing = sorted(ex_bb - rec)
                 kept = [m for m in missing if not ends_in_revert(code, starts, m[1])]
+                # Is the code behind a missing edge lost, or only the edge? A target block that the
+                # recovered graph still reaches from the entry is analysed (through another edge).
+                reach = reachable_from(rec, 0)
+                lost = [m for m in kept if m[1] not in reach]
                 fh.write(json.dumps({"name": n, "chain": args.chain, "calls": args.calls, "succeeded": ok_calls,
                                      "executed_edges": len(ex_bb), "recovered_edges": len(rec),
                                      "missing": len(missing), "missing_examples": [[hex(a), hex(b)] for a, b in missing[:5]],
                                      "missing_not_revert": len(kept),
                                      "missing_not_revert_examples": [[hex(a), hex(b)] for a, b in kept[:5]],
+                                     "missing_target_unreached": len(lost),
+                                     "missing_target_unreached_examples": [[hex(a), hex(b)] for a, b in lost[:5]],
                                      "seconds": round(time.time() - t0, 1)}) + "\n")
                 fh.flush()
                 print(f"{n[:24]} executed={len(ex_bb)} missing={len(missing)}", flush=True)
