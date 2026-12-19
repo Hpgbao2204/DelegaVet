@@ -897,9 +897,18 @@ DV_NestedHash(s) :- Nested1271(s, _), StatementUsesMemory_ActualMemoryArg(s, _, 
 .output DV_Answer
 // A branchless select, shl(224, or(MAGIC, sub(0, iszero(eq(x, y))))) as Solady writes it: the word is the
 // magic value exactly when x == y. The answer carries that test as its own guard (DV_AnswerGuard).
-.decl BranchlessMagic(k: Variable, x: Variable, y: Variable)
-BranchlessMagic(k, x, y) :- (OR(_, k, s, _) ; OR(_, s, k, _)), Variable_Value(k, c), Magic1271(c),
+.decl BranchlessOr(o: Variable, k: Variable, x: Variable, y: Variable)
+BranchlessOr(o, k, x, y) :- (OR(_, k, s, o) ; OR(_, s, k, o)), Variable_Value(k, c), Magic1271(c),
   SUB(_, z0, n, s), Variable_Value(z0, "0x0"), ISZERO(_, c0, n), (EQ(_, x, y, c0) ; EQ(_, y, x, c0)).
+.decl BranchlessMagic(k: Variable, x: Variable, y: Variable)
+BranchlessMagic(k, x, y) :- BranchlessOr(_, k, x, y).
+// the selected word (shifted into place): its sources are the magic constant and the test, which the
+// answer guard stands for, so neither it nor what flows into it makes the answer opaque
+.decl BranchlessWord(v: Variable)
+BranchlessWord(o) :- BranchlessOr(o, _, _, _).
+BranchlessWord(v) :- BranchlessWord(o), SHL(_, c, o, v), Variable_Value(c, "0xe0").
+.decl BranchlessUp(u: Variable)
+BranchlessUp(u) :- BranchlessWord(w), DataFlows(u, w), u != w.
 DV_Answer(db, "const", "-") :-
   AnsSource(_, v), Variable_Value(v, c), Magic1271(c), !BranchlessMagic(v, _, _), Statement_Defines(d, v, _), Statement_Block(d, db).
 DV_Answer(db, "cond", "-") :-
@@ -911,7 +920,8 @@ DV_AnswerGuard(db, "ecrecover==address", "-", "-", call) :-
 DV_Answer(b, "nested", loc) :- AnsReturn(ret, b), AnsSource(ret, v), StoredCallRet(s, v, loc), DV_NestedHash(s).
 DV_Answer(b, "module", loc) :- AnsReturn(ret, b), AnsSource(ret, v), StoredCallRet(s, v, loc), !DV_NestedHash(s).
 .decl AnsOpaque(ret: Statement)
-AnsOpaque(ret) :- AnsSource(ret, v), !Variable_Value(v, _), !AnsForward(v), !StoredCallRet(_, v, _).
+AnsOpaque(ret) :- AnsSource(ret, v), !Variable_Value(v, _), !AnsForward(v), !StoredCallRet(_, v, _),
+  !BranchlessWord(v), !BranchlessUp(v).
 // an unresolved return (e.g. returndatacopy of a forwarded call): the answer of the module whose call
 // dominates it, if any; otherwise decided by the delegate
 .decl ModuleBefore(ret: Statement, loc: symbol)

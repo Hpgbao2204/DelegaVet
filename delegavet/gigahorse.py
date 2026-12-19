@@ -252,7 +252,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
         p.nodes[b].effects.append(Effect(EffectKind.MODULE, loc))
         p.extra_locations.add(loc)
     for b, kind, loc in _rows(out, "DV_Answer"):  # ERC-1271 answers (see EffectKind.ANSWER)
-        note = "" if kind == "const" else "var" if kind == "var" else f"{kind}:{loc}"
+        note = "" if kind == "const" else kind if kind in ("var", "cond") else f"{kind}:{loc}"
         if Effect(EffectKind.ANSWER, note) not in p.nodes[b].effects:
             p.nodes[b].effects.append(Effect(EffectKind.ANSWER, note))
     for b, kind, loc, k, call in _rows(out, "DV_AnswerGuard"):  # the answer is magic only if the test holds
