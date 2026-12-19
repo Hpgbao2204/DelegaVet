@@ -61,6 +61,11 @@ def _rows(out: Path, name: str) -> list[list[str]]:
     return [r for r in csv.reader(f.open(), delimiter="\t") if r] if f.exists() else []
 
 
+def real_blocks(out: Path, starts: list[int], code_len: int) -> set[int]:
+    """Basic blocks that hold at least one TAC statement."""
+    return {bb_of(starts, pc) for stmt, _ in _rows(out, "TAC_Block") if (pc := _pc(stmt)) < code_len}
+
+
 def projected_edges(out: Path, starts: list[int], code_len: int | None = None) -> set[tuple[int, int]]:
     """Recovered edges as basic-block pairs. Statements that Gigahorse synthesizes (ids past the end of
     the code) carry no program counter and are left out."""
@@ -98,6 +103,53 @@ def projected_edges(out: Path, starts: list[int], code_len: int | None = None) -
             else:
                 todo.extend(succ.get(b, ()))
     return edges
+
+
+def jump_sequences(logs: list[dict]) -> list[list[tuple[int, int]]]:
+    """The JUMP/JUMPI transitions of each frame that runs the delegate's code, in execution order."""
+    seqs: list[list[tuple[int, int]]] = []
+    stack: list[int | None] = [0]  # per depth: index of the frame's sequence, None if not the delegate
+    seqs.append([])
+    for i, lg in enumerate(logs):
+        d = lg["depth"]
+        del stack[d:]
+        while len(stack) < d:
+            stack.append(None)
+        mine = stack[d - 1]
+        op = lg["op"]
+        if op in CALLS:
+            st = lg.get("stack") or []
+            tgt = int(st[-2], 16) if len(st) >= 2 else -1
+            if tgt in (int(ACCOUNT, 16), int(DELEGATE, 16)):
+                seqs.append([])
+                stack.append(len(seqs) - 1)
+            else:
+                stack.append(None)
+        elif op in CREATES:
+            stack.append(None)
+        elif mine is not None and op in ("JUMP", "JUMPI") and i + 1 < len(logs) and logs[i + 1]["depth"] == d:
+            seqs[mine].append((lg["pc"], logs[i + 1]["pc"]))
+    return seqs
+
+
+def contracted_edges(seqs, starts: list[int], real: set[int]) -> set[tuple[int, int]]:
+    """Executed edges between basic blocks that the decompiler keeps. A block made only of stack moves
+    and a jump (a trampoline, a return stub) has no TAC statement, and the recovered graph goes past it:
+    the executed path is contracted the same way."""
+    out: set[tuple[int, int]] = set()
+    for seq in seqs:
+        last = None
+        for pc, nxt in seq:
+            a = bb_of(starts, pc)
+            frm = a if a in real else last
+            t = bb_of(starts, nxt)
+            if t in real:
+                if frm is not None:
+                    out.add((frm, t))
+                last = t
+            else:
+                last = frm
+    return out
 
 
 def transitions(logs: list[dict]) -> set[tuple[int, int]]:
@@ -168,7 +220,7 @@ def main(argv: list[str] | None = None) -> None:
                 starts = basic_blocks(code)
                 rec = projected_edges(work[n], starts, len(code))
                 snap = anvil.rpc("evm_snapshot")
-                executed: set[tuple[int, int]] = set()
+                seqs: list = []
                 ok_calls = 0
                 try:
                     anvil.rpc("anvil_setCode", DELEGATE, "0x" + codes[n])
@@ -189,10 +241,10 @@ def main(argv: list[str] | None = None) -> None:
                         ok_calls += int(rc["status"], 16) == 1
                         tr = anvil.rpc("debug_traceTransaction", tx, {"disableStorage": True, "disableMemory": True,
                                                                       "disableStack": False, "enableMemory": False})
-                        executed |= transitions(tr.get("structLogs") or [])
+                        seqs += jump_sequences(tr.get("structLogs") or [])
                 finally:
                     anvil.rpc("evm_revert", snap)
-                ex_bb = {(bb_of(starts, p), bb_of(starts, t)) for p, t in executed}
+                ex_bb = contracted_edges(seqs, starts, real_blocks(work[n], starts, len(code)))
                 missing = sorted(ex_bb - rec)
                 fh.write(json.dumps({"name": n, "chain": args.chain, "calls": args.calls, "succeeded": ok_calls,
                                      "executed_edges": len(ex_bb), "recovered_edges": len(rec),

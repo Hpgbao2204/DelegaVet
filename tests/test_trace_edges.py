@@ -21,3 +21,12 @@ def test_transitions_only_in_frames_of_the_delegate():
         {"pc": 8, "op": "JUMPI", "depth": 1}, {"pc": 9, "op": "PUSH1", "depth": 1},
     ]
     assert transitions(logs) == {(2, 4), (7, 11), (8, 9)}
+
+
+def test_contracted_edges_skip_blocks_without_statements():
+    from experiments.trace_edges import contracted_edges
+
+    starts = [0, 10, 20, 30]
+    # 0 -> 10 (a trampoline the decompiler removes) -> 20, then 20 falls through to 30 and jumps back to 0
+    seqs = [[(5, 10), (12, 20), (35, 0)]]
+    assert contracted_edges(seqs, starts, real={0, 20, 30}) == {(0, 20), (30, 0)}
