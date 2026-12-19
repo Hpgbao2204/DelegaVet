@@ -108,3 +108,12 @@ def test_signer_in_owner_installed_key_set_allows():
         b.node("add", writes=["s0"]).edge("entry", "add")
 
     assert verdict(account(signer_is_member("s0", hashdep=True), extra=open_add)) is Verdict.BLOCK
+
+
+def test_branchless_answer_carries_its_test():
+    cond = Effect(EffectKind.ANSWER, "cond")
+    p = account(answer=cond)
+    p.nodes["ans"].answer_guards = [signer_is_self(bound=False, hashdep=True)]
+    assert verdict(p) is Verdict.ALLOW
+    p = account(answer=cond)  # no recognized test: magic for anyone
+    assert verdict(p) is Verdict.BLOCK

@@ -255,6 +255,10 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
         note = "" if kind == "const" else "var" if kind == "var" else f"{kind}:{loc}"
         if Effect(EffectKind.ANSWER, note) not in p.nodes[b].effects:
             p.nodes[b].effects.append(Effect(EffectKind.ANSWER, note))
+    for b, kind, loc, k, call in _rows(out, "DV_AnswerGuard"):  # the answer is magic only if the test holds
+        p.nodes[b].answer_guards.append(Guard(KIND[kind], location=None if loc == "-" else loc,
+                                              constant=None if k == "-" else k, bound=call in bound,
+                                              hashdep=call in hashdep))
     for (b,) in _rows(out, "DV_SelfCall"):
         p.nodes[b].selfcall = True
     for (b,) in _rows(out, "DV_Top"):
@@ -276,6 +280,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
         for c in cs:
             n = p.nodes[c]
             n.effects, n.writes, n.selfcall, n.top = list(src.effects), list(src.writes), src.selfcall, src.top
+            n.answer_guards = list(src.answer_guards)
             if b in p.block_selectors:
                 p.block_selectors[c] = set(p.block_selectors[b])
             if b in p.validation_success:
@@ -393,7 +398,7 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
         nm = name(n, ctx)
         if nm not in q.nodes:
             src = p.nodes[n]
-            q.nodes[nm] = Node(nm, list(src.effects), list(src.writes), src.selfcall, src.top)
+            q.nodes[nm] = Node(nm, list(src.effects), list(src.writes), src.selfcall, src.top, list(src.answer_guards))
             clone_of[n].append(nm)
             work.append((n, ctx))
             if len(q.nodes) > MAX_NODES:
@@ -463,7 +468,8 @@ def merge_library(program: Program, library: Program, prefix: str, call_blocks: 
     library entry, and the library's terminal blocks return to the caller's successors."""
     rename = {n: f"{prefix}:{n}" for n in library.nodes}
     for n, node in library.nodes.items():
-        program.nodes[rename[n]] = Node(rename[n], list(node.effects), list(node.writes), node.selfcall, node.top)
+        program.nodes[rename[n]] = Node(rename[n], list(node.effects), list(node.writes), node.selfcall, node.top,
+                                         list(node.answer_guards))
     for e in library.edges:
         program.edges.append(Edge(rename[e.src], rename[e.dst], e.guard))
     succs = program.succs()

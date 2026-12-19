@@ -166,3 +166,26 @@ contract KeySet1271Open is OwnerExec1271 {
         return isKey[ecrecover(hash, v, r, s)] ? MAGIC_1271 : FAIL_1271;
     }
 }
+
+/// A's signature over the queried hash, selected without a branch as Solady does:
+/// shl(224, or(MAGIC, sub(0, iszero(eq(signer, address()))))) (allow).
+contract Branchless1271Owner is OwnerExec1271 {
+    function isValidSignature(bytes32 hash, bytes calldata sig) external view returns (bytes4 result) {
+        (bytes32 r, bytes32 s, uint8 v) = _split(sig);
+        address signer = ecrecover(hash, v, r, s);
+        assembly {
+            result := shl(224, or(0x1626ba7e, sub(0, iszero(eq(signer, address())))))
+        }
+    }
+}
+
+/// The same select on a test that any caller passes (the signer equals the caller) (block).
+contract Branchless1271Caller is OwnerExec1271 {
+    function isValidSignature(bytes32 hash, bytes calldata sig) external view returns (bytes4 result) {
+        (bytes32 r, bytes32 s, uint8 v) = _split(sig);
+        address signer = ecrecover(hash, v, r, s);
+        assembly {
+            result := shl(224, or(0x1626ba7e, sub(0, iszero(eq(signer, caller())))))
+        }
+    }
+}

@@ -172,12 +172,24 @@ def _others(program: Program, node: str, ctx: str) -> bool:
     return any(_counts(e, ctx) and e.kind is not EffectKind.ANSWER for e in program.nodes[node].effects)
 
 
-def _answer_ok(e, d, ans_auth, O) -> bool:
+def _answer_ok(e, d, ans_auth, O, cond=frozenset()) -> bool:
     """An answer is authorized on a path class if the class holds an answer atom, or if the answer is
-    that of the ERC-1271 key stored at an owner-installed location, asked about the queried hash."""
+    that of the ERC-1271 key stored at an owner-installed location, asked about the queried hash. A
+    branchless answer (note "cond") also has the atoms of the test that selects the magic value."""
     if e.note.startswith("nested:") and e.note[7:] in O:
         return True
+    if e.note == "cond":
+        return bool((d | cond) & ans_auth)
     return bool(d & ans_auth)
+
+
+def _cond_atoms(program: Program, node: str, opts: Options = FULL) -> frozenset:
+    from .facts import guard_atoms
+
+    out: set = set()
+    for g in program.nodes[node].answer_guards:
+        out |= guard_atoms(g, EXT, opts)
+    return frozenset(out)
 
 
 def _only_module_calls(program: Program, node: str, owner_locations: frozenset[str] = frozenset(),
@@ -365,7 +377,7 @@ def analyze_code(
         """Every effect at the node is authorized on the path class d."""
         if _others(program, *nk) and not (d & auth):
             return False
-        return all(_answer_ok(e, d, ans_auth, O) for e in _answers(program, *nk, opts))
+        return all(_answer_ok(e, d, ans_auth, O, _cond_atoms(program, nk[0], opts)) for e in _answers(program, *nk, opts))
 
     effects = sorted(nk for nk in facts.reachable if _has_effect(program, *nk, opts))
     disj, effects = _lift(program, disj, effects, ok, opts)
@@ -391,7 +403,8 @@ def analyze_code(
             return True
         # an answer forwarded from a word the analysis cannot resolve (returndata of a call it cannot
         # follow) is decided by other code: undecided, as for a contract caller
-        return not all(_answer_ok(e, d, ans_auth, O) or e.note == "var" for e in _answers(program, *nk, opts))
+        return not all(_answer_ok(e, d, ans_auth, O, _cond_atoms(program, nk[0], opts)) or e.note == "var"
+                       for e in _answers(program, *nk, opts))
 
     hard = [nk for nk in unauthorized
             if any(hard_class(nk, d) and not (d & tc) and not module_gated(d) for d in disj[nk])

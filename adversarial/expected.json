@@ -42,5 +42,7 @@
   "Module1271": "undecided",
   "Fallback1271Magic": "block",
   "KeySet1271Owner": "allow",
-  "KeySet1271Open": "block"
+  "KeySet1271Open": "block",
+  "Branchless1271Owner": "allow",
+  "Branchless1271Caller": "block"
 }

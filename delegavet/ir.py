@@ -86,6 +86,7 @@ class Node:
     writes: list[str] = field(default_factory=list)  # storage locations written (COMPUTED for computed slots)
     selfcall: bool = False  # the node calls the address of A
     top: bool = False  # unresolved jump or incomplete graph
+    answer_guards: list = field(default_factory=list)  # tests that a branchless ERC-1271 answer carries
 
 
 @dataclass(frozen=True)

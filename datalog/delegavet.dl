@@ -895,8 +895,19 @@ DV_NestedHash(s) :- Nested1271(s, _), StatementUsesMemory_ActualMemoryArg(s, _, 
 
 .decl DV_Answer(b: Block, kind: symbol, loc: symbol)
 .output DV_Answer
+// A branchless select, shl(224, or(MAGIC, sub(0, iszero(eq(x, y))))) as Solady writes it: the word is the
+// magic value exactly when x == y. The answer carries that test as its own guard (DV_AnswerGuard).
+.decl BranchlessMagic(k: Variable, x: Variable, y: Variable)
+BranchlessMagic(k, x, y) :- (OR(_, k, s, _) ; OR(_, s, k, _)), Variable_Value(k, c), Magic1271(c),
+  SUB(_, z0, n, s), Variable_Value(z0, "0x0"), ISZERO(_, c0, n), (EQ(_, x, y, c0) ; EQ(_, y, x, c0)).
 DV_Answer(db, "const", "-") :-
-  AnsSource(_, v), Variable_Value(v, c), Magic1271(c), Statement_Defines(d, v, _), Statement_Block(d, db).
+  AnsSource(_, v), Variable_Value(v, c), Magic1271(c), !BranchlessMagic(v, _, _), Statement_Defines(d, v, _), Statement_Block(d, db).
+DV_Answer(db, "cond", "-") :-
+  AnsSource(_, v), BranchlessMagic(v, _, _), Statement_Defines(d, v, _), Statement_Block(d, db).
+.decl DV_AnswerGuard(b: Block, kind: symbol, loc: symbol, k: symbol, call: symbol)
+.output DV_AnswerGuard
+DV_AnswerGuard(db, "ecrecover==address", "-", "-", call) :-
+  AnsSource(_, v), BranchlessMagic(v, x, y), SignerVar(x, call), SelfVar(y), Statement_Defines(d, v, _), Statement_Block(d, db).
 DV_Answer(b, "nested", loc) :- AnsReturn(ret, b), AnsSource(ret, v), StoredCallRet(s, v, loc), DV_NestedHash(s).
 DV_Answer(b, "module", loc) :- AnsReturn(ret, b), AnsSource(ret, v), StoredCallRet(s, v, loc), !DV_NestedHash(s).
 .decl AnsOpaque(ret: Statement)
