@@ -5,7 +5,7 @@
 #SBATCH --account=uit
 #SBATCH --partition=small
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=4
 #SBATCH --mem=48G
 #SBATCH --time=04:00:00
 #SBATCH --gres=gpu:1g.18gb:1

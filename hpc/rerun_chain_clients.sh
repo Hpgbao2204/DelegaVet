@@ -16,10 +16,10 @@ for i in $(seq 0 $((S - 1))); do
 done
 E="ALL,DV_SHARDS=$S,DV_HEX=$HEX,DV_RUN_DIR=$RUN,DV_CHAIN=$C,DV_CODE_SNAPSHOT=$SNAP,DV_GH_FLAGS=--rerun_clients"
 cd $SNAP
-L=$(sbatch --parsable -p small --gres=gpu:1g.18gb:1 -c 8 --mem=48G --time=04:00:00 --array=0-$((S - 1)) \
+L=$(sbatch --parsable -p small --gres=gpu:1g.18gb:1 -c 4 --mem=48G --time=04:00:00 --array=0-$((S - 1)) \
      --job-name=dv_v33_$C --export=$E hpc/job_analyze_shard.sbatch)
 M=$(sbatch --parsable --dependency=afterok:$L --export=ALL,DV_RUN_DIR=$RUN,DV_CODE_SNAPSHOT=$SNAP hpc/job_merge.sbatch)
-A="--run $RUN --labels $D/data/labels/labels_by_code_$C.csv --out $RUN/rq3 --jobs 8"
-R3=$(sbatch --parsable --dependency=afterok:$M -c 8 --mem=48G --job-name=dv_rq3_$C \
+A="--run $RUN --labels $D/data/labels/labels_by_code_$C.csv --out $RUN/rq3 --jobs 4"
+R3=$(sbatch --parsable --dependency=afterok:$M -c 4 --mem=48G --job-name=dv_rq3_$C \
      --export=ALL,DV_CODE_SNAPSHOT=$SNAP,DV_MOD=experiments.rq3,DV_ARGS="$A" hpc/job_review.sbatch)
 echo "chain $C on $(basename $SNAP): shards=$L merge=$M rq3=$R3"
