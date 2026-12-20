@@ -19,4 +19,4 @@ C=${DV_CHAIN:?set DV_CHAIN}
 CD=$DV/data/chains/$C; RUN=${DV_RUN_DIR:?set DV_RUN_DIR}; L=$DV/data/labels
 $VENV/bin/python -m experiments.rq4 --chain $C --chain-dir $CD --results $RUN/results.jsonl \
   --labels $L/labels_by_code_$C.csv --out $RUN/rq4 --other-chains $(for c in 1 10 56 8453 42161; do [ $c = $C ] || printf "%s " $c; done)
-$VENV/bin/python -m experiments.audit_block --run $RUN --out $RUN/audit.csv
+[ "${DV_AUDIT:-1}" = 1 ] && $VENV/bin/python -m experiments.audit_block --run $RUN --out $RUN/audit.csv
