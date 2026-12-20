@@ -115,14 +115,18 @@ EcrecoverReturn(call, f) :-
 // Solady ECDSA.recover: result := mload(staticcall(gas(), 1, 0x00, 0x80, 0x01, 0x20)), the output word
 // at 0x01, read through the success flag (1). If the signature is invalid the precompile returns nothing and
 // that word holds the caller's own input, so the form counts only when the call's block reverts unless
-// returndatasize() is nonzero (the fallthrough of that test is a block that reverts).
+// returndatasize() is nonzero (the other successor of that test reverts, directly or through jumps).
 .decl RevertBlock(b: Block)
 RevertBlock(b) :- Statement_Opcode(s, "REVERT"), Statement_Block(s, b).
+RevertBlock(b) :- Block_Tail(b, s), Statement_Opcode(s, "JUMP"), LocalBlockEdge(b, w), RevertBlock(w),
+  !OtherJumpTarget(b, w).
+.decl OtherJumpTarget(b: Block, w: Block)
+OtherJumpTarget(b, w) :- LocalBlockEdge(b, w), LocalBlockEdge(b, w2), w2 != w.
 EcrecoverReturn(call, f) :-
   Precompile(call, 1), STATICCALL(call, _, _, _, _, retStart, _, ok), Variable_Value(retStart, "0x1"),
   MLOAD(_, ok, f), Statement_Block(call, b),
   Statement_Opcode(rd, "RETURNDATASIZE"), Statement_Defines(rd, r, _), Statement_Block(rd, b),
-  JUMPI(j, _, r), Statement_Block(j, b), FallthroughEdge(b, z), RevertBlock(z).
+  NonzeroBranch(t, r), LocalBlockEdge(b, t), LocalBlockEdge(b, z), z != t, RevertBlock(z).
 
 // Signer recovered by the ecrecover precompile (address 1).
 // Solady ECDSA.tryRecover: staticcall(gas(), 1, 0, 0x80, 0x40, 0x20); result := mload(xor(0x60,
