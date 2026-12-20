@@ -189,3 +189,43 @@ contract Branchless1271Caller is OwnerExec1271 {
         }
     }
 }
+
+/// Solady ECDSA.recover in assembly: the signer is read through the precompile's success flag,
+/// mload(staticcall(gas(), 1, 0x00, 0x80, 0x01, 0x20)), and an empty return reverts (allow).
+contract SoladyRecover1271Owner is OwnerExec1271 {
+    function isValidSignature(bytes32 hash, bytes calldata sig) external view returns (bytes4 result) {
+        address signer;
+        assembly {
+            let m := mload(0x40)
+            mstore(0x20, byte(0, calldataload(add(sig.offset, 0x40))))
+            calldatacopy(0x40, sig.offset, 0x40)
+            mstore(0x00, hash)
+            signer := mload(staticcall(gas(), 1, 0x00, 0x80, 0x01, 0x20))
+            mstore(0x60, 0)
+            mstore(0x40, m)
+            if iszero(returndatasize()) {
+                mstore(0x00, 0x8baa579f)
+                revert(0x1c, 0x04)
+            }
+            result := shl(224, or(0x1626ba7e, sub(0, iszero(eq(signer, address())))))
+        }
+    }
+}
+
+/// The same read without the returndatasize test: for an invalid signature the word at 0x01 is built
+/// from the caller's own hash and v, so a caller can make it equal the account (block).
+contract SoladyRecover1271NoCheck is OwnerExec1271 {
+    function isValidSignature(bytes32 hash, bytes calldata sig) external view returns (bytes4 result) {
+        address signer;
+        assembly {
+            let m := mload(0x40)
+            mstore(0x20, byte(0, calldataload(add(sig.offset, 0x40))))
+            calldatacopy(0x40, sig.offset, 0x40)
+            mstore(0x00, hash)
+            signer := mload(staticcall(gas(), 1, 0x00, 0x80, 0x01, 0x20))
+            mstore(0x60, 0)
+            mstore(0x40, m)
+            result := shl(224, or(0x1626ba7e, sub(0, iszero(eq(signer, address())))))
+        }
+    }
+}
