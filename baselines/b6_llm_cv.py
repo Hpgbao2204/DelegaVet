@@ -187,7 +187,7 @@ def run(args, y: dict[str, int], folds: dict[tuple[int, int], set[str]], engine)
     short = {n: truncate(t, tok, args.shot_budget) for n, t in raw.items() if t}
     size = {n: len(t) for n, t in raw.items() if t}
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w") as fh:
+    with open(os.devnull if args.probe else args.out, "w") as fh:  # a probe never touches the results
         for (seed, fold), test in sorted(folds.items()):
             train = sorted(set(y) - test)
             shots = []

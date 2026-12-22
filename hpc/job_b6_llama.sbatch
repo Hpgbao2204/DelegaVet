@@ -13,7 +13,7 @@
 #SBATCH --exclude=h200node02
 #SBATCH --array=1-5%2
 # B6 on the smallest slice: the same prompts and calibration as job_b6, the 4-bit GGUF in llama.cpp.
-# DV_B6_ARGS="--probe 10" times ten codes only.
+# DV_B6_ARGS="--probe 10" times about ten codes and writes no results.
 set -uo pipefail
 source /datastore/$USER/delegavet/code/hpc/env.sh
 cd ${DV_CODE_SNAPSHOT:-$DV_CODE}
