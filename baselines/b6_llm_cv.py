@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--llama-server", type=Path, default=Path("llama-server"))
     ap.add_argument("--n-cpu-moe", type=int, default=0, help="layers whose experts stay on the CPU")
     ap.add_argument("--port", type=int, default=8080)
-    ap.add_argument("--probe", type=int, default=0, help="time this many test codes of the first fold and stop")
+    ap.add_argument("--probe", type=int, default=0, help="score and time about this many codes, spread over the first fold, and stop")
     args = ap.parse_args(argv)
 
     y = {r["name"]: int(r["label"] == "malicious") for r in csv.DictReader(args.labels.open())}
@@ -204,9 +204,9 @@ def run(args, y: dict[str, int], folds: dict[tuple[int, int], set[str]], engine)
             todo = calib + sorted(test)
             msgs = [prefix + [{"role": "user", "content": QUESTION.format(code=full[n]) + "\n" + ANSWER}] for n in todo]
             if args.probe:
-                for n, m in list(zip(todo, msgs))[-args.probe:]:
+                for n, m in list(zip(todo, msgs))[:: max(1, len(todo) // args.probe)]:
                     (s,), dt = engine.score([m])
-                    print(json.dumps({"probe": n, "label": y[n], "score": round(s, 4), "seconds": round(dt, 2),
+                    print(json.dumps({"probe": n, "label": y[n], "score": round(s, 4), "benign_share": f"{1 - s:.3e}", "seconds": round(dt, 2),
                                       "code_tokens": len(tok.encode(full[n]))}), flush=True)
                 return
             scores, dt = engine.score(msgs)
