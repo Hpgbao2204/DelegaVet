@@ -10,6 +10,7 @@
 #SBATCH --mem=48G
 #SBATCH --time=04:00:00
 #SBATCH --gres=gpu:1g.18gb:1
+#SBATCH --exclude=h200node02
 #SBATCH --array=1-5%2
 # B6 on the smallest slice: the same prompts and calibration as job_b6, the 4-bit GGUF in llama.cpp.
 # DV_B6_ARGS="--probe 10" times ten codes only.

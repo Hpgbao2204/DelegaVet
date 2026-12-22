@@ -10,6 +10,7 @@
 #SBATCH --mem=32G
 #SBATCH --time=04:00:00
 #SBATCH --gres=gpu:1g.18gb:1
+#SBATCH --exclude=h200node02
 # Build llama.cpp (CUDA) into envs/llama.cpp and download the 4-bit GGUF of the B6 model.
 set -uo pipefail
 source /datastore/$USER/delegavet/code/hpc/env.sh
