@@ -12,6 +12,10 @@ Same grouped 5x5 folds as B1-B3 (from b123_cv.jsonl). For each (seed, fold):
 One JSON line per (seed, fold, test code) with the score, the decision, the threshold and the time
 per code. experiments.rq1_cv reads it with --b6.
 
+Two engines score the same prompts: vLLM (default), or llama.cpp with --gguf, for a GPU slice too small
+for the model (--n-cpu-moe keeps the experts of the first layers on the CPU). For llama.cpp the prompt is
+built with the tokenizer and chat template of --model and sent as token ids.
+
     python -m baselines.b6_llm_cv --labels runs/rq1/labels.csv --b123 runs/rq1/b123_cv.jsonl \
         --work runs/rq1/work --out runs/rq1/b6_cv.jsonl --model Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8
 """
@@ -24,7 +28,9 @@ import json
 import math
 import os
 import random
+import subprocess
 import time
+import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
@@ -49,17 +55,94 @@ def balanced_threshold(scores: list[float], labels: list[int]) -> float:
     return best_t
 
 
-def score_of(out) -> float:
-    lp = out.outputs[0].logprobs[0] if out.outputs and out.outputs[0].logprobs else {}
+def score_tokens(top: list[tuple[str, float]]) -> float:
+    """Score from the (token, log-probability) pairs at the first answer token."""
     mal = ben = 0.0
-    for v in lp.values():
-        tok = (getattr(v, "decoded_token", "") or "").strip().upper()
-        p = math.exp(v.logprob)
+    for tok, logprob in top:
+        tok = (tok or "").strip().upper()
+        p = math.exp(logprob)
         if tok and "MALICIOUS".startswith(tok):
             mal += p
         elif tok and "BENIGN".startswith(tok):
             ben += p
     return mal / (mal + ben) if mal + ben else 0.5
+
+
+class VllmEngine:
+    def __init__(self, args):
+        from vllm import LLM, SamplingParams
+
+        self.llm = LLM(model=args.model, max_model_len=args.max_len, gpu_memory_utilization=0.90, seed=0,
+                       enable_prefix_caching=True)
+        self.sp = SamplingParams(temperature=0.0, max_tokens=1, logprobs=20)
+        self.tokenizer = self.llm.get_tokenizer()
+
+    def score(self, msgs: list[list[dict]]) -> tuple[list[float], float]:
+        t0 = time.time()
+        outs = self.llm.chat(msgs, self.sp, use_tqdm=False)
+        dt = time.time() - t0
+        res = []
+        for o in outs:
+            lp = o.outputs[0].logprobs[0] if o.outputs and o.outputs[0].logprobs else {}
+            res.append(score_tokens([(getattr(v, "decoded_token", ""), v.logprob) for v in lp.values()]))
+        return res, dt
+
+    def close(self) -> None:
+        pass
+
+
+class LlamaEngine:
+    """llama-server on a local port, one prompt at a time; a repeated prompt reuses its score and time."""
+
+    def __init__(self, args):
+        from transformers import AutoTokenizer
+
+        self.tokenizer = AutoTokenizer.from_pretrained(args.model)
+        self.url = f"http://127.0.0.1:{args.port}"
+        self.max_len = args.max_len
+        self.seen: dict[tuple[int, ...], tuple[float, float]] = {}
+        cmd = [str(args.llama_server), "-m", str(args.gguf), "-c", str(args.max_len), "-np", "1", "-ngl", "99",
+               "--n-cpu-moe", str(args.n_cpu_moe), "-fa", "on", "-b", "2048", "-ub", "2048",
+               "-t", os.environ.get("SLURM_CPUS_PER_TASK", "4"), "--host", "127.0.0.1", "--port", str(args.port)]
+        print(json.dumps({"server": cmd}), flush=True)
+        self.proc = subprocess.Popen(cmd)
+        for _ in range(900):
+            if self.proc.poll() is not None:
+                raise RuntimeError(f"llama-server exited with {self.proc.returncode}")
+            try:
+                with urllib.request.urlopen(self.url + "/health", timeout=5) as resp:
+                    if resp.status == 200:
+                        return
+            except OSError:
+                pass
+            time.sleep(1)
+        self.close()
+        raise RuntimeError("llama-server did not become ready")
+
+    def one(self, msg: list[dict]) -> tuple[float, float]:
+        text = self.tokenizer.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
+        ids = tuple(self.tokenizer.encode(text, add_special_tokens=False))
+        if len(ids) >= self.max_len:
+            raise ValueError(f"prompt of {len(ids)} tokens does not fit in {self.max_len}")
+        if ids not in self.seen:
+            body = {"prompt": list(ids), "n_predict": 1, "temperature": 0.0, "n_probs": 20, "cache_prompt": True}
+            req = urllib.request.Request(self.url + "/completion", json.dumps(body).encode(),
+                                         {"Content-Type": "application/json"})
+            t0 = time.time()
+            with urllib.request.urlopen(req, timeout=1800) as resp:
+                r = json.load(resp)
+            dt = time.time() - t0
+            top = r["completion_probabilities"][0]["top_logprobs"]
+            self.seen[ids] = (score_tokens([(v["token"], v["logprob"]) for v in top]), dt)
+        return self.seen[ids]
+
+    def score(self, msgs: list[list[dict]]) -> tuple[list[float], float]:
+        res = [self.one(m) for m in msgs]
+        return [s for s, _ in res], sum(dt for _, dt in res)
+
+    def close(self) -> None:
+        self.proc.terminate()
+        self.proc.wait(timeout=60)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -76,9 +159,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--shots", type=int, default=2, help="examples per class")
     ap.add_argument("--calib-mal", type=int, default=60, help="malicious training codes for calibration")
     ap.add_argument("--seeds", type=int, nargs="*", default=None, help="only these seeds (array tasks)")
+    ap.add_argument("--gguf", type=Path, default=None, help="score with llama.cpp on this GGUF file")
+    ap.add_argument("--llama-server", type=Path, default=Path("llama-server"))
+    ap.add_argument("--n-cpu-moe", type=int, default=0, help="layers whose experts stay on the CPU")
+    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--probe", type=int, default=0, help="time this many test codes of the first fold and stop")
     args = ap.parse_args(argv)
-
-    from vllm import LLM, SamplingParams
 
     y = {r["name"]: int(r["label"] == "malicious") for r in csv.DictReader(args.labels.open())}
     folds: dict[tuple[int, int], set[str]] = defaultdict(set)
@@ -87,14 +173,19 @@ def main(argv: list[str] | None = None) -> None:
             r = json.loads(line)
             if r["name"] in y and (args.seeds is None or r["seed"] in args.seeds):
                 folds[(r["seed"], r["fold"])].add(r["name"])
-    llm = LLM(model=args.model, max_model_len=args.max_len, gpu_memory_utilization=0.90, seed=0,
-              enable_prefix_caching=True)
-    tok = llm.get_tokenizer()
+    engine = LlamaEngine(args) if args.gguf else VllmEngine(args)
+    try:
+        run(args, y, folds, engine)
+    finally:
+        engine.close()
+
+
+def run(args, y: dict[str, int], folds: dict[tuple[int, int], set[str]], engine) -> None:
+    tok = engine.tokenizer
     raw = {n: tac_text(args.work / n / "out", args.gigahorse) for n in sorted(y)}
     full = {n: truncate(t, tok, args.code_budget) or "(decompilation failed)" for n, t in raw.items()}
     short = {n: truncate(t, tok, args.shot_budget) for n, t in raw.items() if t}
     size = {n: len(t) for n, t in raw.items() if t}
-    sp = SamplingParams(temperature=0.0, max_tokens=1, logprobs=20)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w") as fh:
         for (seed, fold), test in sorted(folds.items()):
@@ -112,10 +203,14 @@ def main(argv: list[str] | None = None) -> None:
             calib = [n for n in train if not y[n] and n not in shots] + rng.sample(mal_train, min(args.calib_mal, len(mal_train)))
             todo = calib + sorted(test)
             msgs = [prefix + [{"role": "user", "content": QUESTION.format(code=full[n]) + "\n" + ANSWER}] for n in todo]
-            t0 = time.time()
-            outs = llm.chat(msgs, sp, use_tqdm=False)
-            dt = time.time() - t0
-            sc = dict(zip(todo, (score_of(o) for o in outs)))
+            if args.probe:
+                for n, m in list(zip(todo, msgs))[-args.probe:]:
+                    (s,), dt = engine.score([m])
+                    print(json.dumps({"probe": n, "label": y[n], "score": round(s, 4), "seconds": round(dt, 2),
+                                      "code_tokens": len(tok.encode(full[n]))}), flush=True)
+                return
+            scores, dt = engine.score(msgs)
+            sc = dict(zip(todo, scores))
             t = balanced_threshold([sc[n] for n in calib], [y[n] for n in calib])
             for n in sorted(test):
                 fh.write(json.dumps({"seed": seed, "fold": fold, "name": n, "label": "malicious" if y[n] else "benign",
