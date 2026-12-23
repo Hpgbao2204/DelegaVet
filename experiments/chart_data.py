@@ -86,11 +86,14 @@ for key, c in CH.items():
     o["commits"] = sorted({r.get("commit") for r in recs.values()})
     o["verdict_codes_before_m5"] = dict(Counter(r.get("verdict_code", r["verdict"]) for r in recs.values()))
     o["allow_to_undecided_by_m5"] = sum(bool(r.get("m5_missing_edge")) for r in recs.values())
-    m5 = [json.loads(l) for f in glob.glob(f"{d}/shard_*/m5.jsonl") for l in open(f) if l.strip()]
+    root, chain_dir = d.rstrip("/").rsplit("/", 1)
+    m5 = [json.loads(l) for f in glob.glob(f"{root}/m5_causes/{chain_dir.removeprefix('chain_')}.*.jsonl") for l in open(f) if l.strip()]
+    lost = [[b for b in m.get("lost_blocks", []) if not b["cloned"]] for m in m5]
     o["m5"] = {"codes": len(m5), "errors": sum("error" in m for m in m5),
                "executed_edges": sum(m.get("executed_edges", 0) for m in m5),
-               **{k: sum(m.get(k, 0) for m in m5) for k in ("missing", "missing_not_revert", "missing_target_unreached")},
-               **{f"codes_with_{k}": sum(m.get(k, 0) > 0 for m in m5) for k in ("missing", "missing_not_revert", "missing_target_unreached")}}
+               "missing": sum(m.get("missing", 0) for m in m5), "codes_with_missing": sum(m.get("missing", 0) > 0 for m in m5),
+               "false_alarms_of_the_first_projection": dict(Counter(e["cause"] for m in m5 for e in m.get("edges", []) if e["cause"])),
+               "executed_blocks_absent_from_graph": sum(map(len, lost)), "codes_with_absent_blocks": sum(map(bool, lost))}
     # BLOCK reasons (first reason kind) and audit classes
     br = Counter()
     for r in recs.values():
@@ -160,8 +163,9 @@ for key, c in CH.items():
                     continue
                 r = json.loads(line)
                 k = r["verdict"]
-                if k == "allow" and (recs.get(r["name"].replace("sha3_", "sha3:")) or {}).get("m5_missing_edge"):
-                    k = "undecided_by_m5"   # allowed by the analysis, UNDECIDED after the replay
+                now = recs.get(r["name"].replace("sha3_", "sha3:")) or {}
+                if k == "allow" and now.get("verdict") != "allow":  # tested as ALLOW, demoted afterwards
+                    k = "undecided_by_m5" if now.get("m5_missing_edge") else "undecided_by_dead_end"
                 st[k]["tested"] += 1
                 st[k]["effect"] += bool(r["effects"])
                 st[k]["value_moved"] += bool(r.get("value_moved"))
@@ -182,6 +186,7 @@ for key, c in CH.items():
             else:
                 h[">50000"] += 1
         o["e2_real"] = {"allow": dict(st["allow"]), "undecided_by_m5": dict(st["undecided_by_m5"]),
+                        "undecided_by_dead_end": dict(st["undecided_by_dead_end"]),
                         "block": dict(st["block"]), "budget_allow_random": 20000,
                         "budget_block_random": 2000, "calls_per_code_median": pct(calls_all, 0.5),
                         "calls_to_first_effect_hist": dict(h), "calls_to_first_effect_median": pct(first_eff, 0.5)}

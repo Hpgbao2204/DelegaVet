@@ -18,20 +18,22 @@ import csv
 import json
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from itertools import chain
 from pathlib import Path
 
 from delegavet.options import ABLATIONS
 
+HEAVY_MS = 20_000  # a code whose analysis took longer runs its variants as separate tasks, first
+
 
 def _one(args):
-    work, name, consts = args
+    work, name, consts, variants = args
     from delegavet.analysis import analyze_code
     from pipeline.run_batch import resolve
 
     out = {}
     cache = {}
-    for variant, opts in ABLATIONS.items():
+    for variant in variants:
+        opts = ABLATIONS[variant]
         try:
             if opts.call_strings not in cache:
                 cache[opts.call_strings] = resolve(Path(work), name, {}, call_strings=opts.call_strings)[0]
@@ -65,18 +67,21 @@ def main(argv: list[str] | None = None) -> None:
                     fixed[r["name"]] = {v: "undecided" for v in ABLATIONS}
                     continue
                 consts = frozenset(k for k, has in (r.get("constant_callers") or {}).items() if has)
-                tasks.append((str(shard / "work"), r["name"], consts))
+                ms = r.get("analysis_ms") or 0
+                groups = [[v] for v in ABLATIONS] if ms > HEAVY_MS else [list(ABLATIONS)]
+                tasks += [(-ms, (str(shard / "work"), r["name"], consts, g)) for g in groups]
+    tasks = [t for _, t in sorted(tasks, key=lambda x: x[0])]
     label = {}
     if args.labels and args.labels.exists():
         label = {r["code_hash"].replace("sha3:", "sha3_"): r["label"] for r in csv.DictReader(args.labels.open())}
-    verdicts: dict[str, dict[str, str]] = {}
+    verdicts: dict[str, dict[str, str]] = defaultdict(dict, fixed)
     with ProcessPoolExecutor(args.jobs) as ex, (args.out / "verdicts.csv").open("w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["code", "variant", "verdict"])
-        for name, out in chain(fixed.items(), ex.map(_one, tasks, chunksize=4)):
-            verdicts[name] = out
-            for v, vd in out.items():
-                w.writerow([name, v, vd])
+        for name, out in ex.map(_one, tasks):
+            verdicts[name] |= out
+        for name, out in verdicts.items():
+            w.writerows([name, v, out[v]] for v in ABLATIONS)
     summary = {}
     for variant in ABLATIONS:
         c = Counter(o[variant] for o in verdicts.values())

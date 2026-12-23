@@ -2,6 +2,9 @@
 
   results   chain_<c>/results_code.jsonl (analysis verdicts), results.jsonl (an ALLOW code whose replay misses an
             edge outside a reverting tail becomes UNDECIDED, with verdict_code = allow) and audit.csv
+  final     the same two files from the re-analysis with the dead-end rule (deadend/), the longer rerun of the
+            codes whose client failed (retry/) and the corrected replay (m5_causes/); the files that
+            "results" wrote are kept as *_<commit>.jsonl
   rq3       chain_<c>/rq3/{verdicts.csv,summary.json} from the shards' ablations
 
     python -m experiments.v4_merge results --root runs/v4 --plan runs/v4/plan.txt
@@ -65,6 +68,47 @@ def results(chain: int, dirs: list[Path], expected: int | None) -> dict:
             "commits": dict(Counter(r["commit"] for r in recs.values()))}
 
 
+def final(root: Path, chain: int, dirs: list[Path]) -> dict:
+    run = root / f"chain_{chain}"
+    old = {r["name"]: r for r in lines(run / "results_code.jsonl")}
+    recs: dict[str, dict] = {}
+    for d in dirs:
+        for r in lines(root / "deadend" / f"chain_{chain}" / f"{d.name}.jsonl"):
+            recs[r["name"]] = r
+    if set(recs) != set(old):
+        raise SystemExit(f"chain {chain}: the re-analysis covers {len(recs)} of {len(old)} codes")
+    failed = {n for n, r in recs.items() if str((r.get("reasons") or [""])[0]).startswith("client error")}
+    retry = root / "retry" / f"chain_{chain}.jsonl"
+    again = {r["name"]: r for r in lines(retry)} if retry.exists() else {}
+    if failed - set(again):
+        raise SystemExit(f"chain {chain}: {len(failed - set(again))} failed clients without a rerun")
+    solved = {n for n in failed if not str((again[n].get("reasons") or [""])[0]).startswith("client error")}
+    for n in solved:
+        recs[n] = {**again[n], "client_rerun": True}
+    replay = {r["name"]: r for f in sorted((root / "m5_causes").glob(f"{chain}.*.jsonl")) for r in lines(f)}
+    allow = {n for n, r in recs.items() if r["verdict"] == "allow"}
+    unreplayed = sorted(n for n in allow if "error" in replay.get(n, {"error": 1}))
+    was = {r["commit"] for r in old.values()}
+    if len(was) != 1:
+        raise SystemExit(f"chain {chain}: results_code.jsonl mixes commits {was}")
+    tag = was.pop()
+    for f in ("results_code", "results"):
+        kept = run / f"{f}_{tag}.jsonl"
+        if kept.exists():
+            raise SystemExit(f"{kept} exists: the final merge already ran")
+        (run / f"{f}.jsonl").rename(kept)
+    before = Counter(r["verdict"] for r in recs.values())
+    (run / "results_code.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs.values()))
+    for n in allow - set(unreplayed):
+        if replay[n]["missing"] or any(not b["cloned"] for b in replay[n]["lost_blocks"]):
+            recs[n].update(verdict_code="allow", verdict="undecided", m5_missing_edge=True,
+                           reasons=[M5_REASON, *recs[n]["reasons"]])
+    (run / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs.values()))
+    return {"codes": len(recs), "analysis_verdicts": dict(before), "final_verdicts": dict(Counter(r["verdict"] for r in recs.values())),
+            "client_failed": len(failed), "solved_by_rerun": dict(Counter(recs[n]["verdict"] for n in solved)),
+            "allow_without_replay_or_e2": len(unreplayed)}
+
+
 def rq3(chain: int, dirs: list[Path], labels: Path) -> dict:
     verdicts: dict[str, dict[str, str]] = defaultdict(dict)
     for d in dirs:
@@ -94,7 +138,7 @@ def rq3(chain: int, dirs: list[Path], labels: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["results", "rq3"])
+    ap.add_argument("what", choices=["results", "final", "rq3"])
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--plan", type=Path, required=True)
     ap.add_argument("--data", type=Path, required=True, help="data directory (chains/<c>/code/hex, labels)")
@@ -106,6 +150,8 @@ def main(argv: list[str] | None = None) -> None:
         if args.what == "results":
             n = sum(1 for f in (args.data / "chains" / str(c) / "code" / "hex").iterdir() if f.suffix == ".hex")
             print(c, json.dumps(results(c, dirs, n)))
+        elif args.what == "final":
+            print(c, json.dumps(final(args.root, c, dirs)))
         else:
             print(c, json.dumps(rq3(c, dirs, args.data / "labels" / f"labels_by_code_{c}.csv")))
 

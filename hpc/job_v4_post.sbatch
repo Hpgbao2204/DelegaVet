@@ -10,13 +10,13 @@
 #SBATCH --time=02:00:00
 #SBATCH --gres=gpu:2g.35gb:1
 # After every shard of the unified run: merge (fails if a shard or a replay is missing), then the counts that
-# depend only on the merged verdicts. A failure of a count is reported and does not stop the others.
+# depend only on the merged verdicts. DV_MERGE=final merges the re-analysis instead. A failure of a count is reported and does not stop the others.
 set -uo pipefail
 source /datastore/$USER/delegavet/code/hpc/env.sh
 set -a; source $DV/.env; set +a   # block times of rq4
 R=${DV_RUN_ROOT:?}; T=$R/tools/experiments; RQ=$DV/runs/rq1; B6=$DV/runs/review/b6q4/b6_all.jsonl; PY=$VENV/bin/python
 mkdir -p $R/review2; cd ${DV_CODE_SNAPSHOT:?}
-$PY $T/v4_merge.py results --root $R --plan ${DV_PLAN:?} --data $DV/data || exit 1
+$PY $T/v4_merge.py ${DV_MERGE:-results} --root $R --plan ${DV_PLAN:?} --data $DV/data || exit 1
 CH="10 42161 8453 1 56"; VC=""; for c in $CH; do VC="$VC $DV/data/labels/labels_by_code_$c.csv"; done
 for k in results results_code; do
   RES=""; for c in $CH; do RES="$RES $R/chain_$c/$k.jsonl"; done

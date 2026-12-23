@@ -107,7 +107,8 @@ class Graph:
             if not self.syn(y):
                 if bb_of(self.starts, _pc(y)) == b:
                     return "synthesized block" if s else "direct"
-                continue
+                if self.pcs[y]:  # a block that keeps none of its own statements is passed through as well
+                    continue
             if halt and set(self.ops[y]) == {halt}:
                 via = "clone of a halting block"
             todo += [(z, True) for z in self.succ[y]]
