@@ -73,6 +73,42 @@ class _Fallback(Exception):
         self.reason = reason
 
 
+# Gigahorse writes the opcode INVALID (and a jump to a target that always fails) as THROW
+HALTING = frozenset({"STOP", "RETURN", "REVERT", "INVALID", "THROW", "SELFDESTRUCT"})
+
+
+def dead_ends(out: Path) -> set[str]:
+    """Blocks that the recovered graph reaches, that have no successor, and that do not end the frame.
+
+    DV_Top only covers blocks whose last statement is a jump. When Gigahorse cannot follow a public
+    function, the dispatcher's branch enters a synthesized block with no jump and no way out, and the
+    code behind it is absent from the graph. The code continues there, so the block is unresolved."""
+    ops: dict[str, set[str]] = defaultdict(set)
+    op_of = {r[0]: r[1] for r in _rows(out, "TAC_Op")}
+    if not op_of:  # facts written without the TAC tables (unit tests)
+        return set()
+    for stmt, b in _rows(out, "TAC_Block"):
+        ops[b].add(op_of.get(stmt, ""))
+    succ: dict[str, set[str]] = defaultdict(set)
+    for rel in ("DV_Edge", "DV_LocalEdge"):
+        for a, b in _rows(out, rel):
+            succ[a].add(b)
+    exits: dict[str, set[str]] = defaultdict(set)
+    for x, e in _rows(out, "DV_Exit"):
+        exits[e].add(x)
+    for c, e, r in _rows(out, "DV_Call"):
+        succ[c].add(e)
+        for x in exits[e]:
+            succ[x].add(r)
+    seen, todo = set(), [r[0] for r in _rows(out, "DV_Entry")]
+    while todo:
+        b = todo.pop()
+        if b not in seen:
+            seen.add(b)
+            todo += succ[b]
+    return {b for b in seen if not succ[b] and not ops[b] & HALTING}
+
+
 def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
           delegated: bool = True) -> tuple[Program, dict[str, list[str]]]:
     blocks = {r[0] for r in _rows(out, "DV_Block")}
@@ -263,6 +299,8 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
         p.nodes[b].selfcall = True
     for (b,) in _rows(out, "DV_Top"):
         p.nodes[b].top = True
+    for b in dead_ends(out) - {r[0] for r in _rows(out, "DV_Top")}:
+        p.nodes[b].top = p.nodes[b].dead_end = True
     for b, loc in _rows(out, "DV_Write"):
         p.nodes[b].writes.append(COMPUTED if loc == "*" else (COMPUTED_T if loc == "t*" else loc))
     p.validation_success = {r[0] for r in _rows(out, "DV_ValidationSuccess")}
@@ -280,6 +318,7 @@ def _load(out: Path, code_hash: str | None, calls_rows: list[list[str]],
         for c in cs:
             n = p.nodes[c]
             n.effects, n.writes, n.selfcall, n.top = list(src.effects), list(src.writes), src.selfcall, src.top
+            n.dead_end = src.dead_end
             n.answer_guards = list(src.answer_guards)
             if b in p.block_selectors:
                 p.block_selectors[c] = set(p.block_selectors[b])
@@ -398,7 +437,8 @@ def _expand_call_strings(p: Program, calls: dict[str, list[tuple[str, str]]],
         nm = name(n, ctx)
         if nm not in q.nodes:
             src = p.nodes[n]
-            q.nodes[nm] = Node(nm, list(src.effects), list(src.writes), src.selfcall, src.top, list(src.answer_guards))
+            q.nodes[nm] = Node(nm, list(src.effects), list(src.writes), src.selfcall, src.top, list(src.answer_guards),
+                              src.dead_end)
             clone_of[n].append(nm)
             work.append((n, ctx))
             if len(q.nodes) > MAX_NODES:
@@ -469,7 +509,7 @@ def merge_library(program: Program, library: Program, prefix: str, call_blocks: 
     rename = {n: f"{prefix}:{n}" for n in library.nodes}
     for n, node in library.nodes.items():
         program.nodes[rename[n]] = Node(rename[n], list(node.effects), list(node.writes), node.selfcall, node.top,
-                                         list(node.answer_guards))
+                                         list(node.answer_guards), node.dead_end)
     for e in library.edges:
         program.edges.append(Edge(rename[e.src], rename[e.dst], e.guard))
     succs = program.succs()

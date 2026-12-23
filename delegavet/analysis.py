@@ -428,7 +428,7 @@ def analyze_code(
                     f" at {n} ({ctx})" for n, ctx in hard]
     elif tops or unauthorized or program.storage_selected or program.dynamic_selected:
         verdict = Verdict.UNDECIDED
-        reasons += [f"unresolved control flow at {n}" for n in tops]
+        reasons += [f"unresolved {'jump' if program.nodes[n].dead_end else 'control flow'} at {n}" for n in tops]
         for n, ctx in unauthorized:
             ks = sorted({a.arg for d in disj[(n, ctx)] for a in d & tc})
             gates = sorted({a.arg for d in disj[(n, ctx)] if not ok((n, ctx), d) for a in d

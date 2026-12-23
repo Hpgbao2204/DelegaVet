@@ -177,3 +177,46 @@ def test_phi_in_predecessor_block_splits_the_pair(tmp_path):
     _, paths = infer_paths(p)
     classes = paths[("go", EXT)]
     assert classes and all(d & {OWN, cst(EP)} for d in classes)
+
+
+def _dispatcher_with_a_lost_function(out: Path, last_op: str) -> None:
+    """0x0 dispatches to a guarded transfer and to a synthesized block 0xea170 without successor."""
+    base(out, ["0x0", "0x36", "x", "0xea170"], [("0x0", "0x36"), ("0x0", "0xea170"), ("0x36", "x")])
+    write(out, "DV_Guard", [("0x36", "x", "caller==address", "-", "-", "-")])
+    write(out, "DV_Effect", [("x", "call")])
+    write(out, "TAC_Block", [("0x5", "0x0"), ("0x3f", "0x36"), ("0x50", "x"), ("0xea190", "0xea170")])
+    write(out, "TAC_Op", [("0x5", "JUMPI"), ("0x3f", "JUMPI"), ("0x50", "STOP"), ("0xea190", last_op)])
+
+
+def test_block_without_successor_that_does_not_halt_is_unresolved(tmp_path):
+    _dispatcher_with_a_lost_function(tmp_path, "CONST")
+    p, _ = load_program(tmp_path)
+    r = analyze_code(p)
+    assert r.verdict is Verdict.UNDECIDED
+    assert r.reasons == ["unresolved jump at 0xea170"]
+
+
+def test_halting_block_without_successor_is_resolved(tmp_path):
+    for op in ("STOP", "RETURN", "REVERT", "INVALID", "THROW", "SELFDESTRUCT"):
+        _dispatcher_with_a_lost_function(tmp_path, op)
+        assert not any(n.top for n in load_program(tmp_path)[0].nodes.values()), op
+
+
+def test_dead_end_keeps_a_block_verdict_and_counts_only_when_reached(tmp_path):
+    _dispatcher_with_a_lost_function(tmp_path, "CONST")
+    write(tmp_path, "DV_Guard", [])  # the transfer has no guard: still BLOCK
+    assert analyze_code(load_program(tmp_path)[0]).verdict is Verdict.BLOCK
+    _dispatcher_with_a_lost_function(tmp_path, "CONST")
+    write(tmp_path, "DV_Edge", [("0x0", "0x36"), ("0x36", "x")])  # nothing leads to the block
+    assert analyze_code(load_program(tmp_path)[0]).verdict is Verdict.ALLOW
+
+
+def test_dead_end_inside_a_private_function_survives_call_strings(tmp_path):
+    base(tmp_path, ["0x0", "f", "r"], [("0x0", "f")])
+    write(tmp_path, "DV_Call", [("0x0", "f", "r")])
+    write(tmp_path, "DV_LocalEdge", [("0x0", "r")])
+    write(tmp_path, "TAC_Block", [("0x1", "0x0"), ("0x2", "f"), ("0x3", "r")])
+    write(tmp_path, "TAC_Op", [("0x1", "CALLPRIVATE"), ("0x2", "CONST"), ("0x3", "STOP")])
+    r = analyze_code(load_program(tmp_path)[0])
+    assert r.verdict is Verdict.UNDECIDED
+    assert r.reasons[0].startswith("unresolved jump at f")

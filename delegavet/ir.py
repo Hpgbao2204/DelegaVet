@@ -87,6 +87,7 @@ class Node:
     selfcall: bool = False  # the node calls the address of A
     top: bool = False  # unresolved jump or incomplete graph
     answer_guards: list = field(default_factory=list)  # tests that a branchless ERC-1271 answer carries
+    dead_end: bool = False  # top because the graph stops here although the code does not (see gigahorse.dead_ends)
 
 
 @dataclass(frozen=True)
