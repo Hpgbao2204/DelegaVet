@@ -1,0 +1,1333 @@
+{
+ "op": {
+  "full": {
+   "codes": {
+    "block": 1065,
+    "allow": 59,
+    "undecided": 174
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no self context": {
+   "codes": {
+    "block": 1054,
+    "allow": 63,
+    "undecided": 181
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "undecided": 3,
+    "block": 4,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 11
+  },
+  "no validation composition": {
+   "codes": {
+    "block": 1061,
+    "allow": 61,
+    "undecided": 176
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 4
+  },
+  "no writer closure": {
+   "codes": {
+    "block": 1037,
+    "allow": 84,
+    "undecided": 177
+   },
+   "malicious": {
+    "block": 100,
+    "undecided": 3
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 35
+  },
+  "no nonzero check on signers": {
+   "codes": {
+    "block": 1065,
+    "allow": 59,
+    "undecided": 174
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no digest check": {
+   "codes": {
+    "block": 1059,
+    "allow": 116,
+    "undecided": 123
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 57
+  },
+  "no context check": {
+   "codes": {
+    "block": 1065,
+    "allow": 59,
+    "undecided": 174
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no proxy resolution": {
+   "codes": {
+    "block": 1065,
+    "allow": 59,
+    "undecided": 174
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no path classes": {
+   "codes": {
+    "block": 1085,
+    "undecided": 163,
+    "allow": 50
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 20
+  },
+  "no guard lifting": {
+   "codes": {
+    "block": 1074,
+    "allow": 57,
+    "undecided": 167
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 9
+  },
+  "no call strings": {
+   "codes": {
+    "block": 1109,
+    "undecided": 141,
+    "allow": 48
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 9
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 44
+  },
+  "K=1": {
+   "codes": {
+    "block": 1085,
+    "undecided": 163,
+    "allow": 50
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 20
+  },
+  "no T_c": {
+   "codes": {
+    "block": 1163,
+    "allow": 59,
+    "undecided": 76
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 98
+  },
+  "no mem": {
+   "codes": {
+    "block": 1071,
+    "allow": 58,
+    "undecided": 169
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 6
+  },
+  "no phi pruning": {
+   "codes": {
+    "block": 1066,
+    "allow": 59,
+    "undecided": 173
+   },
+   "malicious": {
+    "block": 103
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 1
+  }
+ },
+ "arb": {
+  "full": {
+   "codes": {
+    "undecided": 306,
+    "block": 1518,
+    "allow": 149
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no self context": {
+   "codes": {
+    "undecided": 313,
+    "block": 1503,
+    "allow": 157
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "undecided": 4,
+    "block": 4,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 16
+  },
+  "no validation composition": {
+   "codes": {
+    "undecided": 305,
+    "block": 1511,
+    "allow": 157
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 8
+  },
+  "no writer closure": {
+   "codes": {
+    "undecided": 328,
+    "block": 1460,
+    "allow": 185
+   },
+   "malicious": {
+    "block": 52,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 63
+  },
+  "no nonzero check on signers": {
+   "codes": {
+    "undecided": 306,
+    "block": 1518,
+    "allow": 149
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no digest check": {
+   "codes": {
+    "undecided": 189,
+    "block": 1511,
+    "allow": 273
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 124
+  },
+  "no context check": {
+   "codes": {
+    "undecided": 306,
+    "block": 1518,
+    "allow": 149
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no proxy resolution": {
+   "codes": {
+    "undecided": 306,
+    "block": 1518,
+    "allow": 149
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no path classes": {
+   "codes": {
+    "undecided": 293,
+    "block": 1552,
+    "allow": 128
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 34
+  },
+  "no guard lifting": {
+   "codes": {
+    "undecided": 296,
+    "block": 1530,
+    "allow": 147
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 6,
+    "undecided": 2,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 12
+  },
+  "no call strings": {
+   "codes": {
+    "undecided": 238,
+    "block": 1605,
+    "allow": 130
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 9,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 87
+  },
+  "K=1": {
+   "codes": {
+    "undecided": 293,
+    "block": 1552,
+    "allow": 128
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 34
+  },
+  "no T_c": {
+   "codes": {
+    "undecided": 164,
+    "block": 1660,
+    "allow": 149
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 142
+  },
+  "no mem": {
+   "codes": {
+    "undecided": 304,
+    "block": 1526,
+    "allow": 143
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 6,
+    "undecided": 2,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 9
+  },
+  "no phi pruning": {
+   "codes": {
+    "undecided": 305,
+    "block": 1519,
+    "allow": 149
+   },
+   "malicious": {
+    "block": 55,
+    "undecided": 1
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 1
+  }
+ },
+ "base": {
+  "full": {
+   "codes": {
+    "undecided": 709,
+    "allow": 366,
+    "block": 2793
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no self context": {
+   "codes": {
+    "undecided": 711,
+    "allow": 378,
+    "block": 2779
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 4,
+    "allow": 2,
+    "undecided": 3
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 22
+  },
+  "no validation composition": {
+   "codes": {
+    "undecided": 710,
+    "allow": 380,
+    "block": 2778
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 15
+  },
+  "no writer closure": {
+   "codes": {
+    "undecided": 776,
+    "allow": 415,
+    "block": 2677
+   },
+   "malicious": {
+    "block": 124,
+    "undecided": 11
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 117
+  },
+  "no nonzero check on signers": {
+   "codes": {
+    "undecided": 709,
+    "allow": 367,
+    "block": 2792
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 1
+  },
+  "no digest check": {
+   "codes": {
+    "undecided": 457,
+    "allow": 621,
+    "block": 2790
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 255
+  },
+  "no context check": {
+   "codes": {
+    "undecided": 709,
+    "allow": 366,
+    "block": 2793
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no proxy resolution": {
+   "codes": {
+    "undecided": 709,
+    "allow": 366,
+    "block": 2793
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no path classes": {
+   "codes": {
+    "undecided": 652,
+    "allow": 324,
+    "block": 2892
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 99
+  },
+  "no guard lifting": {
+   "codes": {
+    "undecided": 688,
+    "allow": 363,
+    "block": 2817
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 5,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 25
+  },
+  "no call strings": {
+   "codes": {
+    "undecided": 614,
+    "allow": 319,
+    "block": 2935
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 9
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 142
+  },
+  "K=1": {
+   "codes": {
+    "undecided": 653,
+    "allow": 324,
+    "block": 2891
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 98
+  },
+  "no T_c": {
+   "codes": {
+    "undecided": 369,
+    "allow": 366,
+    "block": 3133
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 340
+  },
+  "no mem": {
+   "codes": {
+    "undecided": 704,
+    "allow": 348,
+    "block": 2816
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 24
+  },
+  "no phi pruning": {
+   "codes": {
+    "undecided": 702,
+    "allow": 366,
+    "block": 2800
+   },
+   "malicious": {
+    "block": 131,
+    "undecided": 4
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 7
+  }
+ },
+ "eth": {
+  "full": {
+   "codes": {
+    "undecided": 1180,
+    "block": 4510,
+    "allow": 493
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no self context": {
+   "codes": {
+    "undecided": 1176,
+    "block": 4501,
+    "allow": 506
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 4,
+    "undecided": 4,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 21
+  },
+  "no validation composition": {
+   "codes": {
+    "undecided": 1181,
+    "block": 4498,
+    "allow": 504
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 12
+  },
+  "no writer closure": {
+   "codes": {
+    "undecided": 1309,
+    "block": 4342,
+    "allow": 532
+   },
+   "malicious": {
+    "block": 186,
+    "undecided": 26,
+    "allow": 2
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 2,
+   "changed_vs_full": 168
+  },
+  "no nonzero check on signers": {
+   "codes": {
+    "undecided": 1180,
+    "block": 4509,
+    "allow": 494
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 1
+  },
+  "no digest check": {
+   "codes": {
+    "undecided": 962,
+    "block": 4507,
+    "allow": 714
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 222
+  },
+  "no context check": {
+   "codes": {
+    "undecided": 1180,
+    "block": 4510,
+    "allow": 493
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no proxy resolution": {
+   "codes": {
+    "undecided": 1180,
+    "block": 4510,
+    "allow": 493
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no path classes": {
+   "codes": {
+    "undecided": 1093,
+    "block": 4623,
+    "allow": 467
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 113
+  },
+  "no guard lifting": {
+   "codes": {
+    "undecided": 1137,
+    "block": 4556,
+    "allow": 490
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 46
+  },
+  "no call strings": {
+   "codes": {
+    "undecided": 1077,
+    "block": 4664,
+    "allow": 442
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 9,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 155
+  },
+  "K=1": {
+   "codes": {
+    "undecided": 1093,
+    "block": 4623,
+    "allow": 467
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 113
+  },
+  "no T_c": {
+   "codes": {
+    "undecided": 420,
+    "block": 5270,
+    "allow": 493
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 6,
+    "undecided": 2,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 760
+  },
+  "no mem": {
+   "codes": {
+    "undecided": 1169,
+    "block": 4544,
+    "allow": 470
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 6,
+    "undecided": 2,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 36
+  },
+  "no phi pruning": {
+   "codes": {
+    "undecided": 1178,
+    "block": 4512,
+    "allow": 493
+   },
+   "malicious": {
+    "block": 209,
+    "undecided": 5
+   },
+   "benign": {
+    "block": 6,
+    "undecided": 2,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 2
+  }
+ },
+ "bsc": {
+  "full": {
+   "codes": {
+    "undecided": 1188,
+    "block": 5544,
+    "allow": 701
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no self context": {
+   "codes": {
+    "undecided": 1187,
+    "block": 5519,
+    "allow": 727
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "undecided": 4,
+    "block": 4,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 43
+  },
+  "no validation composition": {
+   "codes": {
+    "undecided": 1192,
+    "block": 5515,
+    "allow": 726
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 29
+  },
+  "no writer closure": {
+   "codes": {
+    "undecided": 1294,
+    "block": 5292,
+    "allow": 847
+   },
+   "malicious": {
+    "undecided": 25,
+    "block": 126,
+    "allow": 7
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 7,
+   "changed_vs_full": 268
+  },
+  "no nonzero check on signers": {
+   "codes": {
+    "undecided": 1188,
+    "block": 5540,
+    "allow": 705
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 4
+  },
+  "no digest check": {
+   "codes": {
+    "undecided": 979,
+    "block": 5539,
+    "allow": 915
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 214
+  },
+  "no context check": {
+   "codes": {
+    "undecided": 1188,
+    "block": 5544,
+    "allow": 701
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no proxy resolution": {
+   "codes": {
+    "undecided": 1188,
+    "block": 5544,
+    "allow": 701
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 5,
+    "undecided": 3,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 0
+  },
+  "no path classes": {
+   "codes": {
+    "undecided": 1092,
+    "block": 5680,
+    "allow": 661
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 137
+  },
+  "no guard lifting": {
+   "codes": {
+    "undecided": 1115,
+    "block": 5624,
+    "allow": 694
+   },
+   "malicious": {
+    "undecided": 16,
+    "block": 142
+   },
+   "benign": {
+    "block": 6,
+    "undecided": 2,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 80
+  },
+  "no call strings": {
+   "codes": {
+    "undecided": 1033,
+    "block": 5789,
+    "allow": 611
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 9,
+    "undecided": 1
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 253
+  },
+  "K=1": {
+   "codes": {
+    "undecided": 1092,
+    "block": 5680,
+    "allow": 661
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 8,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 137
+  },
+  "no T_c": {
+   "codes": {
+    "undecided": 563,
+    "block": 6169,
+    "allow": 701
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 625
+  },
+  "no mem": {
+   "codes": {
+    "undecided": 1110,
+    "block": 5676,
+    "allow": 647
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 6,
+    "undecided": 2,
+    "allow": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 141
+  },
+  "no phi pruning": {
+   "codes": {
+    "undecided": 1180,
+    "block": 5552,
+    "allow": 701
+   },
+   "malicious": {
+    "undecided": 21,
+    "block": 137
+   },
+   "benign": {
+    "block": 6,
+    "allow": 2,
+    "undecided": 2
+   },
+   "malicious_allowed": 0,
+   "changed_vs_full": 8
+  }
+ }
+}

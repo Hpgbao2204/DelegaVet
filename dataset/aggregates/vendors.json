@@ -1,0 +1,163 @@
+{
+ "commit": [
+  "e0dc7be"
+ ],
+ "rows": [
+  {
+   "vendor": "Alchemy_MAv2_v1_1_0",
+   "verdict": "block",
+   "intersection": "block",
+   "paths": "block",
+   "analysis_ms": 1509.78,
+   "blocks": 9011,
+   "reasons": [
+    "unauthorized effect at 0x188bB0x2640x5c989 (ext)",
+    "unauthorized effect at 0x188bB0x2640x5c989 (self)",
+    "unauthorized effect at 0x188bB0x2640x5c9ad (ext)",
+    "unauthorized effect at 0x188bB0x2640x5c9ad (self)"
+   ],
+   "e2_effect": false
+  },
+  {
+   "vendor": "Alchemy_SMA7702_v1_0_0",
+   "verdict": "block",
+   "intersection": "block",
+   "paths": "block",
+   "analysis_ms": 1538.3,
+   "blocks": 8953,
+   "reasons": [
+    "unauthorized effect at 0x19c7B0x2640x5a121 (ext)",
+    "unauthorized effect at 0x19c7B0x2640x5a121 (self)",
+    "unauthorized effect at 0x19c7B0x2640x5a145 (ext)",
+    "unauthorized effect at 0x19c7B0x2640x5a145 (self)"
+   ],
+   "e2_effect": false
+  },
+  {
+   "vendor": "Ambire_AmbireAccount7702",
+   "verdict": "block",
+   "intersection": "block",
+   "paths": "block",
+   "analysis_ms": 405.96,
+   "blocks": 1578,
+   "reasons": [
+    "unauthorized answer at 0x10c1 (ext)"
+   ],
+   "e2_effect": false,
+   "e2_note": "20,000 calls (07a4af7 harness), 0 effects"
+  },
+  {
+   "vendor": "Biconomy_Nexus",
+   "verdict": "block",
+   "intersection": "block",
+   "paths": "block",
+   "analysis_ms": 1349.6,
+   "blocks": 7642,
+   "reasons": [
+    "unauthorized effect at 0x12c1 (ext)",
+    "unauthorized effect at 0x12c1 (self)",
+    "unauthorized effect at 0x15a7 (ext)",
+    "unauthorized effect at 0x15a7 (self)"
+   ],
+   "e2_effect": false
+  },
+  {
+   "vendor": "Coinbase_EIP7702Proxy",
+   "verdict": "block",
+   "intersection": "block",
+   "paths": "block",
+   "analysis_ms": 95.97,
+   "blocks": 300,
+   "reasons": [
+    "unauthorized answer at 0x409 (ext)",
+    "unauthorized answer at 0x44d (ext)"
+   ],
+   "e2_effect": false,
+   "e2_note": "20,000 calls (07a4af7 harness), 0 effects"
+  },
+  {
+   "vendor": "Coinbase_impl",
+   "verdict": "block",
+   "intersection": "block",
+   "paths": "block",
+   "analysis_ms": 208.93,
+   "blocks": 2246,
+   "reasons": [
+    "unauthorized effect at 0x16350x935B0x30f (ext)",
+    "unauthorized effect at 0x16350x935B0x30f (self)",
+    "unauthorized answer at 0x723B0x278 (ext)",
+    "unauthorized effect at 0xba9B0x363 (ext)"
+   ],
+   "e2_effect": true
+  },
+  {
+   "vendor": "MetaMask_EIP7702StatelessDeleGator",
+   "verdict": "undecided",
+   "intersection": "block",
+   "paths": "undecided",
+   "analysis_ms": 255.51,
+   "blocks": 1565,
+   "reasons": [
+    "effect at 0x18f6B0x1199B0x543 (ext) cst_contract_caller <addr>",
+    "effect at 0x18f6B0xc4f9aB0x10d3B0x543 (ext) cst_contract_caller <addr>",
+    "effect at 0x1c70B0x11dbB0x543 (ext) cst_contract_caller <addr>",
+    "effect at 0x1c70B0x1b99B0x10f7B0x543 (ext) cst_contract_caller <addr>"
+   ],
+   "e2_effect": null
+  },
+  {
+   "vendor": "Simple7702Account_v08",
+   "verdict": "allow",
+   "intersection": "block",
+   "paths": "allow",
+   "analysis_ms": 63.48,
+   "blocks": 404,
+   "reasons": [],
+   "e2_effect": false
+  },
+  {
+   "vendor": "Simple7702Account_v09",
+   "verdict": "allow",
+   "intersection": "block",
+   "paths": "allow",
+   "analysis_ms": 61.93,
+   "blocks": 412,
+   "reasons": [],
+   "e2_effect": false
+  },
+  {
+   "vendor": "Uniswap_Calibur",
+   "verdict": "block",
+   "intersection": "block",
+   "paths": "block",
+   "analysis_ms": 643.32,
+   "blocks": 5789,
+   "reasons": [
+    "unauthorized answer at 0x1cef (ext)",
+    "unauthorized answer at 0x1da9 (ext)",
+    "unauthorized effect at 0x219a (ext)",
+    "unauthorized effect at 0x219a (self)"
+   ],
+   "e2_effect": false
+  },
+  {
+   "vendor": "ZeroDev_Kernel_v3_3",
+   "verdict": "block",
+   "intersection": "block",
+   "paths": "block",
+   "analysis_ms": 1322.45,
+   "blocks": 8602,
+   "reasons": [
+    "unauthorized effect at 0x120e (ext)",
+    "unauthorized effect at 0x120e (self)",
+    "unauthorized effect at 0x13da (ext)",
+    "unauthorized effect at 0x13da (self)"
+   ],
+   "e2_effect": false
+  }
+ ],
+ "notes": [
+  "verdicts and reasons from client-v3.3 (e0dc7be)",
+  "e2_effect: 20,000 random+guided calls on an anvil fork; Ambire and Coinbase proxy rerun on 2026-12-22 after they moved to BLOCK"
+ ]
+}

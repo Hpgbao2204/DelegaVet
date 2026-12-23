@@ -1,0 +1,108 @@
+{
+ "chains": {
+  "op": {
+   "chain_id": 10,
+   "codes": 1298,
+   "verdicts": {
+    "allow": 50,
+    "block": 1109,
+    "undecided": 139
+   },
+   "labels": {
+    "benign": 9,
+    "conflict": 1,
+    "malicious": 103,
+    "none": 1185
+   },
+   "no_code_delegates": 99,
+   "no_code_delegates_omitted_as_accounts": 39,
+   "files": {
+    "op.jsonl.gz": 2858780
+   }
+  },
+  "arb": {
+   "chain_id": 42161,
+   "codes": 1973,
+   "verdicts": {
+    "allow": 136,
+    "block": 1530,
+    "undecided": 307
+   },
+   "labels": {
+    "benign": 10,
+    "malicious": 56,
+    "none": 1907
+   },
+   "no_code_delegates": 126,
+   "no_code_delegates_omitted_as_accounts": 33,
+   "files": {
+    "arb.jsonl.gz": 4924900
+   }
+  },
+  "base": {
+   "chain_id": 8453,
+   "codes": 3868,
+   "verdicts": {
+    "allow": 307,
+    "block": 2807,
+    "undecided": 754
+   },
+   "labels": {
+    "benign": 9,
+    "conflict": 1,
+    "malicious": 135,
+    "none": 3723
+   },
+   "no_code_delegates": 327,
+   "no_code_delegates_omitted_as_accounts": 104,
+   "files": {
+    "base.jsonl.gz": 9499046
+   }
+  },
+  "eth": {
+   "chain_id": 1,
+   "codes": 6218,
+   "verdicts": {
+    "allow": 441,
+    "block": 4451,
+    "undecided": 1326
+   },
+   "labels": {
+    "benign": 10,
+    "malicious": 214,
+    "none": 5994
+   },
+   "no_code_delegates": 389,
+   "no_code_delegates_omitted_as_accounts": 147,
+   "files": {
+    "eth.jsonl.gz": 14802751
+   }
+  },
+  "bsc": {
+   "chain_id": 56,
+   "codes": 7437,
+   "verdicts": {
+    "allow": 673,
+    "block": 5554,
+    "undecided": 1210
+   },
+   "labels": {
+    "benign": 10,
+    "malicious": 158,
+    "none": 7269
+   },
+   "no_code_delegates": 423,
+   "no_code_delegates_omitted_as_accounts": 133,
+   "files": {
+    "bsc.jsonl.gz": 20206781
+   }
+  }
+ },
+ "accounts_redacted_in_reasons": 338,
+ "distinct_push20_constants": 7258,
+ "push20_constants_that_are_accounts": 1856,
+ "codes": 20794,
+ "distinct_codes": 17028,
+ "distinct_malicious": 548,
+ "distinct_benign": 22
+}

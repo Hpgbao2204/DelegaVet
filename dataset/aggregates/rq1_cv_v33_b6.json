@@ -1,0 +1,564 @@
+{
+  "all": {
+    "DelegaVet (reject = BLOCK or UNDECIDED)": {
+      "malicious": {
+        "precision": 0.9648,
+        "recall": 1.0,
+        "f1": 0.9821
+      },
+      "benign": {
+        "precision": 1.0,
+        "recall": 0.0909,
+        "f1": 0.1667
+      },
+      "false_block_rate_benign": 0.9091,
+      "balanced": {
+        "tpr": 1.0,
+        "tnr": 0.0909,
+        "balanced_accuracy": 0.5455,
+        "mcc": 0.2962
+      },
+      "n": 570,
+      "tp": 548,
+      "fn": 0,
+      "fp": 20,
+      "tn": 2
+    },
+    "DelegaVet (BLOCK only)": {
+      "malicious": {
+        "precision": 0.9718,
+        "recall": 0.9434,
+        "f1": 0.9574
+      },
+      "benign": {
+        "precision": 0.1842,
+        "recall": 0.3182,
+        "f1": 0.2333
+      },
+      "false_block_rate_benign": 0.6818,
+      "balanced": {
+        "tpr": 0.9434,
+        "tnr": 0.3182,
+        "balanced_accuracy": 0.6308,
+        "mcc": 0.202
+      },
+      "n": 570,
+      "tp": 517,
+      "fn": 31,
+      "fp": 15,
+      "tn": 7
+    },
+    "B0 allow-list": {
+      "malicious": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "benign": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "false_block_rate_benign": 0.0,
+      "balanced": {
+        "tpr": 1.0,
+        "tnr": 1.0,
+        "balanced_accuracy": 1.0,
+        "mcc": 1.0
+      },
+      "n": 570,
+      "tp": 548,
+      "fn": 0,
+      "fp": 0,
+      "tn": 22
+    },
+    "B5 LLM": {
+      "malicious": {
+        "precision": 0.9614,
+        "recall": 1.0,
+        "f1": 0.9803
+      },
+      "benign": {
+        "precision": NaN,
+        "recall": 0.0,
+        "f1": NaN
+      },
+      "false_block_rate_benign": 1.0,
+      "balanced": {
+        "tpr": 1.0,
+        "tnr": 0.0,
+        "balanced_accuracy": 0.5,
+        "mcc": 0.0
+      },
+      "n": 570,
+      "tp": 548,
+      "fn": 0,
+      "fp": 22,
+      "tn": 0
+    }
+  },
+  "delegavet_undecided_share": {
+    "malicious": 0.0566,
+    "benign": 0.2273
+  },
+  "missing_delegavet": [],
+  "folds": {
+    "DelegaVet (reject = BLOCK or UNDECIDED)": {
+      "malicious_precision": [
+        0.9649,
+        0.9597,
+        0.9701
+      ],
+      "malicious_recall": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "malicious_f1": [
+        0.9821,
+        0.9794,
+        0.9848
+      ],
+      "benign_precision": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "benign_recall": [
+        0.1267,
+        0.0246,
+        0.2287
+      ],
+      "benign_f1": [
+        0.7733,
+        0.7211,
+        0.8256
+      ],
+      "balanced_tpr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "balanced_tnr": [
+        0.1267,
+        0.0246,
+        0.2287
+      ],
+      "balanced_balanced_accuracy": [
+        0.5633,
+        0.5123,
+        0.6144
+      ],
+      "balanced_mcc": [
+        0.1581,
+        0.0313,
+        0.2848
+      ],
+      "false_block_rate_benign": [
+        0.8733,
+        0.7713,
+        0.9754
+      ]
+    },
+    "DelegaVet (BLOCK only)": {
+      "malicious_precision": [
+        0.9722,
+        0.9647,
+        0.9798
+      ],
+      "malicious_recall": [
+        0.9435,
+        0.9321,
+        0.9549
+      ],
+      "malicious_f1": [
+        0.9573,
+        0.9508,
+        0.9638
+      ],
+      "benign_precision": [
+        0.1464,
+        0.0605,
+        0.2323
+      ],
+      "benign_recall": [
+        0.3267,
+        0.1596,
+        0.4938
+      ],
+      "benign_f1": [
+        0.4913,
+        0.3585,
+        0.6241
+      ],
+      "balanced_tpr": [
+        0.9435,
+        0.9321,
+        0.9549
+      ],
+      "balanced_tnr": [
+        0.3267,
+        0.1596,
+        0.4938
+      ],
+      "balanced_balanced_accuracy": [
+        0.6351,
+        0.5521,
+        0.718
+      ],
+      "balanced_mcc": [
+        0.1781,
+        0.0574,
+        0.2987
+      ],
+      "false_block_rate_benign": [
+        0.6733,
+        0.5062,
+        0.8404
+      ]
+    },
+    "B0 allow-list": {
+      "malicious_precision": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "malicious_recall": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "malicious_f1": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "benign_precision": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "benign_recall": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "benign_f1": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "balanced_tpr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "balanced_tnr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "balanced_balanced_accuracy": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "balanced_mcc": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_block_rate_benign": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "B5 LLM": {
+      "malicious_precision": [
+        0.9614,
+        0.9587,
+        0.9642
+      ],
+      "malicious_recall": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "malicious_f1": [
+        0.9803,
+        0.9789,
+        0.9817
+      ],
+      "benign_precision": [
+        NaN,
+        NaN,
+        NaN
+      ],
+      "benign_recall": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "benign_f1": [
+        NaN,
+        NaN,
+        NaN
+      ],
+      "balanced_tpr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "balanced_tnr": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "balanced_balanced_accuracy": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "balanced_mcc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "false_block_rate_benign": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "B1": {
+      "malicious_precision": [
+        NaN,
+        NaN,
+        NaN
+      ],
+      "malicious_recall": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "malicious_f1": [
+        NaN,
+        NaN,
+        NaN
+      ],
+      "benign_precision": [
+        0.0386,
+        0.0358,
+        0.0413
+      ],
+      "benign_recall": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "benign_f1": [
+        0.0742,
+        0.069,
+        0.0793
+      ],
+      "balanced_tpr": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "balanced_tnr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "balanced_balanced_accuracy": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "balanced_mcc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "false_block_rate_benign": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "B2": {
+      "malicious_precision": [
+        0.9912,
+        0.9841,
+        0.9982
+      ],
+      "malicious_recall": [
+        0.892,
+        0.8185,
+        0.9654
+      ],
+      "malicious_f1": [
+        0.9266,
+        0.8789,
+        0.9744
+      ],
+      "benign_precision": [
+        0.4517,
+        0.3087,
+        0.5947
+      ],
+      "benign_recall": [
+        0.8,
+        0.64,
+        0.96
+      ],
+      "benign_f1": [
+        0.6403,
+        0.4996,
+        0.781
+      ],
+      "balanced_tpr": [
+        0.892,
+        0.8185,
+        0.9654
+      ],
+      "balanced_tnr": [
+        0.8,
+        0.64,
+        0.96
+      ],
+      "balanced_balanced_accuracy": [
+        0.846,
+        0.7674,
+        0.9245
+      ],
+      "balanced_mcc": [
+        0.5281,
+        0.3777,
+        0.6786
+      ],
+      "false_block_rate_benign": [
+        0.2,
+        0.04,
+        0.36
+      ]
+    },
+    "B3": {
+      "malicious_precision": [
+        0.9978,
+        0.9943,
+        1.0014
+      ],
+      "malicious_recall": [
+        0.937,
+        0.8867,
+        0.9873
+      ],
+      "malicious_f1": [
+        0.961,
+        0.9275,
+        0.9944
+      ],
+      "benign_precision": [
+        0.552,
+        0.4552,
+        0.6488
+      ],
+      "benign_recall": [
+        0.9467,
+        0.8651,
+        1.0283
+      ],
+      "benign_f1": [
+        0.6996,
+        0.6135,
+        0.7858
+      ],
+      "balanced_tpr": [
+        0.937,
+        0.8867,
+        0.9873
+      ],
+      "balanced_tnr": [
+        0.9467,
+        0.8651,
+        1.0283
+      ],
+      "balanced_balanced_accuracy": [
+        0.9418,
+        0.8957,
+        0.988
+      ],
+      "balanced_mcc": [
+        0.6883,
+        0.5917,
+        0.7849
+      ],
+      "false_block_rate_benign": [
+        0.0533,
+        -0.0283,
+        0.1349
+      ]
+    },
+    "B6 LLM (tuned)": {
+      "malicious_precision": [
+        0.9712,
+        0.961,
+        0.9813
+      ],
+      "malicious_recall": [
+        0.6597,
+        0.5923,
+        0.7271
+      ],
+      "malicious_f1": [
+        0.7723,
+        0.7234,
+        0.8211
+      ],
+      "benign_precision": [
+        0.0556,
+        0.0243,
+        0.0869
+      ],
+      "benign_recall": [
+        0.5067,
+        0.3308,
+        0.6826
+      ],
+      "benign_f1": [
+        0.16,
+        0.0972,
+        0.2227
+      ],
+      "balanced_tpr": [
+        0.6597,
+        0.5923,
+        0.7271
+      ],
+      "balanced_tnr": [
+        0.5067,
+        0.3308,
+        0.6826
+      ],
+      "balanced_balanced_accuracy": [
+        0.5832,
+        0.5034,
+        0.663
+      ],
+      "balanced_mcc": [
+        0.0659,
+        -0.0096,
+        0.1414
+      ],
+      "false_block_rate_benign": [
+        0.4933,
+        0.3174,
+        0.6692
+      ]
+    }
+  },
+  "folds_runs": 25
+}
