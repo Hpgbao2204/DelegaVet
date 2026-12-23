@@ -412,3 +412,19 @@ def test_value_tags_are_overwritten_by_a_later_phi():
     p.edges.append(Edge("b", "r", None, frozenset({Atom("val", "v=FAIL")})))
     p.edges.append(Edge("r", "m", None, frozenset({Atom("val", "v=MAGIC")})))
     assert analyze_code(p).verdict is Verdict.BLOCK
+
+
+def test_key_guarding_a_writer_of_o_is_read_by_the_context_check(run_vet):
+    """A guardian slot g guards the only writer of the owner slot o. A guardian planted in g before the
+    delegation could rewrite o after the check, so S_key holds g as well as o."""
+    b = ProgramBuilder()
+    b.node("set_guardian", writes=["g"]).edge("entry", "set_guardian", caller_is_self())
+    b.node("rotate", writes=["o"]).edge("entry", "rotate", caller_is_stored("g"))
+    b.node("exec", effects=[CALL]).edge("entry", "exec", caller_is_stored("o"))
+    p = b.build()
+    r = analyze_code(p)
+    assert r.owner_locations == {"g", "o"}
+    assert r.key_locations == {"g", "o"}
+    assert r.verdict is Verdict.ALLOW
+    planted = run_vet(p, storage={"g": "0x" + "ab" * 20})
+    assert planted.verdict is Verdict.BLOCK, planted.reasons

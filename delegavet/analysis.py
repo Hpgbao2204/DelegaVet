@@ -137,6 +137,21 @@ def _closure_paths(facts: Facts, disj, opts) -> frozenset[str]:
     return frozenset(O)
 
 
+def _writer_keys(facts: Facts, disj, O) -> frozenset[str]:
+    """Key locations in O that guard a writer of a location in O. A key planted there before the
+    delegation could rewrite a key location after the context check, so S_key includes them and the
+    context check reads them too."""
+    program = facts.program
+    writers: dict[str, list[tuple[str, str]]] = {s: [] for s in storage_locations(facts)}
+    for (n, ctx) in facts.reachable:
+        for loc in program.nodes[n].writes:
+            for s in write_targets(loc, writers):
+                writers[s].append((n, ctx))
+    return frozenset(
+        a.arg for s in O for w in writers.get(s, ()) for d in disj.get(w, ())
+        for a in d if a.kind == "key" and a.arg in O
+    )
+
 def _counts(e, ctx: str) -> bool:
     """A caller-funded deposit (EffectKind.DEPOSIT) is not an effect in the external context; in a self
     frame its value comes from the account's balance, so it is one there. An ERC-1271 answer is an
@@ -384,7 +399,7 @@ def analyze_code(
     unauthorized = [nk for nk in effects if any(not ok(nk, d) for d in disj[nk])]
     s_key = frozenset(
         a.arg for nk in effects for d in disj[nk] for a in d if a.kind == "key" and a.arg in O
-    )
+    ) | _writer_keys(facts, disj, O)
     reasons: list[str] = []
     # block: some path to an effect has no authority and no (unbound) signature either
     from .atoms import normalize_const
