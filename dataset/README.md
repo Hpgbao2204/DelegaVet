@@ -66,3 +66,12 @@ partial v3.3 rerun; the paper uses `perf_v3.2.json`.
 Malicious labels come from Huang et al., "Revealing the Dark Side of Smart Accounts: An Empirical Study of
 EIP-7702 Incurred Risks in Blockchain Ecosystem" (USENIX Security 2026), https://zenodo.org/records/17895541, CC-BY-4.0.
 Benign labels are delegates published by wallet vendors.
+
+## Figures
+
+`plots/plot_eval.py` redraws Figures 6 and 7 of the paper (`fig_rq2.pdf`, `fig_rq4.pdf`) from
+`plots/chart_data_norm.json`, which holds the same aggregates as `aggregates/chart_data.json` in the
+schema the script reads, with the analysis-time panels from `aggregates/perf_v3.2.json`:
+
+    pip install matplotlib numpy
+    python plots/plot_eval.py plots/chart_data_norm.json out
