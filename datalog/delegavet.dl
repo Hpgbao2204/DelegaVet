@@ -829,8 +829,11 @@ DV_ValidationSuccess(b) :-
 DV_ValidationSuccess(b) :- ValidationReturn(ret, b), !ResolvedReturn(ret).
 // validationData packs (aggregator, validUntil, validAfter): only the constant 1 (SIG_VALIDATION_FAILED)
 // is a failure; any other constant (a time range, an aggregator) may be accepted by the entry point.
+// The constant of a full-width mask on the return value is not a returned value: it is skipped if that AND
+// is its only use (a constant used anywhere else stays a source, which is the conservative choice).
 DV_ValidationSuccess(db) :-
-  RetSource(_, v), Variable_Value(v, c), c != "0x0", c != "0x1", Statement_Defines(d, v, _), Statement_Block(d, db).
+  RetSource(_, v), Variable_Value(v, c), c != "0x0", c != "0x1", !OnlyReturnMask(v),
+  Statement_Defines(d, v, _), Statement_Block(d, db).
 
 // A variable whose value is only forwarded (phi), so its sources stand for it.
 .decl PhiOrFlowOnly(v: Variable)
@@ -841,6 +844,12 @@ PhiOrFlowOnly(v) :- Statement_Defines(phi, v, _), Statement_Opcode(phi, "PHI").
 .decl FullMask(m: Value)
 FullMask("0xff"). FullMask("0xffff"). FullMask("0xffffffff"). FullMask("0xffffffffffffffff").
 FullMask("0xffffffffffffffffffffffffffffffff"). FullMask("0xffffffffffffffffffffffffffffffffffffffff").
+.decl ReturnMask(mc: Variable, st: Statement)
+ReturnMask(mc, st) :- RetSource(_, v), (AND(st, _, mc, v) ; AND(st, mc, _, v)), Variable_Value(mc, m), FullMask(m).
+.decl OnlyReturnMask(mc: Variable)
+OnlyReturnMask(mc) :- ReturnMask(mc, st), !UsedElsewhere(mc, st).
+.decl UsedElsewhere(mc: Variable, st: Statement)
+UsedElsewhere(mc, st) :- ReturnMask(mc, st), Statement_Uses(o, mc, _), o != st.
 PhiOrFlowOnly(v) :- (AND(_, x, mc, v) ; AND(_, mc, x, v)), Variable_Value(mc, m), FullMask(m), !Variable_Value(x, _).
 .decl RetMask(ret: Statement, m: Value)
 RetMask(ret, m) :- RetSource(ret, v), (AND(_, _, mc, v) ; AND(_, mc, _, v)), Variable_Value(mc, m), FullMask(m).
