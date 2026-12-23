@@ -116,4 +116,15 @@ def vet(
             if v_cur != Verdict.ALLOW:
                 verdict = max(verdict, Verdict.UNDECIDED)
                 reasons.append(f"chain {j}: current delegate {current} is not allowed; storage may change")
+            else:
+                # an allowed current delegate may still write the locations that D relies on, without
+                # owner authority under D's reading of them: they must be owner-installed under D' too
+                h_cur = state.code_hash(current)
+                needed = {k for k in res.key_locations if not k.startswith("t:")} | set(slots or ())
+                if h_cur is not None and needed:
+                    o_cur = analyze(j, h_cur).owner_locations
+                    loose = sorted(needed - set(o_cur))
+                    if loose:
+                        verdict = max(verdict, Verdict.UNDECIDED)
+                        reasons.append(f"chain {j}: current delegate {current} writes {loose} outside its owner closure")
     return Decision(verdict, reasons)

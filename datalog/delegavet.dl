@@ -400,13 +400,34 @@ SliceHas(v, "address") :- Slice(v, s), ADDRESS(_, s).
 SliceHas(v, "chainid") :- Slice(v, s), ChainIdVar(s).
 SliceHas(v, "calldata") :- Slice(v, s), CALLDATALOAD(_, _, s).
 SliceHas(v, "calldata") :- SliceCalldataCopy(v).
-SliceHas(v, "nonce") :- Slice(v, s), LoadGlobalVariable(_, slot, s), Incremented(slot).
+SliceHas(v, "nonce") :- Slice(v, s), LoadGlobalVariable(ld, slot, s), Incremented(slot), IncrementedAfter(ld, slot).
 SliceHas(v, "userophash") :- Slice(v, s), CALLDATALOAD(st, off, s), Variable_Value(off, "0x24"), Statement_Function(st, f), ValidationFunction(f).
 SliceHas(v, "userophash") :- Slice(v, s), PublicFunctionArg(f, a, 1), ValidationFunction(f), (s = a ; DataFlows(a, s)).
 
-// A slot that is overwritten with a value computed from its previous content (replay nonce).
+// A replay nonce (eq. inc): every write of the slot stores its previous content plus a positive
+// constant, so the slot only increases; a slot with any other write is not a nonce.
+.decl IncStore(st: Statement, slot: Value)
+IncStore(st, slot) :- StoreGlobalVariable(st, slot, w), LoadGlobalVariable(_, slot, r),
+  (ADD(_, r, c, w) ; ADD(_, c, r, w)), Variable_NumericValue(c, n), n > 0.
+.decl NonIncStore(slot: Value)
+NonIncStore(slot) :- StoreGlobalVariable(st, slot, _), !IncStore(st, slot).
 .decl Incremented(slot: Value)
-Incremented(slot) :- StoreGlobalVariable(_, slot, w), LoadGlobalVariable(_, slot, r), Slice(w, r).
+Incremented(slot) :- IncStore(_, slot), !NonIncStore(slot).
+
+// The nonce read at `ld` is consumed before any effect: an increment of the slot post-dominates the
+// read, and every effect block that the read dominates is dominated by an increment block.
+.decl IncBlock(b: Block, slot: Value)
+IncBlock(b, slot) :- IncStore(st, slot), Statement_Block(st, b).
+.decl IncPostDominates(ld: Statement, slot: Value)
+IncPostDominates(ld, slot) :- LoadGlobalVariable(ld, slot, _), Statement_Block(ld, bl), IncBlock(bs, slot),
+  (bs = bl ; PostDominates(bs, bl)).
+.decl IncDominates(slot: Value, be: Block)
+IncDominates(slot, be) :- IncBlock(bs, slot), DV_Effect(be, _), (bs = be ; Dominates(bs, be)).
+.decl EffectBeforeInc(ld: Statement, slot: Value)
+EffectBeforeInc(ld, slot) :- LoadGlobalVariable(ld, slot, _), Statement_Block(ld, bl), DV_Effect(be, _),
+  (bl = be ; Dominates(bl, be)), !IncDominates(slot, be).
+.decl IncrementedAfter(ld: Statement, slot: Value)
+IncrementedAfter(ld, slot) :- IncPostDominates(ld, slot), !EffectBeforeInc(ld, slot).
 
 .decl ValidationFunction(f: Function)
 ValidationFunction(f) :- PublicFunctionSelector(f, sel), (sel = "0x19822f7c" ; sel = "0x3a871cdd").
@@ -489,7 +510,17 @@ OpDigestBound(d) :- Digest(_, d), SliceHas(d, "address"), SliceHas(d, "chainid")
 
 // Bound only if every digest candidate is bound: an ambiguous extraction stays unbound.
 .decl DigestBound(call: Statement, d: Variable)
-DigestBound(call, d) :- Digest(call, d), SliceHas(d, "address"), SliceHas(d, "chainid"), SliceHas(d, "nonce"), SliceHas(d, "calldata").
+DigestBound(call, d) :- Digest(call, d), SliceHas(d, "address"), SliceHas(d, "chainid"), SliceHas(d, "nonce"), SliceHas(d, "calldata"),
+  !UnboundParam(call, d).
+
+// Par(d): the target and the value of a call that the verification dominates must not depend on a
+// calldata word outside the slice of the digest (unless the slice holds a copy of the calldata).
+.decl CdWord(v: Variable, src: Variable)
+CdWord(v, src) :- CALLDATALOAD(_, _, src), (v = src ; DataFlows(src, v)).
+.decl UnboundParam(call: Statement, d: Variable)
+UnboundParam(call, d) :- Digest(call, d), !SliceCalldataCopy(d), Statement_Block(call, bc),
+  CALL(s, _, t, val, _, _, _, _, _), Statement_Block(s, bs), (bs = bc ; Dominates(bc, bs)),
+  (CdWord(t, src) ; CdWord(val, src)), !Slice(d, src).
 DigestBound(call, d) :- Digest(call, d), SliceHas(d, "userophash").
 DigestBound(call, d) :- Digest(call, d), OpDigestBound(d).
 
@@ -772,10 +803,11 @@ DV_PhiInfeasible(d, b, o) :- PhiEqHolds(d, b, t, x, y), (SelfCodePrefix(x), Desi
   JUMPI(s, _, _), Statement_Block(s, b), (JumpTarget(b, o) ; FallthroughEdge(b, o)), o != t.
 
 // ---------------------------------------------------------------- validation success nodes (set V)
-// validateUserOp returns 0 on success. The return value of a RETURN is traced back through phis and
-// flows to its sources: a source that is a nonzero constant is a failure path and is dropped; the block
-// that defines a zero constant is a success node (its facts are path-specific); any other source keeps
-// the RETURN block itself (the merge of all paths), which is the conservative choice.
+// validateUserOp returns validationData; only the constant 1 means failure. The return value of a RETURN
+// is traced back through phis and flows to its sources: a source that is the constant 1 is a failure
+// path and is dropped; the block that defines any other constant is a success node (its facts are
+// path-specific); any other source keeps the RETURN block itself (the merge of all paths), which is the
+// conservative choice.
 
 .decl ValidationReturn(ret: Statement, b: Block)
 ValidationReturn(ret, b) :- RETURN(ret, _, _), Statement_Block(ret, b), InFunction(b, f), ValidationFunction(f).
@@ -795,6 +827,10 @@ DV_ValidationSuccess(db) :-
 DV_ValidationSuccess(b) :-
   ValidationReturn(ret, b), RetSource(ret, v), !Variable_Value(v, _), !PhiOrFlowOnly(v).
 DV_ValidationSuccess(b) :- ValidationReturn(ret, b), !ResolvedReturn(ret).
+// validationData packs (aggregator, validUntil, validAfter): only the constant 1 (SIG_VALIDATION_FAILED)
+// is a failure; any other constant (a time range, an aggregator) may be accepted by the entry point.
+DV_ValidationSuccess(db) :-
+  RetSource(_, v), Variable_Value(v, c), c != "0x0", c != "0x1", Statement_Defines(d, v, _), Statement_Block(d, db).
 
 // A variable whose value is only forwarded (phi), so its sources stand for it.
 .decl PhiOrFlowOnly(v: Variable)

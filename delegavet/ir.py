@@ -209,12 +209,12 @@ def signer_is_self(bound: bool, hashdep: bool = False) -> Guard:
     return Guard(GuardKind.REC_EQ_ADDRESS, bound=bound, hashdep=hashdep)
 
 
-def signer_is_stored(location: str, nonzero: bool, hashdep: bool = False) -> Guard:
-    return Guard(GuardKind.REC_EQ_SLOAD, location=location, nonzero=nonzero, hashdep=hashdep)
+def signer_is_stored(location: str, nonzero: bool, hashdep: bool = False, bound: bool = True) -> Guard:
+    return Guard(GuardKind.REC_EQ_SLOAD, location=location, nonzero=nonzero, hashdep=hashdep, bound=bound)
 
 
-def signer_is_member(mapping: str, hashdep: bool = False) -> Guard:
-    return Guard(GuardKind.REC_MEMBER, location=mapping, hashdep=hashdep)
+def signer_is_member(mapping: str, hashdep: bool = False, bound: bool = True) -> Guard:
+    return Guard(GuardKind.REC_MEMBER, location=mapping, hashdep=hashdep, bound=bound)
 
 
 def nested_1271(location: str, hashdep: bool = True) -> Guard:

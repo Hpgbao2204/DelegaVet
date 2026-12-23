@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 @dataclass(frozen=True)
 class Options:
     self_context: bool = True  # two contexts; off = frame-based analysis
-    composition: bool = True  # validation composition; off = trust the entry-point guard outright
+    entry_point: str = "compose"  # compose: cst(E) gains Val; trust: cst(E) counts as a signature; none: cst(E) gains nothing
     writer_closure: bool = True  # off = every guarded location counts as owner-installed
     nonzero_check: bool = True  # off = signer-vs-slot comparison yields key(s) without a nonzero check
     digest_check: bool = True  # off = any signature of A yields sig
@@ -29,7 +29,8 @@ FULL = Options()
 ABLATIONS: dict[str, Options] = {
     "full": FULL,
     "no self context": replace(FULL, self_context=False),
-    "no validation composition": replace(FULL, composition=False),
+    "trusted entry point, no composition": replace(FULL, entry_point="trust"),
+    "no validation composition": replace(FULL, entry_point="none"),
     "no writer closure": replace(FULL, writer_closure=False),
     "no nonzero check on signers": replace(FULL, nonzero_check=False),
     "no digest check": replace(FULL, digest_check=False),
@@ -39,6 +40,8 @@ ABLATIONS: dict[str, Options] = {
     "no guard lifting": replace(FULL, guard_lifting=False),
     "no call strings": replace(FULL, call_strings=False),
     "K=1": replace(FULL, path_cap=1),
+    "K=4": replace(FULL, path_cap=4),
+    "K=64": replace(FULL, path_cap=64),
     "no T_c": replace(FULL, contract_callers=False),
     "no mem": replace(FULL, membership=False),
     "no phi pruning": replace(FULL, phi_pruning=False),

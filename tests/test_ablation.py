@@ -14,7 +14,8 @@ from .conftest import ACCOUNT, DELEGATE, FakeChain
 EXPECTED_LEAKS = {
     "full": set(),
     "no self context": {"P1"},
-    "no validation composition": {"P2"},
+    "trusted entry point, no composition": {"P2"},
+    "no validation composition": set(),  # cst(E) alone authorizes nothing: only loses admission
     "no writer closure": {"P3", "P6"},
     "no nonzero check on signers": {"P4"},
     "no digest check": {"P5"},
@@ -25,6 +26,8 @@ EXPECTED_LEAKS = {
     "no guard lifting": set(),
     "no call strings": set(),
     "K=1": set(),
+    "K=4": set(),
+    "K=64": set(),
     "no T_c": set(),
     "no mem": set(),
     "no phi pruning": set(),

@@ -428,3 +428,41 @@ def test_key_guarding_a_writer_of_o_is_read_by_the_context_check(run_vet):
     assert r.verdict is Verdict.ALLOW
     planted = run_vet(p, storage={"g": "0x" + "ab" * 20})
     assert planted.verdict is Verdict.BLOCK, planted.reasons
+
+
+def _aa_wallet(extra_guard: bool):
+    """Example B; with extra_guard the execute path also compares the caller with s9, which anyone sets."""
+    b = ProgramBuilder()
+    b.edge("entry", "validate", caller_is(EP))
+    b.node("validate_ok").edge("validate", "validate_ok", signer_is_self(bound=True))
+    if extra_guard:
+        b.node("open_init", writes=["s9"]).edge("entry", "open_init")
+        b.edge("entry", "ep_ok", caller_is(EP))
+        b.node("execute", effects=[CALL]).edge("ep_ok", "execute", caller_is_stored("s9"))
+    else:
+        b.node("execute", effects=[CALL]).edge("entry", "execute", caller_is(EP))
+    p = b.build()
+    p.validation_success = {"validate_ok"}
+    return p
+
+
+def test_composition_is_monotone_in_the_path_class():
+    """A stronger guard never loses admission: {cst(E), key(s9)} composes like {cst(E)} (review counterexample)."""
+    weak, strong = analyze_code(_aa_wallet(False)), analyze_code(_aa_wallet(True))
+    assert weak.verdict is Verdict.ALLOW
+    assert SIG in strong.composed[("execute", EXT)]
+    assert strong.verdict is Verdict.ALLOW
+
+
+def test_installed_key_needs_a_bound_digest():
+    """A signature of an installed key over an unbound digest (replayable) does not authorize an effect."""
+    from delegavet.ir import signer_is_stored
+
+    def prog(bound: bool):
+        b = ProgramBuilder()
+        b.node("set_key", writes=["s1"]).edge("entry", "set_key", caller_is_self())
+        b.node("exec", effects=[CALL]).edge("entry", "exec", signer_is_stored("s1", nonzero=True, bound=bound))
+        return b.build()
+
+    assert analyze_code(prog(True)).verdict is Verdict.ALLOW
+    assert analyze_code(prog(False)).verdict is not Verdict.ALLOW

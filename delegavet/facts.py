@@ -44,19 +44,24 @@ def guard_atoms(guard: Guard | None, context: str, opts: Options = FULL) -> froz
         if opts.erc1271 and (guard.hashdep or not opts.digest_check):
             out.add(SIGH)
         return frozenset(out)
+    # a signer equal to an installed key yields key(s) only over a bound digest (eq. guard, row r_d);
+    # over the queried hash of an ERC-1271 call it yields keyh(s), which authorizes only the answer
+    bound = guard.bound or not opts.digest_check
     if k is GuardKind.REC_EQ_SLOAD:
         ok = guard.nonzero or not opts.nonzero_check
         if not ok:
             return frozenset()
+        out = {key(guard.location)} if bound else set()
         if opts.erc1271 and (guard.hashdep or not opts.digest_check):
-            return frozenset({key(guard.location), keyh(guard.location)})
-        return frozenset({key(guard.location)})
+            out.add(keyh(guard.location))
+        return frozenset(out)
     if k is GuardKind.REC_MEMBER:  # a key from an installed set; an unset entry (signer 0) fails the test
         if not opts.membership:
             return frozenset()
+        out = {key(guard.location)} if bound else set()
         if opts.erc1271 and (guard.hashdep or not opts.digest_check):
-            return frozenset({key(guard.location), keyh(guard.location)})
-        return frozenset({key(guard.location)})
+            out.add(keyh(guard.location))
+        return frozenset(out)
     if k is GuardKind.NESTED1271_EQ_SLOAD:  # the owner-installed ERC-1271 key answered the same hash
         return frozenset({keyh(guard.location)}) if opts.erc1271 and guard.hashdep else frozenset()
     if k is GuardKind.CALLER_EQ_CONST:

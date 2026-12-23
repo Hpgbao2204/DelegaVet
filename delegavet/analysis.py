@@ -49,13 +49,14 @@ def compose(
 ) -> dict[tuple[str, str], frozenset[Atom]]:
     """Fc(n, k): add the facts common to all validation success nodes to effects guarded only by cst(E).
 
-    With composition disabled (ablation), the entry-point guard is trusted outright, as an exemption.
+    Ablations: entry_point="trust" counts the entry-point guard as a signature; "none" adds nothing.
     """
     program = facts.program
-    all_auth = authority_atoms(storage_locations(facts))
     eps = {cst(e) for e in entry_points}
-    if not opts.composition:
+    if opts.entry_point == "trust":
         return {nk: (facts[nk] | {SIG}) if facts[nk] & eps else facts[nk] for nk in facts.reachable}
+    if opts.entry_point == "none":
+        return {nk: facts[nk] for nk in facts.reachable}
     success = [v for v in program.validation_success if facts.is_reachable(v, EXT)]
     if success:
         validated = facts.universe
@@ -63,13 +64,8 @@ def compose(
             validated = validated & facts[(v, EXT)]
     else:
         validated = frozenset()  # no successful validation path: composition contributes nothing
-    out: dict[tuple[str, str], frozenset[Atom]] = {}
-    for nk in facts.reachable:
-        f = facts[nk]
-        if (f & eps) and not (f & all_auth):
-            f = f | validated
-        out[nk] = f
-    return out
+    # every fact set that contains cst(E) gains Val, whatever else it holds: monotone in the fact set
+    return {nk: (facts[nk] | validated) if facts[nk] & eps else facts[nk] for nk in facts.reachable}
 
 
 def writer_closure(
@@ -101,9 +97,10 @@ def writer_closure(
 def _compose_paths(facts: Facts, paths, entry_points, opts):
     """Composition per path fact set; validated facts are those common to every path of every success node."""
     eps = {cst(e) for e in entry_points}
-    all_auth = authority_atoms(storage_locations(facts))
-    if not opts.composition:
+    if opts.entry_point == "trust":
         return {nk: tuple((d | {SIG}) if d & eps else d for d in ps) for nk, ps in paths.items()}
+    if opts.entry_point == "none":
+        return dict(paths)
     success = [v for v in facts.program.validation_success if facts.is_reachable(v, EXT)]
     validated = facts.universe
     for v in success:
@@ -111,7 +108,7 @@ def _compose_paths(facts: Facts, paths, entry_points, opts):
             validated = validated & d
     if not success:
         validated = frozenset()
-    return {nk: tuple((d | validated) if (d & eps) and not (d & all_auth) else d for d in ps) for nk, ps in paths.items()}
+    return {nk: tuple((d | validated) if d & eps else d for d in ps) for nk, ps in paths.items()}
 
 
 def _closure_paths(facts: Facts, disj, opts) -> frozenset[str]:
