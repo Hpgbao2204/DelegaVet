@@ -111,10 +111,12 @@ def final(root: Path, chain: int, dirs: list[Path]) -> dict:
 
 def rq3(chain: int, dirs: list[Path], labels: Path) -> dict:
     verdicts: dict[str, dict[str, str]] = defaultdict(dict)
+    timed_out = Counter()
     for d in dirs:
         with (d / "rq3" / "verdicts.csv").open() as fh:
             for r in csv.DictReader(fh):
                 verdicts[r["code"]][r["variant"]] = r["verdict"]
+                timed_out[r["variant"]] += r.get("note") == "timeout"
     with labels.open() as fh:
         label = {r["code_hash"].replace("sha3:", "sha3_"): r["label"] for r in csv.DictReader(fh)}
     out = dirs[0].parent / "rq3"
@@ -131,9 +133,10 @@ def rq3(chain: int, dirs: list[Path], labels: Path) -> dict:
                 per[label[n]][o[v]] += 1
         summary[v] = {"codes": dict(Counter(o[v] for o in verdicts.values())), "malicious": dict(per["malicious"]),
                       "benign": dict(per["benign"]), "malicious_allowed": per["malicious"]["allow"],
-                      "changed_vs_full": sum(o[v] != o["full"] for o in verdicts.values())}
+                      "changed_vs_full": sum(o[v] != o["full"] for o in verdicts.values()),
+                      "timed_out": timed_out[v]}
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    return {v: (s["codes"], s["changed_vs_full"]) for v, s in summary.items()}
+    return {v: (s["codes"], s["changed_vs_full"], s["timed_out"]) for v, s in summary.items()}
 
 
 def main(argv: list[str] | None = None) -> None:

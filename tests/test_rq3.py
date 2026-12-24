@@ -1,6 +1,10 @@
 """The ablation gives the same table whether the variants of a code run together or as separate tasks."""
 import csv
 import json
+import signal
+import time
+
+import pytest
 
 from delegavet.options import ABLATIONS
 from experiments import rq3
@@ -30,3 +34,30 @@ def test_heavy_codes_are_split_by_variant_without_changing_the_table(tmp_path, m
     together, split = table(1e9), table(1)
     assert together == split
     assert (together["sha3_a", "full"], together["sha3_b", "full"], together["sha3_c", "full"]) == ("allow", "block", "undecided")
+
+    # a run that stopped halfway continues from its checkpoint and gives the same table
+    ck = tmp_path / "ck.jsonl"
+    argv = ["--run", str(tmp_path / "run"), "--jobs", "2", "--checkpoint", str(ck)]
+    rq3.main([*argv, "--out", str(tmp_path / "ck1")])
+    rows = [x for x in ck.read_text().splitlines() if x]
+    ck.write_text("\n".join(rows[:5]) + "\n" + rows[5][:20])
+    rq3.main([*argv, "--out", str(tmp_path / "ck2")])
+    got = {(r["code"], r["variant"]): r["verdict"] for r in csv.DictReader((tmp_path / "ck2" / "verdicts.csv").open())}
+    assert got == together
+    assert len({(n, v) for x in ck.read_text().splitlines() if x and x != rows[5][:20]
+                for n, o in [json.loads(x)] for v in o}) == 2 * len(ABLATIONS)
+
+
+@pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="needs SIGALRM")
+def test_a_variant_over_its_limit_is_reported_as_a_timeout(tmp_path, monkeypatch):
+    def slow(*_, **__):
+        try:
+            time.sleep(30)
+        except Exception:  # the limit must get through handlers like this one
+            pass
+
+    monkeypatch.setattr("pipeline.run_batch.resolve", slow)
+    t0 = time.monotonic()
+    assert rq3._one((str(tmp_path), "sha3_a", frozenset(), ["full", "K=64"], 0.2)) == (
+        "sha3_a", {"full": "timeout", "K=64": "timeout"})
+    assert time.monotonic() - t0 < 5

@@ -134,7 +134,7 @@ for key, c in CH.items():
         for v, m in var.items():
             tr = Counter(f"{full[k]}->{x}" for k, x in m.items() if k in full and full[k] != x)
             abl[v] = {"changed": sum(tr.values()), "transitions": dict(tr), "counts": rq3[v]["codes"],
-                      "malicious_allowed": rq3[v]["malicious_allowed"]}
+                      "malicious_allowed": rq3[v]["malicious_allowed"], "timed_out": rq3[v].get("timed_out", 0)}
         o["rq3_ablation"] = {"full_counts": f["codes"], "full_malicious_allowed": f["malicious_allowed"], "variants": abl}
     else:
         missing.append(f"{key}: rq3 summary")
