@@ -1,0 +1,4588 @@
+{
+ "generated": "2026-12-25",
+ "chains": {
+  "op": {
+   "n_codes": 1298,
+   "verdict_codes": {
+    "block": 1109,
+    "undecided": 142,
+    "allow": 47
+   },
+   "verdict_units_with_empty_code": {
+    "block": 1208,
+    "undecided": 142,
+    "allow": 47
+   },
+   "reject_pct_codes": 96.38,
+   "block_only_pct_codes": 85.44,
+   "by_verdict_delegates_auths_accounts": {
+    "undecided": {
+     "delegates": 167,
+     "authorizations": 138688,
+     "accounts": 95094
+    },
+    "revocation": {
+     "delegates": 1,
+     "authorizations": 202937,
+     "accounts": 101777
+    },
+    "allow": {
+     "delegates": 51,
+     "authorizations": 58753,
+     "accounts": 43611
+    },
+    "block": {
+     "delegates": 1208,
+     "authorizations": 15419562,
+     "accounts": 2632020
+    },
+    "block_empty_code": {
+     "delegates": 99,
+     "authorizations": 1623421,
+     "accounts": 1049409
+    }
+   },
+   "revocations": {
+    "delegates": 1,
+    "authorizations": 202937,
+    "accounts": 101777
+   },
+   "empty_code": {
+    "delegates": 99,
+    "authorizations": 1623421,
+    "accounts": 1049409,
+    "with_code_on_other_chain": {
+     "1": 41,
+     "56": 38,
+     "8453": 52,
+     "42161": 50
+    },
+    "with_code_on_any_other_chain": 66,
+    "no_code_anywhere_checked": 33
+   },
+   "undecided_reasons": {
+    "sigw": 49,
+    "cst_contract_caller": 68,
+    "module": 1,
+    "dynamic": 3,
+    "StorSel": 2,
+    "module_validation": 9,
+    "top": 4,
+    "other": 6
+   },
+   "call_string_mode": {
+    "call_strings": 724,
+    "no_private_calls": 567,
+    "call_strings+shared": 6,
+    "safety_net": 1
+   },
+   "block_range": [
+    135604546,
+    157606713
+   ],
+   "commits": [
+    "4c5825a"
+   ],
+   "verdict_codes_before_m5": {
+    "block": 1109,
+    "allow": 47,
+    "undecided": 142
+   },
+   "allow_to_undecided_by_m5": 0,
+   "m5": {
+    "codes": 47,
+    "errors": 0,
+    "executed_edges": 3526,
+    "missing": 0,
+    "codes_with_missing": 0,
+    "false_alarms_of_the_first_projection": {
+     "synthesized block": 13
+    },
+    "executed_blocks_absent_from_graph": 0,
+    "codes_with_absent_blocks": 0
+   },
+   "block_reason_kinds_codes": {
+    "unauthorized effect": 1062,
+    "unauthorized answer": 108
+   },
+   "block_audit": {
+    "classes": {
+     "drainer": 593,
+     "unguarded_bot": 213,
+     "guarded_partial": 233,
+     "origin_guarded": 15,
+     "const_operator": 55
+    },
+    "effect_kinds_codes": {
+     "value_call": 856,
+     "balance_drain": 532,
+     "token_op": 464,
+     "selfdestruct": 22,
+     "delegatecall": 57,
+     "create": 33,
+     "origin_guard": 110,
+     "const_operator": 442
+    },
+    "token_ops": {
+     "": 645,
+     "transfer": 355,
+     "transfer|transferFrom": 67,
+     "safeTransferFrom|safeTransferFrom1155|transfer": 13,
+     "safeTransferFrom1155|transfer|transferFrom": 11,
+     "safeTransferFrom|safeTransferFrom1155|transfer|transferFrom": 5,
+     "transferFrom": 3,
+     "setApprovalForAll|transfer": 3
+    }
+   },
+   "labeled": {
+    "malicious": {
+     "block": 103
+    },
+    "benign": {
+     "allow": 2,
+     "block": 6,
+     "undecided": 1
+    }
+   },
+   "rq3_ablation": {
+    "full_counts": {
+     "block": 1109,
+     "allow": 47,
+     "undecided": 142
+    },
+    "full_malicious_allowed": 0,
+    "variants": {
+     "no self context": {
+      "changed": 4,
+      "transitions": {
+       "block->allow": 4
+      },
+      "counts": {
+       "block": 1105,
+       "allow": 51,
+       "undecided": 142
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "trusted entry point, no composition": {
+      "changed": 2,
+      "transitions": {
+       "block->allow": 2
+      },
+      "counts": {
+       "block": 1107,
+       "allow": 49,
+       "undecided": 142
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no validation composition": {
+      "changed": 10,
+      "transitions": {
+       "allow->block": 8,
+       "undecided->block": 2
+      },
+      "counts": {
+       "block": 1119,
+       "undecided": 140,
+       "allow": 39
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no writer closure": {
+      "changed": 32,
+      "transitions": {
+       "block->undecided": 12,
+       "block->allow": 14,
+       "undecided->allow": 6
+      },
+      "counts": {
+       "block": 1083,
+       "allow": 67,
+       "undecided": 148
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no nonzero check on signers": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "block": 1109,
+       "allow": 47,
+       "undecided": 142
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no digest check": {
+      "changed": 57,
+      "transitions": {
+       "undecided->allow": 51,
+       "block->allow": 6
+      },
+      "counts": {
+       "block": 1103,
+       "allow": 104,
+       "undecided": 91
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no context check": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "block": 1109,
+       "allow": 47,
+       "undecided": 142
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no proxy resolution": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "block": 1109,
+       "allow": 47,
+       "undecided": 142
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no path classes": {
+      "changed": 19,
+      "transitions": {
+       "allow->block": 9,
+       "undecided->block": 10
+      },
+      "counts": {
+       "block": 1128,
+       "undecided": 132,
+       "allow": 38
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no guard lifting": {
+      "changed": 6,
+      "transitions": {
+       "undecided->block": 6
+      },
+      "counts": {
+       "block": 1115,
+       "allow": 47,
+       "undecided": 136
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no call strings": {
+      "changed": 35,
+      "transitions": {
+       "allow->block": 10,
+       "undecided->block": 25
+      },
+      "counts": {
+       "block": 1144,
+       "undecided": 117,
+       "allow": 37
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=1": {
+      "changed": 19,
+      "transitions": {
+       "allow->block": 9,
+       "undecided->block": 10
+      },
+      "counts": {
+       "block": 1128,
+       "undecided": 132,
+       "allow": 38
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=4": {
+      "changed": 2,
+      "transitions": {
+       "allow->block": 2
+      },
+      "counts": {
+       "block": 1111,
+       "undecided": 142,
+       "allow": 45
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=64": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "block": 1109,
+       "allow": 47,
+       "undecided": 142
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no T_c": {
+      "changed": 67,
+      "transitions": {
+       "undecided->block": 67
+      },
+      "counts": {
+       "block": 1176,
+       "allow": 47,
+       "undecided": 75
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no mem": {
+      "changed": 1,
+      "transitions": {
+       "allow->block": 1
+      },
+      "counts": {
+       "block": 1110,
+       "allow": 46,
+       "undecided": 142
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no phi pruning": {
+      "changed": 1,
+      "transitions": {
+       "undecided->block": 1
+      },
+      "counts": {
+       "block": 1110,
+       "allow": 47,
+       "undecided": 141
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no ERC-1271 effect": {
+      "changed": 53,
+      "transitions": {
+       "block->undecided": 44,
+       "block->allow": 3,
+       "undecided->allow": 6
+      },
+      "counts": {
+       "block": 1062,
+       "allow": 56,
+       "undecided": 180
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     }
+    }
+   },
+   "monthly": [
+    {
+     "month": "2025-05",
+     "auths": 1465754,
+     "revocations": 73,
+     "frac_block": 0.9936,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0064,
+     "frac_allow": 0.0,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-06",
+     "auths": 4881784,
+     "revocations": 184,
+     "frac_block": 0.679,
+     "frac_block_empty_code": 0.3201,
+     "frac_undecided": 0.0009,
+     "frac_allow": 0.0001,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-07",
+     "auths": 2139024,
+     "revocations": 284,
+     "frac_block": 0.9674,
+     "frac_block_empty_code": 0.0284,
+     "frac_undecided": 0.0022,
+     "frac_allow": 0.0019,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-08",
+     "auths": 1636870,
+     "revocations": 487,
+     "frac_block": 0.9954,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0027,
+     "frac_allow": 0.0018,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-09",
+     "auths": 208585,
+     "revocations": 3721,
+     "frac_block": 0.9743,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.0164,
+     "frac_allow": 0.0092,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-10",
+     "auths": 2314750,
+     "revocations": 710,
+     "frac_block": 0.9973,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0015,
+     "frac_allow": 0.0012,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-11",
+     "auths": 286923,
+     "revocations": 18719,
+     "frac_block": 0.9747,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0127,
+     "frac_allow": 0.0126,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-12",
+     "auths": 76377,
+     "revocations": 785,
+     "frac_block": 0.8882,
+     "frac_block_empty_code": 0.0002,
+     "frac_undecided": 0.0391,
+     "frac_allow": 0.0725,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-01",
+     "auths": 2204254,
+     "revocations": 2399,
+     "frac_block": 0.9958,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0018,
+     "frac_allow": 0.0024,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-02",
+     "auths": 920408,
+     "revocations": 4674,
+     "frac_block": 0.9915,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0032,
+     "frac_allow": 0.0053,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-03",
+     "auths": 127028,
+     "revocations": 12356,
+     "frac_block": 0.9172,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0243,
+     "frac_allow": 0.0585,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-04",
+     "auths": 34713,
+     "revocations": 2919,
+     "frac_block": 0.7554,
+     "frac_block_empty_code": 0.0002,
+     "frac_undecided": 0.0872,
+     "frac_allow": 0.1572,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-05",
+     "auths": 93625,
+     "revocations": 33630,
+     "frac_block": 0.6575,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.3059,
+     "frac_allow": 0.0364,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-06",
+     "auths": 50190,
+     "revocations": 5974,
+     "frac_block": 0.783,
+     "frac_block_empty_code": 0.0003,
+     "frac_undecided": 0.156,
+     "frac_allow": 0.0607,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-07",
+     "auths": 218070,
+     "revocations": 22775,
+     "frac_block": 0.9241,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.066,
+     "frac_allow": 0.0099,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-08",
+     "auths": 119446,
+     "revocations": 23894,
+     "frac_block": 0.8226,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.1521,
+     "frac_allow": 0.0252,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-09",
+     "auths": 462386,
+     "revocations": 69338,
+     "frac_block": 0.9508,
+     "frac_block_empty_code": 0.0002,
+     "frac_undecided": 0.0429,
+     "frac_allow": 0.0062,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-10",
+     "auths": 237,
+     "revocations": 15,
+     "frac_block": 0.3376,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.6287,
+     "frac_allow": 0.0338,
+     "frac_missing": 0.0
+    }
+   ],
+   "e2_real": {
+    "allow": {
+     "tested": 47,
+     "effect": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "undecided_by_m5": {},
+    "undecided_by_dead_end": {},
+    "block": {
+     "tested": 103,
+     "effect": 37,
+     "value_moved": 5,
+     "flagged_pc": 34,
+     "mode_guided": 30,
+     "mode_random": 7
+    },
+    "budget_allow_random": 20000,
+    "budget_block_random": 2000,
+    "calls_per_code_median": 2216,
+    "calls_to_first_effect_hist": {
+     "<=10": 2,
+     "<=50": 10,
+     "<=2": 3,
+     "<=100": 3,
+     "<=500": 3,
+     "<=1": 6,
+     "<=5": 2,
+     "<=5000": 2,
+     "<=20": 3,
+     "<=200": 1,
+     "<=1000": 2
+    },
+    "calls_to_first_effect_median": 25
+   },
+   "_extra": {
+    "analysis_ge_30s": 0,
+    "safety_net": 1,
+    "call_strings_share": 0.5624,
+    "decompile_errors": null,
+    "results_commits": {
+     "4c5825a": 1298
+    },
+    "rq3_mtime": 1798146253.308335
+   },
+   "perf": {
+    "analysis_ms": {
+     "n": 1298,
+     "p50": 21.66,
+     "p90": 283.24,
+     "p99": 1851.62,
+     "max": 20413.99,
+     "log_hist": {
+      "edges": [
+       0.97,
+       1.5956,
+       2.6247,
+       4.3176,
+       7.1024,
+       11.6832,
+       19.2185,
+       31.6138,
+       52.0037,
+       85.5445,
+       140.7181,
+       231.4769,
+       380.7724,
+       626.3589,
+       1030.3412,
+       1694.8796,
+       2788.025,
+       4586.2157,
+       7544.1842,
+       12409.9517,
+       20413.99
+      ],
+      "counts": [
+       10,
+       30,
+       77,
+       134,
+       208,
+       156,
+       120,
+       113,
+       107,
+       102,
+       80,
+       58,
+       52,
+       23,
+       12,
+       11,
+       3,
+       1,
+       0,
+       1
+      ]
+     }
+    },
+    "decompile_s": {
+     "n": 1298,
+     "p50": 2.6947739124298096,
+     "p90": 8.387756109237671,
+     "p99": 67.57119297981262,
+     "max": 105.50025963783264,
+     "log_hist": {
+      "edges": [
+       1.5329,
+       1.8941,
+       2.3404,
+       2.8918,
+       3.5732,
+       4.4151,
+       5.4554,
+       6.7409,
+       8.3292,
+       10.2918,
+       12.7169,
+       15.7133,
+       19.4158,
+       23.9907,
+       29.6435,
+       36.6283,
+       45.2589,
+       55.9231,
+       69.1001,
+       85.382,
+       105.5003
+      ],
+      "counts": [
+       123,
+       267,
+       329,
+       186,
+       99,
+       59,
+       64,
+       38,
+       24,
+       16,
+       26,
+       14,
+       6,
+       5,
+       6,
+       4,
+       9,
+       12,
+       9,
+       2
+      ]
+     }
+    },
+    "client_s": {
+     "p50": 0.12122130393981934,
+     "p90": 1.120199203491211,
+     "max": 70.97606253623962
+    },
+    "gigahorse_client_timeouts": 0,
+    "codes_no_graph": 0,
+    "bytecode_bytes": {
+     "p50": 2442,
+     "max": 24563,
+     "hist": {
+      "<=1000": 157,
+      "<=2000": 257,
+      "<=4000": 465,
+      "<=8000": 221,
+      "<=12000": 107,
+      "<=16000": 29,
+      "<=24576": 62
+     }
+    },
+    "analysis_ms_median_by_size": {
+     "<=1000": 4.18,
+     "<=2000": 7.47,
+     "<=4000": 19.25,
+     "<=8000": 66.03,
+     "<=12000": 138.66,
+     "<=16000": 412.4,
+     "<=24576": 621.27
+    },
+    "call_string_fallback_codes": 568,
+    "call_string_fallback_reasons": {
+     "no_private_calls": 567,
+     "safety_net": 1
+    }
+   },
+   "_label_columns": [
+    "code_hash",
+    "label",
+    "sources",
+    "addresses",
+    "conflict"
+   ],
+   "n_accounts_delegated": 2819230,
+   "n_authorizations_nonrevocation": 17240424,
+   "n_accounts_delegated_note": "approx_count_distinct (HyperLogLog, ~2% error)",
+   "top10_codes_by_accounts": [
+    {
+     "family": "malicious (malicious)",
+     "code": "b7d01467e6",
+     "verdict": "block",
+     "accounts": 1969783,
+     "authorizations": 8999862
+    },
+    {
+     "family": "unlabeled#1",
+     "code": "nocode",
+     "verdict": "block_empty_code",
+     "accounts": 1070040,
+     "authorizations": 1623421
+    },
+    {
+     "family": "benign (benign)",
+     "code": "69b818541e",
+     "verdict": "block",
+     "accounts": 311870,
+     "authorizations": 347555
+    },
+    {
+     "family": "unlabeled#2",
+     "code": "23d23fa9f5",
+     "verdict": "block",
+     "accounts": 193418,
+     "authorizations": 371497
+    },
+    {
+     "family": "unlabeled#3",
+     "code": "24e86a9f9b",
+     "verdict": "block",
+     "accounts": 70336,
+     "authorizations": 337811
+    },
+    {
+     "family": "benign (benign)",
+     "code": "45be89b546",
+     "verdict": "block",
+     "accounts": 58831,
+     "authorizations": 59207
+    },
+    {
+     "family": "unlabeled#4",
+     "code": "1a48ad5c5f",
+     "verdict": "block",
+     "accounts": 49541,
+     "authorizations": 90500
+    },
+    {
+     "family": "unlabeled#5",
+     "code": "90aca2f254",
+     "verdict": "block",
+     "accounts": 39177,
+     "authorizations": 53566
+    },
+    {
+     "family": "unlabeled#6",
+     "code": "a4c00416b2",
+     "verdict": "block",
+     "accounts": 37344,
+     "authorizations": 44434
+    },
+    {
+     "family": "unlabeled#7",
+     "code": "9f29ddbe11",
+     "verdict": "block",
+     "accounts": 36901,
+     "authorizations": 51859
+    }
+   ],
+   "balance_weighted": null,
+   "allow_nonvendor": {
+    "chain": 10,
+    "allow_codes": 47,
+    "allow_vendor_codes": 2,
+    "allow_nonvendor_codes": 45,
+    "allow_nonvendor_accounts": 7988,
+    "allow_nonvendor_pairs": 7999,
+    "allow_nonvendor_authorizations": 22914,
+    "note": "exact counts; unrecoverable signers left out",
+    "all_pairs": 4431158
+   }
+  },
+  "arb": {
+   "n_codes": 1973,
+   "verdict_codes": {
+    "block": 1533,
+    "undecided": 309,
+    "allow": 131
+   },
+   "verdict_units_with_empty_code": {
+    "block": 1659,
+    "undecided": 309,
+    "allow": 131
+   },
+   "reject_pct_codes": 93.36,
+   "block_only_pct_codes": 77.7,
+   "by_verdict_delegates_auths_accounts": {
+    "undecided": {
+     "delegates": 373,
+     "authorizations": 1781100,
+     "accounts": 1621021
+    },
+    "allow": {
+     "delegates": 142,
+     "authorizations": 618594,
+     "accounts": 513252
+    },
+    "revocation": {
+     "delegates": 1,
+     "authorizations": 118170,
+     "accounts": 73027
+    },
+    "block": {
+     "delegates": 1708,
+     "authorizations": 11227777,
+     "accounts": 2634970
+    },
+    "block_empty_code": {
+     "delegates": 126,
+     "authorizations": 5792,
+     "accounts": 3424
+    }
+   },
+   "revocations": {
+    "delegates": 1,
+    "authorizations": 118170,
+    "accounts": 73027
+   },
+   "empty_code": {
+    "delegates": 126,
+    "authorizations": 5792,
+    "accounts": 3424,
+    "with_code_on_other_chain": {
+     "1": 40,
+     "10": 17,
+     "56": 29,
+     "8453": 33
+    },
+    "with_code_on_any_other_chain": 70,
+    "no_code_anywhere_checked": 56
+   },
+   "undecided_reasons": {
+    "cst_contract_caller": 151,
+    "StorSel": 6,
+    "sigw": 109,
+    "dynamic": 6,
+    "top": 11,
+    "other": 6,
+    "module_validation": 15,
+    "module": 5
+   },
+   "call_string_mode": {
+    "no_private_calls": 826,
+    "call_strings": 1132,
+    "safety_net": 9,
+    "call_strings+shared": 6
+   },
+   "block_range": [
+    348448913,
+    510496842
+   ],
+   "commits": [
+    "4c5825a"
+   ],
+   "verdict_codes_before_m5": {
+    "block": 1533,
+    "undecided": 309,
+    "allow": 131
+   },
+   "allow_to_undecided_by_m5": 0,
+   "m5": {
+    "codes": 131,
+    "errors": 0,
+    "executed_edges": 7483,
+    "missing": 0,
+    "codes_with_missing": 0,
+    "false_alarms_of_the_first_projection": {
+     "synthesized block": 26,
+     "clone of a halting block": 4,
+     "direct": 1
+    },
+    "executed_blocks_absent_from_graph": 0,
+    "codes_with_absent_blocks": 0
+   },
+   "block_reason_kinds_codes": {
+    "unauthorized effect": 1512,
+    "unauthorized answer": 94
+   },
+   "block_audit": {
+    "classes": {
+     "drainer": 849,
+     "guarded_partial": 433,
+     "origin_guarded": 20,
+     "unguarded_bot": 159,
+     "const_operator": 70
+    },
+    "effect_kinds_codes": {
+     "value_call": 1337,
+     "balance_drain": 789,
+     "token_op": 738,
+     "selfdestruct": 43,
+     "delegatecall": 81,
+     "create": 36,
+     "origin_guard": 210,
+     "const_operator": 670
+    },
+    "token_ops": {
+     "": 793,
+     "transfer": 567,
+     "transfer|transferFrom": 90,
+     "safeTransferFrom1155|transfer|transferFrom": 26,
+     "safeTransferFrom|safeTransferFrom1155|transfer": 22,
+     "safeTransferFrom|safeTransferFrom1155|transfer|transferFrom": 9,
+     "transferFrom": 7,
+     "safeTransferFrom|transfer": 3
+    }
+   },
+   "labeled": {
+    "malicious": {
+     "block": 55,
+     "undecided": 1
+    },
+    "benign": {
+     "block": 7,
+     "allow": 2,
+     "undecided": 1
+    }
+   },
+   "rq3_ablation": {
+    "full_counts": {
+     "undecided": 311,
+     "allow": 131,
+     "block": 1531
+    },
+    "full_malicious_allowed": 0,
+    "variants": {
+     "no self context": {
+      "changed": 8,
+      "transitions": {
+       "block->allow": 7,
+       "undecided->allow": 1
+      },
+      "counts": {
+       "undecided": 310,
+       "allow": 139,
+       "block": 1524
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "trusted entry point, no composition": {
+      "changed": 6,
+      "transitions": {
+       "block->allow": 5,
+       "undecided->allow": 1
+      },
+      "counts": {
+       "undecided": 310,
+       "allow": 137,
+       "block": 1526
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no validation composition": {
+      "changed": 25,
+      "transitions": {
+       "allow->block": 21,
+       "undecided->block": 4
+      },
+      "counts": {
+       "undecided": 307,
+       "allow": 110,
+       "block": 1556
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no writer closure": {
+      "changed": 63,
+      "transitions": {
+       "block->undecided": 27,
+       "block->allow": 31,
+       "undecided->allow": 5
+      },
+      "counts": {
+       "undecided": 333,
+       "allow": 167,
+       "block": 1473
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no nonzero check on signers": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 311,
+       "allow": 131,
+       "block": 1531
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no digest check": {
+      "changed": 123,
+      "transitions": {
+       "undecided->allow": 115,
+       "block->allow": 8
+      },
+      "counts": {
+       "undecided": 196,
+       "allow": 254,
+       "block": 1523
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no context check": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 311,
+       "allow": 131,
+       "block": 1531
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no proxy resolution": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 311,
+       "allow": 131,
+       "block": 1531
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no path classes": {
+      "changed": 34,
+      "transitions": {
+       "allow->block": 21,
+       "undecided->block": 13
+      },
+      "counts": {
+       "undecided": 298,
+       "allow": 110,
+       "block": 1565
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no guard lifting": {
+      "changed": 17,
+      "transitions": {
+       "undecided->block": 17
+      },
+      "counts": {
+       "undecided": 294,
+       "allow": 131,
+       "block": 1548
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no call strings": {
+      "changed": 86,
+      "transitions": {
+       "undecided->block": 68,
+       "allow->block": 18
+      },
+      "counts": {
+       "undecided": 243,
+       "allow": 113,
+       "block": 1617
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=1": {
+      "changed": 34,
+      "transitions": {
+       "allow->block": 21,
+       "undecided->block": 13
+      },
+      "counts": {
+       "undecided": 298,
+       "allow": 110,
+       "block": 1565
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=4": {
+      "changed": 7,
+      "transitions": {
+       "allow->block": 6,
+       "undecided->block": 1
+      },
+      "counts": {
+       "undecided": 310,
+       "allow": 125,
+       "block": 1538
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=64": {
+      "changed": 7,
+      "transitions": {
+       "allow->undecided": 7
+      },
+      "counts": {
+       "undecided": 318,
+       "block": 1531,
+       "allow": 124
+      },
+      "malicious_allowed": 0,
+      "timed_out": 7
+     },
+     "no T_c": {
+      "changed": 139,
+      "transitions": {
+       "undecided->block": 139
+      },
+      "counts": {
+       "undecided": 172,
+       "allow": 131,
+       "block": 1670
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no mem": {
+      "changed": 8,
+      "transitions": {
+       "allow->block": 6,
+       "undecided->block": 1,
+       "allow->undecided": 1
+      },
+      "counts": {
+       "undecided": 311,
+       "allow": 124,
+       "block": 1538
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no phi pruning": {
+      "changed": 1,
+      "transitions": {
+       "undecided->block": 1
+      },
+      "counts": {
+       "undecided": 310,
+       "allow": 131,
+       "block": 1532
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no ERC-1271 effect": {
+      "changed": 27,
+      "transitions": {
+       "block->undecided": 13,
+       "block->allow": 8,
+       "undecided->allow": 6
+      },
+      "counts": {
+       "undecided": 318,
+       "allow": 145,
+       "block": 1510
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     }
+    }
+   },
+   "monthly": [
+    {
+     "month": "2025-06",
+     "auths": 1107819,
+     "revocations": 54,
+     "frac_block": 0.9898,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0097,
+     "frac_allow": 0.0005,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-07",
+     "auths": 1129224,
+     "revocations": 138,
+     "frac_block": 0.9735,
+     "frac_block_empty_code": 0.0006,
+     "frac_undecided": 0.0154,
+     "frac_allow": 0.0105,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-08",
+     "auths": 735014,
+     "revocations": 6851,
+     "frac_block": 0.9605,
+     "frac_block_empty_code": 0.004,
+     "frac_undecided": 0.0187,
+     "frac_allow": 0.0168,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-09",
+     "auths": 1847118,
+     "revocations": 4169,
+     "frac_block": 0.9847,
+     "frac_block_empty_code": 0.0003,
+     "frac_undecided": 0.0078,
+     "frac_allow": 0.0072,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-10",
+     "auths": 922062,
+     "revocations": 1796,
+     "frac_block": 0.9639,
+     "frac_block_empty_code": 0.0014,
+     "frac_undecided": 0.0175,
+     "frac_allow": 0.0173,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-11",
+     "auths": 423944,
+     "revocations": 48091,
+     "frac_block": 0.9355,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0418,
+     "frac_allow": 0.0227,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-12",
+     "auths": 224162,
+     "revocations": 3112,
+     "frac_block": 0.8463,
+     "frac_block_empty_code": 0.0002,
+     "frac_undecided": 0.1034,
+     "frac_allow": 0.0501,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-01",
+     "auths": 321196,
+     "revocations": 7948,
+     "frac_block": 0.7973,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.0928,
+     "frac_allow": 0.1098,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-02",
+     "auths": 712981,
+     "revocations": 12445,
+     "frac_block": 0.9005,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.0591,
+     "frac_allow": 0.0402,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-03",
+     "auths": 2337714,
+     "revocations": 10373,
+     "frac_block": 0.9676,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.0197,
+     "frac_allow": 0.0126,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-04",
+     "auths": 307210,
+     "revocations": 2831,
+     "frac_block": 0.8114,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.1276,
+     "frac_allow": 0.0609,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-05",
+     "auths": 614797,
+     "revocations": 5346,
+     "frac_block": 0.2326,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.3613,
+     "frac_allow": 0.406,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-06",
+     "auths": 550356,
+     "revocations": 3203,
+     "frac_block": 0.3622,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.4658,
+     "frac_allow": 0.172,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-07",
+     "auths": 527249,
+     "revocations": 2654,
+     "frac_block": 0.2236,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.6817,
+     "frac_allow": 0.0947,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-08",
+     "auths": 434781,
+     "revocations": 4101,
+     "frac_block": 0.2096,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.7478,
+     "frac_allow": 0.0426,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-09",
+     "auths": 1434373,
+     "revocations": 5001,
+     "frac_block": 0.7464,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.2405,
+     "frac_allow": 0.0131,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-10",
+     "auths": 3263,
+     "revocations": 57,
+     "frac_block": 0.1903,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.7735,
+     "frac_allow": 0.0362,
+     "frac_missing": 0.0
+    }
+   ],
+   "e2_real": {
+    "allow": {
+     "tested": 131,
+     "effect": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "undecided_by_m5": {},
+    "undecided_by_dead_end": {},
+    "block": {
+     "tested": 103,
+     "effect": 33,
+     "value_moved": 7,
+     "flagged_pc": 27,
+     "mode_random": 10,
+     "mode_guided": 23
+    },
+    "budget_allow_random": 20000,
+    "budget_block_random": 2000,
+    "calls_per_code_median": 20000,
+    "calls_to_first_effect_hist": {
+     "<=5000": 3,
+     "<=100": 3,
+     "<=1": 8,
+     "<=2": 3,
+     "<=50": 4,
+     "<=500": 6,
+     "<=10": 3,
+     "<=200": 1,
+     "<=2000": 1,
+     "<=20": 1
+    },
+    "calls_to_first_effect_median": 28
+   },
+   "_extra": {
+    "analysis_ge_30s": 7,
+    "safety_net": 9,
+    "call_strings_share": 0.5768,
+    "decompile_errors": null,
+    "results_commits": {
+     "4c5825a": 1973
+    },
+    "rq3_mtime": 1798146253.604934
+   },
+   "perf": {
+    "analysis_ms": {
+     "n": 1973,
+     "p50": 23.68,
+     "p90": 357.72,
+     "p99": 2521.48,
+     "max": 1853368.74,
+     "log_hist": {
+      "edges": [
+       0.86,
+       1.7831,
+       3.697,
+       7.6651,
+       15.8925,
+       32.9507,
+       68.3184,
+       141.6481,
+       293.6864,
+       608.9154,
+       1262.4964,
+       2617.6002,
+       5427.2082,
+       11252.5163,
+       23330.4341,
+       48372.2165,
+       100292.6617,
+       207942.0525,
+       431137.1986,
+       893899.4387,
+       1853368.74
+      ],
+      "counts": [
+       43,
+       102,
+       315,
+       339,
+       331,
+       273,
+       205,
+       127,
+       134,
+       55,
+       30,
+       9,
+       2,
+       1,
+       0,
+       0,
+       2,
+       0,
+       2,
+       3
+      ]
+     }
+    },
+    "decompile_s": {
+     "n": 1973,
+     "p50": 2.916123151779175,
+     "p90": 9.668231964111328,
+     "p99": 70.54666781425476,
+     "max": 120.16354179382324,
+     "log_hist": {
+      "edges": [
+       1.5352,
+       1.9092,
+       2.3743,
+       2.9527,
+       3.672,
+       4.5664,
+       5.6788,
+       7.0621,
+       8.7825,
+       10.9218,
+       13.5824,
+       16.891,
+       21.0056,
+       26.1225,
+       32.4859,
+       40.3993,
+       50.2405,
+       62.4789,
+       77.6986,
+       96.6258,
+       120.1635
+      ],
+      "counts": [
+       123,
+       415,
+       457,
+       291,
+       174,
+       124,
+       115,
+       63,
+       38,
+       42,
+       30,
+       10,
+       18,
+       28,
+       7,
+       5,
+       6,
+       17,
+       8,
+       2
+      ]
+     }
+    },
+    "client_s": {
+     "p50": 0.17080307006835938,
+     "p90": 1.174381971359253,
+     "max": 120.23088026046753
+    },
+    "gigahorse_client_timeouts": 0,
+    "codes_no_graph": 0,
+    "bytecode_bytes": {
+     "p50": 3134,
+     "max": 24540,
+     "hist": {
+      "<=1000": 149,
+      "<=2000": 362,
+      "<=4000": 692,
+      "<=8000": 419,
+      "<=12000": 160,
+      "<=16000": 71,
+      "<=24576": 120
+     }
+    },
+    "analysis_ms_median_by_size": {
+     "<=1000": 3.02,
+     "<=2000": 6.54,
+     "<=4000": 16.2,
+     "<=8000": 54.32,
+     "<=12000": 127.03,
+     "<=16000": 446.75,
+     "<=24576": 821.74
+    },
+    "call_string_fallback_codes": 835,
+    "call_string_fallback_reasons": {
+     "no_private_calls": 826,
+     "safety_net": 9
+    }
+   },
+   "_label_columns": [
+    "code_hash",
+    "label",
+    "sources",
+    "addresses",
+    "conflict"
+   ],
+   "n_accounts_delegated": 4600412,
+   "n_authorizations_nonrevocation": 13633263,
+   "n_accounts_delegated_note": "approx_count_distinct (HyperLogLog, ~2% error)",
+   "top10_codes_by_accounts": [
+    {
+     "family": "unlabeled#1",
+     "code": "c4ba0d9a0b",
+     "verdict": "block",
+     "accounts": 1523564,
+     "authorizations": 1518102
+    },
+    {
+     "family": "malicious (malicious)",
+     "code": "431db3ca28",
+     "verdict": "block",
+     "accounts": 1425596,
+     "authorizations": 1540581
+    },
+    {
+     "family": "unlabeled#2",
+     "code": "426a71a36d",
+     "verdict": "undecided",
+     "accounts": 527911,
+     "authorizations": 545156
+    },
+    {
+     "family": "benign (benign)",
+     "code": "69b818541e",
+     "verdict": "block",
+     "accounts": 494902,
+     "authorizations": 513128
+    },
+    {
+     "family": "unlabeled#3",
+     "code": "62c9170bd6",
+     "verdict": "allow",
+     "accounts": 321974,
+     "authorizations": 323359
+    },
+    {
+     "family": "benign (benign)",
+     "code": "5a2f9eedaf",
+     "verdict": "undecided",
+     "accounts": 239919,
+     "authorizations": 256950
+    },
+    {
+     "family": "unlabeled#4",
+     "code": "21f38522b2",
+     "verdict": "block",
+     "accounts": 210552,
+     "authorizations": 206260
+    },
+    {
+     "family": "unlabeled#5",
+     "code": "f05b359eea",
+     "verdict": "undecided",
+     "accounts": 141640,
+     "authorizations": 141408
+    },
+    {
+     "family": "unlabeled#6",
+     "code": "7947312bed",
+     "verdict": "undecided",
+     "accounts": 138291,
+     "authorizations": 139559
+    },
+    {
+     "family": "benign (benign)",
+     "code": "29c22d45bd",
+     "verdict": "allow",
+     "accounts": 125614,
+     "authorizations": 126973
+    }
+   ],
+   "balance_weighted": null,
+   "allow_nonvendor": {
+    "chain": 42161,
+    "allow_codes": 131,
+    "allow_vendor_codes": 2,
+    "allow_nonvendor_codes": 129,
+    "allow_nonvendor_accounts": 389656,
+    "allow_nonvendor_pairs": 390382,
+    "allow_nonvendor_authorizations": 491525,
+    "note": "exact counts; unrecoverable signers left out",
+    "all_pairs": 7077474
+   }
+  },
+  "base": {
+   "n_codes": 3868,
+   "verdict_codes": {
+    "undecided": 763,
+    "block": 2810,
+    "allow": 295
+   },
+   "verdict_units_with_empty_code": {
+    "undecided": 763,
+    "block": 3137,
+    "allow": 295
+   },
+   "reject_pct_codes": 92.37,
+   "block_only_pct_codes": 72.65,
+   "by_verdict_delegates_auths_accounts": {
+    "undecided": {
+     "delegates": 907,
+     "authorizations": 4408824,
+     "accounts": 3230118
+    },
+    "revocation": {
+     "delegates": 1,
+     "authorizations": 492979,
+     "accounts": 185930
+    },
+    "allow": {
+     "delegates": 348,
+     "authorizations": 612997,
+     "accounts": 526495
+    },
+    "block": {
+     "delegates": 3119,
+     "authorizations": 38654869,
+     "accounts": 8954647
+    },
+    "block_empty_code": {
+     "delegates": 327,
+     "authorizations": 200475,
+     "accounts": 128321
+    }
+   },
+   "revocations": {
+    "delegates": 1,
+    "authorizations": 492979,
+    "accounts": 185930
+   },
+   "empty_code": {
+    "delegates": 327,
+    "authorizations": 200475,
+    "accounts": 128321,
+    "with_code_on_other_chain": {
+     "1": 63,
+     "10": 29,
+     "56": 53,
+     "42161": 40
+    },
+    "with_code_on_any_other_chain": 111,
+    "no_code_anywhere_checked": 216
+   },
+   "undecided_reasons": {
+    "sigw": 267,
+    "cst_contract_caller": 327,
+    "other": 50,
+    "module": 26,
+    "module_validation": 21,
+    "dynamic": 12,
+    "top": 51,
+    "StorSel": 9
+   },
+   "call_string_mode": {
+    "no_private_calls": 1710,
+    "call_strings": 2117,
+    "safety_net": 25,
+    "call_strings+shared": 16
+   },
+   "block_range": [
+    30008870,
+    52011724
+   ],
+   "commits": [
+    "4c5825a"
+   ],
+   "verdict_codes_before_m5": {
+    "undecided": 763,
+    "block": 2810,
+    "allow": 295
+   },
+   "allow_to_undecided_by_m5": 0,
+   "m5": {
+    "codes": 297,
+    "errors": 0,
+    "executed_edges": 19431,
+    "missing": 0,
+    "codes_with_missing": 0,
+    "false_alarms_of_the_first_projection": {
+     "synthesized block": 36,
+     "direct": 2
+    },
+    "executed_blocks_absent_from_graph": 0,
+    "codes_with_absent_blocks": 0
+   },
+   "block_reason_kinds_codes": {
+    "unauthorized effect": 2773,
+    "unauthorized answer": 137
+   },
+   "block_audit": {
+    "classes": {
+     "guarded_partial": 806,
+     "unguarded_bot": 339,
+     "const_operator": 211,
+     "drainer": 1401,
+     "origin_guarded": 47
+    },
+    "effect_kinds_codes": {
+     "value_call": 2333,
+     "balance_drain": 1331,
+     "token_op": 1316,
+     "selfdestruct": 64,
+     "delegatecall": 168,
+     "create": 70,
+     "origin_guard": 327,
+     "const_operator": 1288
+    },
+    "token_ops": {
+     "": 1488,
+     "transfer": 986,
+     "transfer|transferFrom": 150,
+     "safeTransferFrom|safeTransferFrom1155|transfer": 53,
+     "setApprovalForAll|transfer": 28,
+     "safeTransferFrom1155|transfer|transferFrom": 22,
+     "transferFrom": 19,
+     "setApprovalForAll": 15
+    }
+   },
+   "labeled": {
+    "malicious": {
+     "block": 131,
+     "undecided": 4
+    },
+    "benign": {
+     "block": 6,
+     "undecided": 1,
+     "allow": 2
+    }
+   },
+   "rq3_ablation": {
+    "full_counts": {
+     "undecided": 769,
+     "block": 2804,
+     "allow": 295
+    },
+    "full_malicious_allowed": 0,
+    "variants": {
+     "no self context": {
+      "changed": 13,
+      "transitions": {
+       "block->allow": 4,
+       "undecided->allow": 8,
+       "block->undecided": 1
+      },
+      "counts": {
+       "undecided": 762,
+       "block": 2799,
+       "allow": 307
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "trusted entry point, no composition": {
+      "changed": 10,
+      "transitions": {
+       "block->allow": 10
+      },
+      "counts": {
+       "undecided": 769,
+       "block": 2794,
+       "allow": 305
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no validation composition": {
+      "changed": 30,
+      "transitions": {
+       "undecided->block": 10,
+       "allow->block": 20
+      },
+      "counts": {
+       "undecided": 759,
+       "block": 2834,
+       "allow": 275
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no writer closure": {
+      "changed": 114,
+      "transitions": {
+       "block->undecided": 68,
+       "block->allow": 45,
+       "undecided->allow": 1
+      },
+      "counts": {
+       "undecided": 836,
+       "block": 2691,
+       "allow": 341
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no nonzero check on signers": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 769,
+       "block": 2804,
+       "allow": 295
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no digest check": {
+      "changed": 269,
+      "transitions": {
+       "undecided->allow": 264,
+       "block->allow": 5
+      },
+      "counts": {
+       "undecided": 505,
+       "block": 2799,
+       "allow": 564
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no context check": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 769,
+       "block": 2804,
+       "allow": 295
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no proxy resolution": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 769,
+       "block": 2804,
+       "allow": 295
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no path classes": {
+      "changed": 99,
+      "transitions": {
+       "allow->block": 37,
+       "undecided->block": 62
+      },
+      "counts": {
+       "undecided": 707,
+       "block": 2903,
+       "allow": 258
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no guard lifting": {
+      "changed": 33,
+      "transitions": {
+       "undecided->block": 32,
+       "allow->undecided": 1
+      },
+      "counts": {
+       "undecided": 738,
+       "block": 2836,
+       "allow": 294
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no call strings": {
+      "changed": 136,
+      "transitions": {
+       "allow->block": 37,
+       "undecided->block": 99
+      },
+      "counts": {
+       "undecided": 670,
+       "block": 2940,
+       "allow": 258
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=1": {
+      "changed": 98,
+      "transitions": {
+       "allow->block": 37,
+       "undecided->block": 61
+      },
+      "counts": {
+       "undecided": 708,
+       "block": 2902,
+       "allow": 258
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=4": {
+      "changed": 26,
+      "transitions": {
+       "allow->block": 17,
+       "undecided->block": 9
+      },
+      "counts": {
+       "undecided": 760,
+       "block": 2830,
+       "allow": 278
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=64": {
+      "changed": 1,
+      "transitions": {
+       "block->undecided": 1
+      },
+      "counts": {
+       "undecided": 770,
+       "block": 2803,
+       "allow": 295
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no T_c": {
+      "changed": 331,
+      "transitions": {
+       "undecided->block": 331
+      },
+      "counts": {
+       "undecided": 438,
+       "block": 3135,
+       "allow": 295
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no mem": {
+      "changed": 21,
+      "transitions": {
+       "allow->block": 18,
+       "undecided->block": 2,
+       "allow->undecided": 1
+      },
+      "counts": {
+       "undecided": 768,
+       "block": 2824,
+       "allow": 276
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no phi pruning": {
+      "changed": 7,
+      "transitions": {
+       "undecided->block": 7
+      },
+      "counts": {
+       "undecided": 762,
+       "block": 2811,
+       "allow": 295
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no ERC-1271 effect": {
+      "changed": 83,
+      "transitions": {
+       "block->undecided": 26,
+       "undecided->allow": 46,
+       "block->allow": 11
+      },
+      "counts": {
+       "undecided": 749,
+       "block": 2767,
+       "allow": 352
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     }
+    }
+   },
+   "monthly": [
+    {
+     "month": "2025-05",
+     "auths": 2788725,
+     "revocations": 330,
+     "frac_block": 0.9939,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.006,
+     "frac_allow": 0.0,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-06",
+     "auths": 4837202,
+     "revocations": 695,
+     "frac_block": 0.9959,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0038,
+     "frac_allow": 0.0003,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-07",
+     "auths": 6939100,
+     "revocations": 949,
+     "frac_block": 0.9958,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.003,
+     "frac_allow": 0.0011,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-08",
+     "auths": 653652,
+     "revocations": 8132,
+     "frac_block": 0.9508,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.04,
+     "frac_allow": 0.0091,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-09",
+     "auths": 1915676,
+     "revocations": 14339,
+     "frac_block": 0.9245,
+     "frac_block_empty_code": 0.0571,
+     "frac_undecided": 0.0151,
+     "frac_allow": 0.0032,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-10",
+     "auths": 2098676,
+     "revocations": 4186,
+     "frac_block": 0.9762,
+     "frac_block_empty_code": 0.0009,
+     "frac_undecided": 0.0189,
+     "frac_allow": 0.0041,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-11",
+     "auths": 1321217,
+     "revocations": 67500,
+     "frac_block": 0.9575,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.033,
+     "frac_allow": 0.0094,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-12",
+     "auths": 634169,
+     "revocations": 7657,
+     "frac_block": 0.8732,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.1127,
+     "frac_allow": 0.0141,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-01",
+     "auths": 1039194,
+     "revocations": 26521,
+     "frac_block": 0.8916,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0811,
+     "frac_allow": 0.0272,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-02",
+     "auths": 2829385,
+     "revocations": 114421,
+     "frac_block": 0.5425,
+     "frac_block_empty_code": 0.0003,
+     "frac_undecided": 0.4429,
+     "frac_allow": 0.0142,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-03",
+     "auths": 4400387,
+     "revocations": 31355,
+     "frac_block": 0.9595,
+     "frac_block_empty_code": 0.0021,
+     "frac_undecided": 0.0286,
+     "frac_allow": 0.0097,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-04",
+     "auths": 1214996,
+     "revocations": 29699,
+     "frac_block": 0.898,
+     "frac_block_empty_code": 0.003,
+     "frac_undecided": 0.0691,
+     "frac_allow": 0.0299,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-05",
+     "auths": 1231919,
+     "revocations": 103950,
+     "frac_block": 0.7897,
+     "frac_block_empty_code": 0.0043,
+     "frac_undecided": 0.1714,
+     "frac_allow": 0.0345,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-06",
+     "auths": 6594940,
+     "revocations": 40283,
+     "frac_block": 0.9698,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.0248,
+     "frac_allow": 0.0053,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-07",
+     "auths": 1301837,
+     "revocations": 7450,
+     "frac_block": 0.7164,
+     "frac_block_empty_code": 0.0425,
+     "frac_undecided": 0.2008,
+     "frac_allow": 0.0402,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-08",
+     "auths": 2638201,
+     "revocations": 22091,
+     "frac_block": 0.363,
+     "frac_block_empty_code": 0.0051,
+     "frac_undecided": 0.58,
+     "frac_allow": 0.0519,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-09",
+     "auths": 1423953,
+     "revocations": 13348,
+     "frac_block": 0.5996,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.2979,
+     "frac_allow": 0.1025,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-10",
+     "auths": 13936,
+     "revocations": 73,
+     "frac_block": 0.5631,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.3327,
+     "frac_allow": 0.1041,
+     "frac_missing": 0.0
+    }
+   ],
+   "e2_real": {
+    "allow": {
+     "tested": 295,
+     "effect": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "undecided_by_m5": {},
+    "undecided_by_dead_end": {
+     "tested": 2,
+     "effect": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "block": {
+     "tested": 104,
+     "effect": 39,
+     "value_moved": 3,
+     "flagged_pc": 37,
+     "mode_guided": 31,
+     "mode_random": 8
+    },
+    "budget_allow_random": 20000,
+    "budget_block_random": 2000,
+    "calls_per_code_median": 20000,
+    "calls_to_first_effect_hist": {
+     "<=5": 4,
+     "<=500": 5,
+     "<=50": 4,
+     "<=5000": 1,
+     "<=200": 5,
+     "<=1": 4,
+     "<=10": 3,
+     "<=20000": 2,
+     "<=20": 2,
+     "<=100": 2,
+     "<=2": 3,
+     "<=10000": 1,
+     "<=2000": 1,
+     "<=1000": 2
+    },
+    "calls_to_first_effect_median": 37
+   },
+   "_extra": {
+    "analysis_ge_30s": 0,
+    "safety_net": 25,
+    "call_strings_share": 0.5514,
+    "decompile_errors": null,
+    "results_commits": {
+     "4c5825a": 3868
+    },
+    "rq3_mtime": 1798146254.290917
+   },
+   "perf": {
+    "analysis_ms": {
+     "n": 3868,
+     "p50": 29.08,
+     "p90": 311.98,
+     "p99": 2058.41,
+     "max": 22596.25,
+     "log_hist": {
+      "edges": [
+       1.5,
+       2.4265,
+       3.9254,
+       6.3501,
+       10.2726,
+       16.618,
+       26.8828,
+       43.4883,
+       70.3508,
+       113.8064,
+       184.1043,
+       297.8249,
+       481.7906,
+       779.3914,
+       1260.8193,
+       2039.6239,
+       3299.494,
+       5337.5825,
+       8634.5928,
+       13968.1572,
+       22596.25
+      ],
+      "counts": [
+       94,
+       135,
+       309,
+       458,
+       451,
+       437,
+       382,
+       362,
+       334,
+       286,
+       215,
+       166,
+       114,
+       41,
+       44,
+       24,
+       5,
+       7,
+       3,
+       1
+      ]
+     }
+    },
+    "decompile_s": {
+     "n": 3868,
+     "p50": 2.913879156112671,
+     "p90": 9.893512725830078,
+     "p99": 74.98060655593872,
+     "max": 136.75601387023926,
+     "log_hist": {
+      "edges": [
+       1.4953,
+       1.874,
+       2.3488,
+       2.9437,
+       3.6895,
+       4.6241,
+       5.7954,
+       7.2635,
+       9.1035,
+       11.4096,
+       14.2998,
+       17.9223,
+       22.4623,
+       28.1524,
+       35.284,
+       44.222,
+       55.4243,
+       69.4643,
+       87.0609,
+       109.1151,
+       136.756
+      ],
+      "counts": [
+       304,
+       713,
+       924,
+       587,
+       394,
+       228,
+       180,
+       114,
+       71,
+       63,
+       55,
+       36,
+       27,
+       33,
+       12,
+       20,
+       54,
+       21,
+       25,
+       7
+      ]
+     }
+    },
+    "client_s": {
+     "p50": 0.17053556442260742,
+     "p90": 1.1247193813323975,
+     "max": 120.2246356010437
+    },
+    "gigahorse_client_timeouts": 0,
+    "codes_no_graph": 0,
+    "bytecode_bytes": {
+     "p50": 3124,
+     "max": 24565,
+     "hist": {
+      "<=1000": 429,
+      "<=2000": 706,
+      "<=4000": 1182,
+      "<=8000": 861,
+      "<=12000": 340,
+      "<=16000": 127,
+      "<=24576": 222
+     }
+    },
+    "analysis_ms_median_by_size": {
+     "<=1000": 3.95,
+     "<=2000": 8.15,
+     "<=4000": 20.88,
+     "<=8000": 60.33,
+     "<=12000": 149.46,
+     "<=16000": 276.3,
+     "<=24576": 576.33
+    },
+    "call_string_fallback_codes": 1735,
+    "call_string_fallback_reasons": {
+     "no_private_calls": 1710,
+     "safety_net": 25
+    }
+   },
+   "_label_columns": [
+    "code_hash",
+    "label",
+    "sources",
+    "addresses",
+    "conflict"
+   ],
+   "n_accounts_delegated": 12140713,
+   "n_authorizations_nonrevocation": 43877165,
+   "n_accounts_delegated_note": "approx_count_distinct (HyperLogLog, ~2% error)",
+   "top10_codes_by_accounts": [
+    {
+     "family": "malicious (malicious)",
+     "code": "b7d01467e6",
+     "verdict": "block",
+     "accounts": 3701560,
+     "authorizations": 11417978
+    },
+    {
+     "family": "unlabeled#1",
+     "code": "0fe22b64f2",
+     "verdict": "block",
+     "accounts": 3109990,
+     "authorizations": 3096844
+    },
+    {
+     "family": "conflict (conflict)",
+     "code": "d44345972c",
+     "verdict": "block",
+     "accounts": 2036920,
+     "authorizations": 2064640
+    },
+    {
+     "family": "unlabeled#2",
+     "code": "4827e39f5d",
+     "verdict": "undecided",
+     "accounts": 1241001,
+     "authorizations": 1241610
+    },
+    {
+     "family": "malicious (malicious)",
+     "code": "99f070d755",
+     "verdict": "block",
+     "accounts": 1044608,
+     "authorizations": 1520093
+    },
+    {
+     "family": "benign (benign)",
+     "code": "8db4ab37eb",
+     "verdict": "block",
+     "accounts": 693094,
+     "authorizations": 804192
+    },
+    {
+     "family": "benign (benign)",
+     "code": "29c22d45bd",
+     "verdict": "allow",
+     "accounts": 467912,
+     "authorizations": 496722
+    },
+    {
+     "family": "unlabeled#3",
+     "code": "bfe28c7c36",
+     "verdict": "block",
+     "accounts": 448137,
+     "authorizations": 456684
+    },
+    {
+     "family": "unlabeled#4",
+     "code": "2031b21d49",
+     "verdict": "block",
+     "accounts": 425042,
+     "authorizations": 2950739
+    },
+    {
+     "family": "benign (benign)",
+     "code": "77abdcb5be",
+     "verdict": "undecided",
+     "accounts": 381809,
+     "authorizations": 465414
+    }
+   ],
+   "balance_weighted": null,
+   "allow_nonvendor": {
+    "chain": 8453,
+    "allow_codes": 295,
+    "allow_vendor_codes": 2,
+    "allow_nonvendor_codes": 293,
+    "allow_nonvendor_accounts": 54342,
+    "allow_nonvendor_pairs": 54777,
+    "allow_nonvendor_authorizations": 112278,
+    "note": "exact counts; unrecoverable signers left out",
+    "all_pairs": 20024971
+   }
+  },
+  "eth": {
+   "n_codes": 6218,
+   "verdict_codes": {
+    "block": 4533,
+    "undecided": 1247,
+    "allow": 438
+   },
+   "verdict_units_with_empty_code": {
+    "block": 4922,
+    "undecided": 1247,
+    "allow": 438
+   },
+   "reject_pct_codes": 92.96,
+   "block_only_pct_codes": 72.9,
+   "by_verdict_delegates_auths_accounts": {
+    "undecided": {
+     "delegates": 1313,
+     "authorizations": 8342640,
+     "accounts": 7640619
+    },
+    "revocation": {
+     "delegates": 1,
+     "authorizations": 584989,
+     "accounts": 135481
+    },
+    "allow": {
+     "delegates": 472,
+     "authorizations": 458383,
+     "accounts": 380331
+    },
+    "block": {
+     "delegates": 5012,
+     "authorizations": 18318824,
+     "accounts": 4698594
+    },
+    "block_empty_code": {
+     "delegates": 389,
+     "authorizations": 7002,
+     "accounts": 2435
+    }
+   },
+   "revocations": {
+    "delegates": 1,
+    "authorizations": 584989,
+    "accounts": 135481
+   },
+   "empty_code": {
+    "delegates": 389,
+    "authorizations": 7002,
+    "accounts": 2435,
+    "with_code_on_other_chain": {
+     "10": 30,
+     "56": 82,
+     "8453": 71,
+     "42161": 55
+    },
+    "with_code_on_any_other_chain": 134,
+    "no_code_anywhere_checked": 255
+   },
+   "undecided_reasons": {
+    "cst_contract_caller": 761,
+    "other": 44,
+    "sigw": 226,
+    "top": 70,
+    "StorSel": 25,
+    "module_validation": 25,
+    "resolution": 35,
+    "module": 53,
+    "dynamic": 8
+   },
+   "call_string_mode": {
+    "no_private_calls": 3079,
+    "call_strings": 3027,
+    "unknown": 35,
+    "call_strings+shared": 26,
+    "safety_net": 50,
+    "cap": 1
+   },
+   "block_range": [
+    22431086,
+    26093737
+   ],
+   "commits": [
+    "4c5825a"
+   ],
+   "verdict_codes_before_m5": {
+    "block": 4533,
+    "undecided": 1247,
+    "allow": 438
+   },
+   "allow_to_undecided_by_m5": 0,
+   "m5": {
+    "codes": 438,
+    "errors": 0,
+    "executed_edges": 30058,
+    "missing": 0,
+    "codes_with_missing": 0,
+    "false_alarms_of_the_first_projection": {
+     "synthesized block": 55,
+     "direct": 6
+    },
+    "executed_blocks_absent_from_graph": 0,
+    "codes_with_absent_blocks": 0
+   },
+   "block_reason_kinds_codes": {
+    "unauthorized effect": 4500,
+    "unauthorized answer": 142
+   },
+   "block_audit": {
+    "classes": {
+     "unguarded_bot": 483,
+     "guarded_partial": 1046,
+     "drainer": 2423,
+     "const_operator": 454,
+     "origin_guarded": 122
+    },
+    "effect_kinds_codes": {
+     "value_call": 3798,
+     "balance_drain": 2254,
+     "token_op": 2228,
+     "selfdestruct": 97,
+     "delegatecall": 168,
+     "create": 120,
+     "origin_guard": 713,
+     "const_operator": 2264
+    },
+    "token_ops": {
+     "": 2300,
+     "transfer": 1722,
+     "transfer|transferFrom": 228,
+     "transferFrom": 68,
+     "safeTransferFrom|safeTransferFrom1155|transfer": 52,
+     "safeTransferFrom1155|transfer|transferFrom": 35,
+     "safeTransferFrom": 25,
+     "safeTransferFrom|transfer": 24
+    }
+   },
+   "labeled": {
+    "malicious": {
+     "block": 209,
+     "undecided": 5
+    },
+    "benign": {
+     "undecided": 1,
+     "block": 7,
+     "allow": 2
+    }
+   },
+   "rq3_ablation": {
+    "full_counts": {
+     "undecided": 1222,
+     "block": 4528,
+     "allow": 433
+    },
+    "full_malicious_allowed": 0,
+    "variants": {
+     "no self context": {
+      "changed": 13,
+      "transitions": {
+       "undecided->allow": 12,
+       "block->allow": 1
+      },
+      "counts": {
+       "undecided": 1210,
+       "block": 4527,
+       "allow": 446
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "trusted entry point, no composition": {
+      "changed": 8,
+      "transitions": {
+       "block->allow": 8
+      },
+      "counts": {
+       "undecided": 1222,
+       "block": 4520,
+       "allow": 441
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no validation composition": {
+      "changed": 29,
+      "transitions": {
+       "allow->block": 21,
+       "undecided->block": 8
+      },
+      "counts": {
+       "undecided": 1214,
+       "block": 4557,
+       "allow": 412
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no writer closure": {
+      "changed": 161,
+      "transitions": {
+       "block->undecided": 127,
+       "block->allow": 34
+      },
+      "counts": {
+       "undecided": 1349,
+       "block": 4367,
+       "allow": 467
+      },
+      "malicious_allowed": 2,
+      "timed_out": 0
+     },
+     "no nonzero check on signers": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 1222,
+       "block": 4528,
+       "allow": 433
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no digest check": {
+      "changed": 227,
+      "transitions": {
+       "undecided->allow": 223,
+       "block->allow": 3,
+       "block->undecided": 1
+      },
+      "counts": {
+       "undecided": 1000,
+       "block": 4524,
+       "allow": 659
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no context check": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 1222,
+       "block": 4528,
+       "allow": 433
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no proxy resolution": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 1222,
+       "block": 4528,
+       "allow": 433
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no path classes": {
+      "changed": 112,
+      "transitions": {
+       "undecided->block": 86,
+       "allow->block": 26
+      },
+      "counts": {
+       "undecided": 1136,
+       "block": 4640,
+       "allow": 407
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no guard lifting": {
+      "changed": 52,
+      "transitions": {
+       "undecided->block": 51,
+       "allow->block": 1
+      },
+      "counts": {
+       "undecided": 1171,
+       "block": 4580,
+       "allow": 432
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no call strings": {
+      "changed": 153,
+      "transitions": {
+       "undecided->block": 103,
+       "allow->block": 49,
+       "allow->undecided": 1
+      },
+      "counts": {
+       "undecided": 1120,
+       "block": 4680,
+       "allow": 383
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=1": {
+      "changed": 112,
+      "transitions": {
+       "undecided->block": 86,
+       "allow->block": 26
+      },
+      "counts": {
+       "undecided": 1136,
+       "block": 4640,
+       "allow": 407
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=4": {
+      "changed": 13,
+      "transitions": {
+       "undecided->block": 4,
+       "allow->block": 9
+      },
+      "counts": {
+       "undecided": 1218,
+       "block": 4541,
+       "allow": 424
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=64": {
+      "changed": 3,
+      "transitions": {
+       "block->undecided": 3
+      },
+      "counts": {
+       "undecided": 1225,
+       "block": 4525,
+       "allow": 433
+      },
+      "malicious_allowed": 0,
+      "timed_out": 2
+     },
+     "no T_c": {
+      "changed": 751,
+      "transitions": {
+       "undecided->block": 751
+      },
+      "counts": {
+       "undecided": 471,
+       "block": 5279,
+       "allow": 433
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no mem": {
+      "changed": 34,
+      "transitions": {
+       "allow->block": 21,
+       "undecided->block": 11,
+       "allow->undecided": 2
+      },
+      "counts": {
+       "undecided": 1213,
+       "block": 4560,
+       "allow": 410
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no phi pruning": {
+      "changed": 2,
+      "transitions": {
+       "undecided->block": 2
+      },
+      "counts": {
+       "undecided": 1220,
+       "block": 4530,
+       "allow": 433
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no ERC-1271 effect": {
+      "changed": 73,
+      "transitions": {
+       "block->undecided": 20,
+       "block->allow": 11,
+       "undecided->allow": 42
+      },
+      "counts": {
+       "undecided": 1200,
+       "block": 4497,
+       "allow": 486
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     }
+    }
+   },
+   "monthly": [
+    {
+     "month": "2025-05",
+     "auths": 180396,
+     "revocations": 1105,
+     "frac_block": 0.8428,
+     "frac_block_empty_code": 0.0003,
+     "frac_undecided": 0.1565,
+     "frac_allow": 0.0004,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-06",
+     "auths": 409956,
+     "revocations": 1628,
+     "frac_block": 0.8771,
+     "frac_block_empty_code": 0.004,
+     "frac_undecided": 0.115,
+     "frac_allow": 0.0039,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-07",
+     "auths": 450940,
+     "revocations": 1481,
+     "frac_block": 0.845,
+     "frac_block_empty_code": 0.0005,
+     "frac_undecided": 0.1384,
+     "frac_allow": 0.0161,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-08",
+     "auths": 358836,
+     "revocations": 10506,
+     "frac_block": 0.7072,
+     "frac_block_empty_code": 0.0003,
+     "frac_undecided": 0.2681,
+     "frac_allow": 0.0244,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-09",
+     "auths": 408774,
+     "revocations": 10508,
+     "frac_block": 0.7125,
+     "frac_block_empty_code": 0.0023,
+     "frac_undecided": 0.2625,
+     "frac_allow": 0.0228,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-10",
+     "auths": 3557524,
+     "revocations": 5131,
+     "frac_block": 0.9598,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.0376,
+     "frac_allow": 0.0025,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-11",
+     "auths": 368151,
+     "revocations": 4618,
+     "frac_block": 0.6292,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.3508,
+     "frac_allow": 0.02,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-12",
+     "auths": 360797,
+     "revocations": 6245,
+     "frac_block": 0.6254,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.3511,
+     "frac_allow": 0.0234,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-01",
+     "auths": 362793,
+     "revocations": 10013,
+     "frac_block": 0.6892,
+     "frac_block_empty_code": 0.0025,
+     "frac_undecided": 0.2327,
+     "frac_allow": 0.0756,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-02",
+     "auths": 499305,
+     "revocations": 9397,
+     "frac_block": 0.7608,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.1671,
+     "frac_allow": 0.072,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-03",
+     "auths": 4003103,
+     "revocations": 134654,
+     "frac_block": 0.9535,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0371,
+     "frac_allow": 0.0094,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-04",
+     "auths": 2288698,
+     "revocations": 121426,
+     "frac_block": 0.7343,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.2522,
+     "frac_allow": 0.0135,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-05",
+     "auths": 2862876,
+     "revocations": 83521,
+     "frac_block": 0.4278,
+     "frac_block_empty_code": 0.0005,
+     "frac_undecided": 0.5593,
+     "frac_allow": 0.0123,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-06",
+     "auths": 3275472,
+     "revocations": 24702,
+     "frac_block": 0.418,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.5702,
+     "frac_allow": 0.0117,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-07",
+     "auths": 2673416,
+     "revocations": 75688,
+     "frac_block": 0.5272,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.4523,
+     "frac_allow": 0.0205,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-08",
+     "auths": 2981605,
+     "revocations": 31475,
+     "frac_block": 0.5669,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.4103,
+     "frac_allow": 0.0227,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-09",
+     "auths": 2064851,
+     "revocations": 52693,
+     "frac_block": 0.5721,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.3901,
+     "frac_allow": 0.0378,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-10",
+     "auths": 19356,
+     "revocations": 198,
+     "frac_block": 0.3689,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.5797,
+     "frac_allow": 0.0515,
+     "frac_missing": 0.0
+    }
+   ],
+   "e2_real": {
+    "allow": {
+     "tested": 438,
+     "effect": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "undecided_by_m5": {},
+    "undecided_by_dead_end": {},
+    "block": {
+     "tested": 103,
+     "effect": 29,
+     "value_moved": 3,
+     "flagged_pc": 27,
+     "mode_guided": 24,
+     "mode_random": 5
+    },
+    "budget_allow_random": 20000,
+    "budget_block_random": 2000,
+    "calls_per_code_median": 20000,
+    "calls_to_first_effect_hist": {
+     "<=20": 5,
+     "<=5": 2,
+     "<=1": 4,
+     "<=10": 2,
+     "<=100": 4,
+     "<=1000": 1,
+     "<=50": 6,
+     "<=500": 3,
+     "<=2000": 1,
+     "<=200": 1
+    },
+    "calls_to_first_effect_median": 25
+   },
+   "_extra": {
+    "analysis_ge_30s": 2,
+    "safety_net": 50,
+    "call_strings_share": 0.491,
+    "decompile_errors": null,
+    "results_commits": {
+     "4c5825a": 6218
+    },
+    "rq3_mtime": 1798146255.466866
+   },
+   "perf": {
+    "analysis_ms": {
+     "n": 6183,
+     "p50": 22.11,
+     "p90": 343.1,
+     "p99": 2543.45,
+     "max": 4056250.67,
+     "log_hist": {
+      "edges": [
+       0.85,
+       1.8338,
+       3.9563,
+       8.5354,
+       18.4145,
+       39.7279,
+       85.7098,
+       184.9124,
+       398.9342,
+       860.6698,
+       1856.8288,
+       4005.965,
+       8642.5608,
+       18645.6589,
+       40226.5723,
+       86785.73,
+       187233.525,
+       403941.9027,
+       871473.5288,
+       1880136.9857,
+       4056250.67
+      ],
+      "counts": [
+       139,
+       529,
+       1119,
+       1063,
+       879,
+       763,
+       617,
+       601,
+       299,
+       90,
+       42,
+       37,
+       2,
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "decompile_s": {
+     "n": 6218,
+     "p50": 2.70507550239563,
+     "p90": 11.89344072341919,
+     "p99": 95.77852535247803,
+     "max": 150.28999066352844,
+     "log_hist": {
+      "edges": [
+       1.3574,
+       1.7176,
+       2.1734,
+       2.7501,
+       3.4798,
+       4.4032,
+       5.5716,
+       7.05,
+       8.9207,
+       11.2878,
+       14.283,
+       18.073,
+       22.8687,
+       28.937,
+       36.6154,
+       46.3314,
+       58.6255,
+       74.1818,
+       93.866,
+       118.7734,
+       150.29
+      ],
+      "counts": [
+       375,
+       1150,
+       1613,
+       941,
+       588,
+       321,
+       277,
+       157,
+       114,
+       96,
+       101,
+       183,
+       31,
+       34,
+       18,
+       25,
+       50,
+       37,
+       48,
+       24
+      ]
+     }
+    },
+    "client_s": {
+     "p50": 0.12152314186096191,
+     "p90": 1.6297738552093506,
+     "max": 120.12054681777954
+    },
+    "gigahorse_client_timeouts": 0,
+    "codes_no_graph": 35,
+    "bytecode_bytes": {
+     "p50": 2680,
+     "max": 24570,
+     "hist": {
+      "<=1000": 826,
+      "<=2000": 1396,
+      "<=4000": 1690,
+      "<=8000": 1158,
+      "<=12000": 411,
+      "<=16000": 398,
+      "<=24576": 304
+     }
+    },
+    "analysis_ms_median_by_size": {
+     "<=1000": 3.06,
+     "<=2000": 7.57,
+     "<=4000": 19.09,
+     "<=8000": 61.52,
+     "<=12000": 157.5,
+     "<=16000": 337.44,
+     "<=24576": 539.3
+    },
+    "call_string_fallback_codes": 3165,
+    "call_string_fallback_reasons": {
+     "no_private_calls": 3079,
+     "null": 35,
+     "safety_net": 50,
+     "cap": 1
+    }
+   },
+   "_label_columns": [
+    "code_hash",
+    "label",
+    "sources",
+    "addresses",
+    "conflict"
+   ],
+   "n_accounts_delegated": 13219859,
+   "n_authorizations_nonrevocation": 27126849,
+   "n_accounts_delegated_note": "approx_count_distinct (HyperLogLog, ~2% error)",
+   "top10_codes_by_accounts": [
+    {
+     "family": "unlabeled#1",
+     "code": "749d42651b",
+     "verdict": "undecided",
+     "accounts": 3493770,
+     "authorizations": 3173632
+    },
+    {
+     "family": "unlabeled#2",
+     "code": "ae4b9da201",
+     "verdict": "undecided",
+     "accounts": 1684452,
+     "authorizations": 1651413
+    },
+    {
+     "family": "unlabeled#3",
+     "code": "10b7671d96",
+     "verdict": "block",
+     "accounts": 834244,
+     "authorizations": 5929069
+    },
+    {
+     "family": "unlabeled#4",
+     "code": "52002c6098",
+     "verdict": "block",
+     "accounts": 714689,
+     "authorizations": 766208
+    },
+    {
+     "family": "unlabeled#5",
+     "code": "0fe22b64f2",
+     "verdict": "block",
+     "accounts": 615178,
+     "authorizations": 640595
+    },
+    {
+     "family": "unlabeled#6",
+     "code": "71f21d90a2",
+     "verdict": "block",
+     "accounts": 488182,
+     "authorizations": 1287933
+    },
+    {
+     "family": "unlabeled#7",
+     "code": "74a119ce40",
+     "verdict": "block",
+     "accounts": 449085,
+     "authorizations": 1002138
+    },
+    {
+     "family": "unlabeled#8",
+     "code": "928fa21350",
+     "verdict": "block",
+     "accounts": 435825,
+     "authorizations": 613530
+    },
+    {
+     "family": "unlabeled#9",
+     "code": "4e5e3a684c",
+     "verdict": "undecided",
+     "accounts": 432073,
+     "authorizations": 738120
+    },
+    {
+     "family": "unlabeled#10",
+     "code": "e46fc2b302",
+     "verdict": "undecided",
+     "accounts": 388279,
+     "authorizations": 397152
+    }
+   ],
+   "balance_weighted": null,
+   "allow_nonvendor": {
+    "chain": 1,
+    "allow_codes": 438,
+    "allow_vendor_codes": 2,
+    "allow_nonvendor_codes": 436,
+    "allow_nonvendor_accounts": 75263,
+    "allow_nonvendor_pairs": 76743,
+    "allow_nonvendor_authorizations": 137222,
+    "note": "exact counts; unrecoverable signers left out",
+    "all_pairs": 15827115
+   }
+  },
+  "bsc": {
+   "n_codes": 7437,
+   "verdict_codes": {
+    "block": 5557,
+    "allow": 642,
+    "undecided": 1238
+   },
+   "verdict_units_with_empty_code": {
+    "block": 5980,
+    "allow": 642,
+    "undecided": 1238
+   },
+   "reject_pct_codes": 91.37,
+   "block_only_pct_codes": 74.72,
+   "by_verdict_delegates_auths_accounts": {
+    "block": {
+     "delegates": 6458,
+     "authorizations": 65670703,
+     "accounts": 12232800
+    },
+    "block_empty_code": {
+     "delegates": 423,
+     "authorizations": 12847,
+     "accounts": 4367
+    },
+    "undecided": {
+     "delegates": 1433,
+     "authorizations": 23093538,
+     "accounts": 20783614
+    },
+    "allow": {
+     "delegates": 713,
+     "authorizations": 3926957,
+     "accounts": 2997932
+    },
+    "revocation": {
+     "delegates": 1,
+     "authorizations": 628057,
+     "accounts": 245502
+    }
+   },
+   "revocations": {
+    "delegates": 1,
+    "authorizations": 628057,
+    "accounts": 245502
+   },
+   "empty_code": {
+    "delegates": 423,
+    "authorizations": 12847,
+    "accounts": 4367,
+    "with_code_on_other_chain": {
+     "1": 64,
+     "10": 38,
+     "8453": 57,
+     "42161": 45
+    },
+    "with_code_on_any_other_chain": 106,
+    "no_code_anywhere_checked": 317
+   },
+   "undecided_reasons": {
+    "other": 23,
+    "cst_contract_caller": 662,
+    "sigw": 213,
+    "module_validation": 140,
+    "module": 91,
+    "top": 78,
+    "StorSel": 13,
+    "dynamic": 14,
+    "resolution": 4
+   },
+   "call_string_mode": {
+    "call_strings": 4218,
+    "no_private_calls": 3050,
+    "safety_net": 111,
+    "call_strings+shared": 54,
+    "unknown": 4
+   },
+   "block_range": [
+    47618315,
+    125000754
+   ],
+   "commits": [
+    "4c5825a"
+   ],
+   "verdict_codes_before_m5": {
+    "block": 5557,
+    "allow": 642,
+    "undecided": 1238
+   },
+   "allow_to_undecided_by_m5": 0,
+   "m5": {
+    "codes": 654,
+    "errors": 0,
+    "executed_edges": 42654,
+    "missing": 9,
+    "codes_with_missing": 9,
+    "false_alarms_of_the_first_projection": {
+     "synthesized block": 46,
+     "clone of a halting block": 2,
+     "direct": 7
+    },
+    "executed_blocks_absent_from_graph": 83,
+    "codes_with_absent_blocks": 11
+   },
+   "block_reason_kinds_codes": {
+    "unauthorized effect": 5541,
+    "unauthorized answer": 181
+   },
+   "block_audit": {
+    "classes": {
+     "drainer": 3053,
+     "unguarded_bot": 614,
+     "guarded_partial": 1491,
+     "const_operator": 268,
+     "origin_guarded": 120
+    },
+    "effect_kinds_codes": {
+     "value_call": 4221,
+     "balance_drain": 2436,
+     "token_op": 3398,
+     "selfdestruct": 169,
+     "delegatecall": 172,
+     "create": 166,
+     "origin_guard": 839,
+     "const_operator": 2489
+    },
+    "token_ops": {
+     "transfer": 2630,
+     "": 2148,
+     "transfer|transferFrom": 443,
+     "transferFrom": 116,
+     "safeTransferFrom1155|transfer|transferFrom": 60,
+     "safeTransferFrom": 47,
+     "safeTransferFrom|safeTransferFrom1155|transfer": 26,
+     "safeTransferFrom|transfer": 17
+    }
+   },
+   "labeled": {
+    "malicious": {
+     "block": 137,
+     "undecided": 21
+    },
+    "benign": {
+     "undecided": 1,
+     "block": 7,
+     "allow": 2
+    }
+   },
+   "rq3_ablation": {
+    "full_counts": {
+     "undecided": 1245,
+     "block": 5546,
+     "allow": 642
+    },
+    "full_malicious_allowed": 0,
+    "variants": {
+     "no self context": {
+      "changed": 37,
+      "transitions": {
+       "undecided->allow": 18,
+       "block->undecided": 13,
+       "block->allow": 6
+      },
+      "counts": {
+       "undecided": 1240,
+       "block": 5527,
+       "allow": 666
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "trusted entry point, no composition": {
+      "changed": 17,
+      "transitions": {
+       "block->undecided": 2,
+       "block->allow": 15
+      },
+      "counts": {
+       "undecided": 1247,
+       "block": 5529,
+       "allow": 657
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no validation composition": {
+      "changed": 40,
+      "transitions": {
+       "undecided->block": 18,
+       "allow->block": 22
+      },
+      "counts": {
+       "undecided": 1227,
+       "block": 5586,
+       "allow": 620
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no writer closure": {
+      "changed": 258,
+      "transitions": {
+       "block->allow": 119,
+       "block->undecided": 123,
+       "undecided->allow": 16
+      },
+      "counts": {
+       "undecided": 1352,
+       "block": 5304,
+       "allow": 777
+      },
+      "malicious_allowed": 7,
+      "timed_out": 0
+     },
+     "no nonzero check on signers": {
+      "changed": 1,
+      "transitions": {
+       "block->allow": 1
+      },
+      "counts": {
+       "undecided": 1245,
+       "block": 5545,
+       "allow": 643
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no digest check": {
+      "changed": 230,
+      "transitions": {
+       "undecided->allow": 222,
+       "block->allow": 8
+      },
+      "counts": {
+       "undecided": 1023,
+       "block": 5538,
+       "allow": 872
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no context check": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 1245,
+       "block": 5546,
+       "allow": 642
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no proxy resolution": {
+      "changed": 0,
+      "transitions": {},
+      "counts": {
+       "undecided": 1245,
+       "block": 5546,
+       "allow": 642
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no path classes": {
+      "changed": 137,
+      "transitions": {
+       "undecided->block": 98,
+       "allow->block": 38,
+       "allow->undecided": 1
+      },
+      "counts": {
+       "undecided": 1148,
+       "block": 5682,
+       "allow": 603
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no guard lifting": {
+      "changed": 81,
+      "transitions": {
+       "allow->block": 6,
+       "undecided->block": 75
+      },
+      "counts": {
+       "undecided": 1170,
+       "block": 5627,
+       "allow": 636
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no call strings": {
+      "changed": 253,
+      "transitions": {
+       "undecided->block": 174,
+       "allow->block": 71,
+       "allow->undecided": 8
+      },
+      "counts": {
+       "undecided": 1079,
+       "block": 5791,
+       "allow": 563
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=1": {
+      "changed": 137,
+      "transitions": {
+       "undecided->block": 98,
+       "allow->block": 38,
+       "allow->undecided": 1
+      },
+      "counts": {
+       "undecided": 1148,
+       "block": 5682,
+       "allow": 603
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=4": {
+      "changed": 21,
+      "transitions": {
+       "undecided->block": 13,
+       "allow->block": 8
+      },
+      "counts": {
+       "undecided": 1232,
+       "block": 5567,
+       "allow": 634
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "K=64": {
+      "changed": 3,
+      "transitions": {
+       "block->undecided": 3
+      },
+      "counts": {
+       "undecided": 1248,
+       "block": 5543,
+       "allow": 642
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no T_c": {
+      "changed": 621,
+      "transitions": {
+       "undecided->block": 621
+      },
+      "counts": {
+       "undecided": 624,
+       "block": 6167,
+       "allow": 642
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no mem": {
+      "changed": 139,
+      "transitions": {
+       "undecided->block": 94,
+       "allow->block": 36,
+       "allow->undecided": 9
+      },
+      "counts": {
+       "undecided": 1160,
+       "block": 5676,
+       "allow": 597
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no phi pruning": {
+      "changed": 8,
+      "transitions": {
+       "undecided->block": 8
+      },
+      "counts": {
+       "undecided": 1237,
+       "block": 5554,
+       "allow": 642
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     },
+     "no ERC-1271 effect": {
+      "changed": 39,
+      "transitions": {
+       "block->undecided": 10,
+       "undecided->allow": 23,
+       "block->allow": 6
+      },
+      "counts": {
+       "undecided": 1232,
+       "block": 5530,
+       "allow": 671
+      },
+      "malicious_allowed": 0,
+      "timed_out": 0
+     }
+    }
+   },
+   "monthly": [
+    {
+     "month": "2025-03",
+     "auths": 62499,
+     "revocations": 26847,
+     "frac_block": 0.5554,
+     "frac_block_empty_code": 0.0011,
+     "frac_undecided": 0.014,
+     "frac_allow": 0.4295,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-04",
+     "auths": 2717168,
+     "revocations": 23328,
+     "frac_block": 0.9647,
+     "frac_block_empty_code": 0.0012,
+     "frac_undecided": 0.0259,
+     "frac_allow": 0.0083,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-05",
+     "auths": 2870499,
+     "revocations": 7882,
+     "frac_block": 0.9756,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0207,
+     "frac_allow": 0.0036,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-06",
+     "auths": 4198741,
+     "revocations": 39692,
+     "frac_block": 0.9722,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.0228,
+     "frac_allow": 0.0048,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-07",
+     "auths": 7088791,
+     "revocations": 23808,
+     "frac_block": 0.9712,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0196,
+     "frac_allow": 0.0092,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-08",
+     "auths": 4309577,
+     "revocations": 58161,
+     "frac_block": 0.9173,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.058,
+     "frac_allow": 0.0247,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-09",
+     "auths": 4581309,
+     "revocations": 19846,
+     "frac_block": 0.9252,
+     "frac_block_empty_code": 0.0002,
+     "frac_undecided": 0.0425,
+     "frac_allow": 0.032,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-10",
+     "auths": 3472764,
+     "revocations": 21169,
+     "frac_block": 0.9239,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0217,
+     "frac_allow": 0.0544,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-11",
+     "auths": 2992991,
+     "revocations": 18164,
+     "frac_block": 0.92,
+     "frac_block_empty_code": 0.0002,
+     "frac_undecided": 0.0226,
+     "frac_allow": 0.0573,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2025-12",
+     "auths": 2227089,
+     "revocations": 29226,
+     "frac_block": 0.8628,
+     "frac_block_empty_code": 0.0002,
+     "frac_undecided": 0.0449,
+     "frac_allow": 0.0922,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-01",
+     "auths": 5246779,
+     "revocations": 32411,
+     "frac_block": 0.9184,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.0305,
+     "frac_allow": 0.0511,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-02",
+     "auths": 3553513,
+     "revocations": 48468,
+     "frac_block": 0.7029,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.2344,
+     "frac_allow": 0.0626,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-03",
+     "auths": 4996647,
+     "revocations": 46557,
+     "frac_block": 0.5288,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.4199,
+     "frac_allow": 0.0513,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-04",
+     "auths": 6473073,
+     "revocations": 33139,
+     "frac_block": 0.5915,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.3709,
+     "frac_allow": 0.0376,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-05",
+     "auths": 6807719,
+     "revocations": 27196,
+     "frac_block": 0.55,
+     "frac_block_empty_code": 0.0004,
+     "frac_undecided": 0.385,
+     "frac_allow": 0.0646,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-06",
+     "auths": 7342586,
+     "revocations": 18669,
+     "frac_block": 0.4688,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.4652,
+     "frac_allow": 0.0659,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-07",
+     "auths": 8164259,
+     "revocations": 25042,
+     "frac_block": 0.4852,
+     "frac_block_empty_code": 0.0003,
+     "frac_undecided": 0.4564,
+     "frac_allow": 0.0581,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-08",
+     "auths": 8437123,
+     "revocations": 78747,
+     "frac_block": 0.5383,
+     "frac_block_empty_code": 0.0001,
+     "frac_undecided": 0.4267,
+     "frac_allow": 0.0349,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-09",
+     "auths": 7106197,
+     "revocations": 49636,
+     "frac_block": 0.5165,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.4444,
+     "frac_allow": 0.0391,
+     "frac_missing": 0.0
+    },
+    {
+     "month": "2026-10",
+     "auths": 54721,
+     "revocations": 69,
+     "frac_block": 0.4482,
+     "frac_block_empty_code": 0.0,
+     "frac_undecided": 0.5219,
+     "frac_allow": 0.0298,
+     "frac_missing": 0.0
+    }
+   ],
+   "e2_real": {
+    "allow": {
+     "tested": 642,
+     "effect": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "undecided_by_m5": {},
+    "undecided_by_dead_end": {
+     "tested": 12,
+     "effect": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "block": {
+     "tested": 103,
+     "effect": 39,
+     "value_moved": 5,
+     "flagged_pc": 34,
+     "mode_guided": 34,
+     "mode_random": 5
+    },
+    "budget_allow_random": 20000,
+    "budget_block_random": 2000,
+    "calls_per_code_median": 20000,
+    "calls_to_first_effect_hist": {
+     "<=20": 4,
+     "<=10": 4,
+     "<=100": 4,
+     "<=50": 5,
+     "<=1000": 3,
+     "<=500": 4,
+     "<=2000": 2,
+     "<=1": 5,
+     "<=2": 4,
+     "<=200": 3,
+     "<=5": 1
+    },
+    "calls_to_first_effect_median": 28
+   },
+   "_extra": {
+    "analysis_ge_30s": 21,
+    "safety_net": 111,
+    "call_strings_share": 0.5744,
+    "decompile_errors": null,
+    "results_commits": {
+     "4c5825a": 7437
+    },
+    "rq3_mtime": 1798146256.798816
+   },
+   "perf": {
+    "analysis_ms": {
+     "n": 7433,
+     "p50": 29.6,
+     "p90": 406.31,
+     "p99": 8416.47,
+     "max": 148875.73,
+     "log_hist": {
+      "edges": [
+       1.11,
+       2.0031,
+       3.6147,
+       6.523,
+       11.7713,
+       21.2421,
+       38.333,
+       69.1749,
+       124.8313,
+       225.2674,
+       406.5121,
+       733.5817,
+       1323.8035,
+       2388.9034,
+       4310.9564,
+       7779.446,
+       14038.5974,
+       25333.7083,
+       45716.5882,
+       82499.0329,
+       148875.73
+      ],
+      "counts": [
+       102,
+       284,
+       834,
+       1002,
+       961,
+       908,
+       966,
+       836,
+       495,
+       302,
+       225,
+       151,
+       153,
+       99,
+       35,
+       34,
+       21,
+       15,
+       7,
+       3
+      ]
+     }
+    },
+    "decompile_s": {
+     "n": 7437,
+     "p50": 3.203949213027954,
+     "p90": 13.851456642150879,
+     "p99": 99.61652946472168,
+     "max": 150.27745652198792,
+     "log_hist": {
+      "edges": [
+       1.5368,
+       1.9325,
+       2.4301,
+       3.056,
+       3.8429,
+       4.8325,
+       6.077,
+       7.642,
+       9.6099,
+       12.0847,
+       15.1967,
+       19.1101,
+       24.0313,
+       30.2198,
+       38.002,
+       47.7883,
+       60.0947,
+       75.5702,
+       95.0309,
+       119.5031,
+       150.2775
+      ],
+      "counts": [
+       510,
+       1493,
+       1500,
+       1065,
+       848,
+       488,
+       318,
+       220,
+       158,
+       138,
+       83,
+       91,
+       74,
+       75,
+       55,
+       39,
+       58,
+       104,
+       88,
+       28
+      ]
+     }
+    },
+    "client_s": {
+     "p50": 0.17175745964050293,
+     "p90": 1.5741605758666992,
+     "max": 120.3399407863617
+    },
+    "gigahorse_client_timeouts": 0,
+    "codes_no_graph": 4,
+    "bytecode_bytes": {
+     "p50": 3476,
+     "max": 29870,
+     "hist": {
+      "<=1000": 899,
+      "<=2000": 1251,
+      "<=4000": 1983,
+      "<=8000": 1783,
+      "<=12000": 605,
+      "<=16000": 321,
+      "<=24576": 588,
+      "<=49152": 1
+     }
+    },
+    "analysis_ms_median_by_size": {
+     "<=1000": 4.11,
+     "<=2000": 7.68,
+     "<=4000": 20.16,
+     "<=8000": 64.51,
+     "<=12000": 145.28,
+     "<=16000": 362.37,
+     "<=24576": 1116.51,
+     "<=49152": 495.09
+    },
+    "call_string_fallback_codes": 3165,
+    "call_string_fallback_reasons": {
+     "no_private_calls": 3050,
+     "safety_net": 111,
+     "null": 4
+    }
+   },
+   "_label_columns": [
+    "code_hash",
+    "label",
+    "sources",
+    "addresses",
+    "conflict"
+   ],
+   "n_accounts_delegated": 35537383,
+   "n_authorizations_nonrevocation": 92704045,
+   "n_accounts_delegated_note": "approx_count_distinct (HyperLogLog, ~2% error)",
+   "top10_codes_by_accounts": [
+    {
+     "family": "unlabeled#1",
+     "code": "3df58ed820",
+     "verdict": "undecided",
+     "accounts": 6947438,
+     "authorizations": 7256948
+    },
+    {
+     "family": "unlabeled#2",
+     "code": "b442e0157c",
+     "verdict": "block",
+     "accounts": 5767374,
+     "authorizations": 5479174
+    },
+    {
+     "family": "unlabeled#3",
+     "code": "72a830102d",
+     "verdict": "undecided",
+     "accounts": 4875317,
+     "authorizations": 4983944
+    },
+    {
+     "family": "unlabeled#4",
+     "code": "94d5af51d0",
+     "verdict": "undecided",
+     "accounts": 3596039,
+     "authorizations": 3561691
+    },
+    {
+     "family": "unlabeled#5",
+     "code": "c4ba0d9a0b",
+     "verdict": "block",
+     "accounts": 2922398,
+     "authorizations": 2824540
+    },
+    {
+     "family": "malicious (malicious)",
+     "code": "b7d01467e6",
+     "verdict": "block",
+     "accounts": 2080666,
+     "authorizations": 4278181
+    },
+    {
+     "family": "unlabeled#6",
+     "code": "d138db1b45",
+     "verdict": "allow",
+     "accounts": 2065039,
+     "authorizations": 2113720
+    },
+    {
+     "family": "unlabeled#7",
+     "code": "7067058766",
+     "verdict": "undecided",
+     "accounts": 1047346,
+     "authorizations": 1021646
+    },
+    {
+     "family": "benign (benign)",
+     "code": "29c22d45bd",
+     "verdict": "allow",
+     "accounts": 874675,
+     "authorizations": 1058028
+    },
+    {
+     "family": "unlabeled#8",
+     "code": "d890a68d4e",
+     "verdict": "block",
+     "accounts": 867936,
+     "authorizations": 874793
+    }
+   ],
+   "balance_weighted": null,
+   "allow_nonvendor": {
+    "chain": 56,
+    "allow_codes": 642,
+    "allow_vendor_codes": 2,
+    "allow_nonvendor_codes": 640,
+    "allow_nonvendor_accounts": 2124693,
+    "allow_nonvendor_pairs": 2126585,
+    "allow_nonvendor_authorizations": 2868818,
+    "note": "exact counts; unrecoverable signers left out",
+    "all_pairs": 41372393
+   }
+  }
+ },
+ "vendors": {
+  "commit": [
+   "28043f1"
+  ],
+  "rows": [
+   {
+    "vendor": "Alchemy_MAv2_v1_1_0",
+    "verdict": "block",
+    "intersection": "block",
+    "paths": "block",
+    "analysis_ms": 1881.98,
+    "blocks": 9011,
+    "reasons": [
+     "unauthorized effect at 0x188bB0x2640x5c989 (ext)",
+     "unauthorized effect at 0x188bB0x2640x5c989 (self)",
+     "unauthorized effect at 0x188bB0x2640x5c9ad (ext)",
+     "unauthorized effect at 0x188bB0x2640x5c9ad (self)"
+    ],
+    "e2_effect": null
+   },
+   {
+    "vendor": "Alchemy_SMA7702_v1_0_0",
+    "verdict": "block",
+    "intersection": "block",
+    "paths": "block",
+    "analysis_ms": 1754.75,
+    "blocks": 8953,
+    "reasons": [
+     "unauthorized effect at 0x19c7B0x2640x5a121 (ext)",
+     "unauthorized effect at 0x19c7B0x2640x5a121 (self)",
+     "unauthorized effect at 0x19c7B0x2640x5a145 (ext)",
+     "unauthorized effect at 0x19c7B0x2640x5a145 (self)"
+    ],
+    "e2_effect": null
+   },
+   {
+    "vendor": "Ambire_AmbireAccount7702",
+    "verdict": "block",
+    "intersection": "block",
+    "paths": "block",
+    "analysis_ms": 30704.77,
+    "blocks": 1578,
+    "reasons": [
+     "unauthorized answer at 0x10c1 (ext)"
+    ],
+    "e2_effect": null
+   },
+   {
+    "vendor": "Biconomy_Nexus",
+    "verdict": "block",
+    "intersection": "block",
+    "paths": "block",
+    "analysis_ms": 1180.42,
+    "blocks": 7642,
+    "reasons": [
+     "unauthorized effect at 0x12c1 (ext)",
+     "unauthorized effect at 0x12c1 (self)",
+     "unauthorized effect at 0x15a7 (ext)",
+     "unauthorized effect at 0x15a7 (self)"
+    ],
+    "e2_effect": null
+   },
+   {
+    "vendor": "Coinbase_EIP7702Proxy",
+    "verdict": "block",
+    "intersection": "block",
+    "paths": "block",
+    "analysis_ms": 97.53,
+    "blocks": 300,
+    "reasons": [
+     "unauthorized answer at 0x409 (ext)",
+     "unauthorized answer at 0x44d (ext)"
+    ],
+    "e2_effect": null
+   },
+   {
+    "vendor": "Coinbase_impl",
+    "verdict": "block",
+    "intersection": "block",
+    "paths": "block",
+    "analysis_ms": 207.65,
+    "blocks": 2246,
+    "reasons": [
+     "unauthorized effect at 0x16350x935B0x30f (ext)",
+     "unauthorized effect at 0x16350x935B0x30f (self)",
+     "unauthorized answer at 0x723B0x278 (ext)",
+     "unauthorized effect at 0xba9B0x363 (ext)"
+    ],
+    "e2_effect": null
+   },
+   {
+    "vendor": "MetaMask_EIP7702StatelessDeleGator",
+    "verdict": "undecided",
+    "intersection": "block",
+    "paths": "undecided",
+    "analysis_ms": 455.55,
+    "blocks": 1565,
+    "reasons": [
+     "effect at 0x18f6B0x1199B0x543 (ext) cst_contract_caller <addr>",
+     "effect at 0x18f6B0xc4f9aB0x10d3B0x543 (ext) cst_contract_caller <addr>",
+     "effect at 0x1c70B0x11dbB0x543 (ext) cst_contract_caller <addr>",
+     "effect at 0x1c70B0x1b99B0x10f7B0x543 (ext) cst_contract_caller <addr>"
+    ],
+    "e2_effect": null
+   },
+   {
+    "vendor": "Simple7702Account_v08",
+    "verdict": "allow",
+    "intersection": "block",
+    "paths": "allow",
+    "analysis_ms": 207.66,
+    "blocks": 404,
+    "reasons": [],
+    "e2_effect": null
+   },
+   {
+    "vendor": "Simple7702Account_v09",
+    "verdict": "allow",
+    "intersection": "block",
+    "paths": "allow",
+    "analysis_ms": 74.25,
+    "blocks": 412,
+    "reasons": [],
+    "e2_effect": null
+   },
+   {
+    "vendor": "Uniswap_Calibur",
+    "verdict": "block",
+    "intersection": "block",
+    "paths": "block",
+    "analysis_ms": 650.46,
+    "blocks": 5789,
+    "reasons": [
+     "unauthorized answer at 0x1cef (ext)",
+     "unauthorized answer at 0x1da9 (ext)",
+     "unauthorized effect at 0x219a (ext)",
+     "unauthorized effect at 0x219a (self)"
+    ],
+    "e2_effect": null
+   },
+   {
+    "vendor": "ZeroDev_Kernel_v3_3",
+    "verdict": "block",
+    "intersection": "block",
+    "paths": "block",
+    "analysis_ms": 1130.04,
+    "blocks": 8602,
+    "reasons": [
+     "unauthorized effect at 0x120e (ext)",
+     "unauthorized effect at 0x120e (self)",
+     "unauthorized effect at 0x13da (ext)",
+     "unauthorized effect at 0x13da (self)"
+    ],
+    "e2_effect": null
+   }
+  ]
+ },
+ "perf_all_chains": {
+  "analysis_ms": {
+   "n": 20755,
+   "p50": 25.99,
+   "p90": 346.99,
+   "p99": 3496.61,
+   "max": 4056250.67,
+   "log_hist": {
+    "edges": [
+     0.85,
+     1.8338,
+     3.9563,
+     8.5354,
+     18.4145,
+     39.7279,
+     85.7098,
+     184.9124,
+     398.9342,
+     860.6698,
+     1856.8288,
+     4005.965,
+     8642.5608,
+     18645.6589,
+     40226.5723,
+     86785.73,
+     187233.525,
+     403941.9027,
+     871473.5288,
+     1880136.9857,
+     4056250.67
+    ],
+    "counts": [
+     318,
+     1300,
+     3500,
+     3708,
+     3241,
+     3056,
+     2249,
+     1570,
+     956,
+     393,
+     274,
+     100,
+     39,
+     27,
+     14,
+     4,
+     0,
+     2,
+     3,
+     1
+    ]
+   }
+  },
+  "decompile_s": {
+   "p50": 2.9456963539123535,
+   "p90": 11.78127908706665,
+   "p99": 95.13547420501709,
+   "max": 150.28999066352844
+  }
+ },
+ "notes": [
+  "one unified run: every code decompiled and analysed afresh by the commit in chains.*.commits",
+  "verdict counts, accounts, monthly series and vendor tables use the verdicts after the M5 rule; verdict_codes_before_m5 holds the analysis verdicts",
+  "audit, rq3_ablation, e2_real, m5 and perf come from the same run; the ablation compares analysis verdicts (before the M5 rule)",
+  "E2 runs on a local chain (fresh anvil, Prague), not on a fork: constant addresses get the code that eth_getCode returned at latest",
+  "ablation: each variant had max(1 h, 4 x the analysis time of the code); a variant over its limit counts as undecided and in timed_out (9 cases, all K=64: 7 codes that the full analysis allows, 2 that it blocks). The 37 codes rerun after a client error count as undecided under every variant, and the 39 codes without a graph are left out, so 'full' differs from the final verdicts by 24 block and 5 allow.",
+  "triage of v3.2 was not rerun and is left out"
+ ],
+ "missing": [
+  "balance-weighted verdicts (no balance snapshot exported)",
+  "memory peak per code (not logged)"
+ ],
+ "commit": [
+  "28043f1",
+  "4c5825a"
+ ]
+}

@@ -3,6 +3,7 @@
   bootstrap  95% percentile intervals of TPR, TNR, balanced accuracy and MCC over resamples of code
              families (the families of baselines.learned_cv, read from b123_cv.jsonl)
   pairs      per chain: distinct (account, delegate) pairs and distinct accounts by verdict
+  nonvendor  per chain: the allowed codes outside the vendor sources of the label file, and who delegated to them
   shift      codes whose verdict changed between two result files, by cause
   tuples     authorization tuples whose chain id cannot match, and tuples that repeat an (account, nonce)
 
@@ -136,6 +137,23 @@ def pairs(args) -> dict:
                     "counts once in every verdict class it delegated to and once in 'accounts'"}
 
 
+def nonvendor(args) -> dict:
+    vendor = {r["code_hash"].replace("sha3:", "sha3_") for r in csv.DictReader(open(args.labels))
+              if "vendor:" in r.get("sources", "")}
+    allow = {r["name"] for r in rows(args.results) if r["verdict"] == "allow"}
+    rest = allow - vendor
+    con = _con(args)
+    con.execute("CREATE TABLE m(d VARCHAR)")
+    con.executemany("INSERT INTO m VALUES (?)", [
+        (r["delegate"].lower(),) for r in csv.DictReader(open(args.delegates))
+        if r["code_hash"] and r["code_hash"].replace("sha3:", "sha3_") in rest])
+    acc, prs, auths = con.execute(f"""SELECT count(DISTINCT account), count(DISTINCT (account, lower(delegate))), count(*)
+        FROM '{args.auths}' WHERE lower(delegate) IN (SELECT d FROM m) AND account <> ''""").fetchone()
+    return {"chain": args.chain, "allow_codes": len(allow), "allow_vendor_codes": len(allow & vendor),
+            "allow_nonvendor_codes": len(rest), "allow_nonvendor_accounts": acc, "allow_nonvendor_pairs": prs,
+            "allow_nonvendor_authorizations": auths, "note": "exact counts; unrecoverable signers left out"}
+
+
 def cause(r: dict) -> str:
     text = " ".join(r.get("reasons") or [])
     for key, name in (("no graph", "no decompiled graph"), ("TIMEOUT", "client timeout"),
@@ -199,20 +217,22 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--chain", type=int, required=True)
     p.add_argument("--old", required=True)
     p.add_argument("--new", required=True)
-    for name in ("pairs", "tuples"):
+    for name in ("pairs", "nonvendor", "tuples"):
         p = sub.add_parser(name)
         p.add_argument("--chain", type=int, required=True)
         p.add_argument("--auths", required=True)
         p.add_argument("--threads", type=int, default=4)
         p.add_argument("--memory", default="36GB")
         p.add_argument("--tmp", default="/tmp/dv_duck")
-        if name == "pairs":
+        if name == "nonvendor":
+            p.add_argument("--labels", required=True)
+        if name != "tuples":
             p.add_argument("--results", required=True)
             p.add_argument("--delegates", required=True)
     for p in sub.choices.values():
         p.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
-    res = {"bootstrap": bootstrap, "pairs": pairs, "shift": shift, "tuples": tuples}[args.cmd](args)
+    res = {"bootstrap": bootstrap, "pairs": pairs, "nonvendor": nonvendor, "shift": shift, "tuples": tuples}[args.cmd](args)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(res, indent=2) + "\n")
     print(json.dumps(res))

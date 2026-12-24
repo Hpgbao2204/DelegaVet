@@ -53,7 +53,8 @@ analysis. Of the 1,364 such delegates, 456 also appear as an authority or a tran
 `aggregates/client_v4/` holds the unified run of all 20,794 codes (`28043f1` plus the dead-end rule of
 `c02b54e`): verdict counts (`rq4_summary.json`), delegation pairs and accounts (`fig7g_pairs.json`), tuple counts,
 RQ1 cross-validation and family bootstrap, dynamic checks (`e2_real.json`), vendors, the effect of the dead-end
-rule, and the shifts from v3.3. The ablation, the analysis times, and `chart_data.json` of this run are not included yet.
+rule, and the shifts from v3.3. `chart_data.json`
+has the schema of the v3.3 file without `triage`; `rq3_ablation.json` and `perf.json` hold the ablation and the times.
 
 ## Versions
 
