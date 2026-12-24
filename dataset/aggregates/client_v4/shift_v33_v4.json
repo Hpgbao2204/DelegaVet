@@ -1,0 +1,186 @@
+{
+ "10": {
+  "chain": 10,
+  "codes": 1298,
+  "only_old": 0,
+  "only_new": 0,
+  "verdicts_old": {
+   "block": 1109,
+   "allow": 50,
+   "undecided": 139
+  },
+  "verdicts_new": {
+   "block": 1109,
+   "allow": 47,
+   "undecided": 142
+  },
+  "transitions": {
+   "allow->undecided": 3
+  },
+  "causes_in_new": {
+   "allow->undecided": {
+    "unbound signature (sigw rule)": 3
+   }
+  },
+  "no_graph_old": 0,
+  "no_graph_new": 0,
+  "no_graph_new_that_had_a_graph": 0
+ },
+ "42161": {
+  "chain": 42161,
+  "codes": 1973,
+  "only_old": 0,
+  "only_new": 0,
+  "verdicts_old": {
+   "block": 1530,
+   "undecided": 307,
+   "allow": 136
+  },
+  "verdicts_new": {
+   "block": 1533,
+   "undecided": 309,
+   "allow": 131
+  },
+  "transitions": {
+   "undecided->block": 2,
+   "allow->undecided": 4,
+   "allow->block": 1
+  },
+  "causes_in_new": {
+   "undecided->block": {
+    "unauthorized effect": 2
+   },
+   "allow->undecided": {
+    "unbound signature (sigw rule)": 4
+   },
+   "allow->block": {
+    "unauthorized effect": 1
+   }
+  },
+  "no_graph_old": 0,
+  "no_graph_new": 0,
+  "no_graph_new_that_had_a_graph": 0
+ },
+ "8453": {
+  "chain": 8453,
+  "codes": 3868,
+  "only_old": 0,
+  "only_new": 0,
+  "verdicts_old": {
+   "undecided": 754,
+   "block": 2807,
+   "allow": 307
+  },
+  "verdicts_new": {
+   "undecided": 763,
+   "block": 2810,
+   "allow": 295
+  },
+  "transitions": {
+   "allow->undecided": 13,
+   "undecided->allow": 1,
+   "block->undecided": 3,
+   "undecided->block": 6
+  },
+  "causes_in_new": {
+   "allow->undecided": {
+    "unbound signature (sigw rule)": 11,
+    "unresolved jump": 2
+   },
+   "undecided->allow": {
+    "-": 1
+   },
+   "block->undecided": {
+    "unresolved control flow": 3
+   },
+   "undecided->block": {
+    "unauthorized effect": 6
+   }
+  },
+  "no_graph_old": 0,
+  "no_graph_new": 0,
+  "no_graph_new_that_had_a_graph": 0
+ },
+ "1": {
+  "chain": 1,
+  "codes": 6218,
+  "only_old": 0,
+  "only_new": 0,
+  "verdicts_old": {
+   "block": 4451,
+   "undecided": 1326,
+   "allow": 441
+  },
+  "verdicts_new": {
+   "block": 4533,
+   "undecided": 1247,
+   "allow": 438
+  },
+  "transitions": {
+   "undecided->block": 81,
+   "allow->undecided": 7,
+   "allow->block": 1,
+   "undecided->allow": 5
+  },
+  "causes_in_new": {
+   "undecided->block": {
+    "unauthorized effect": 71,
+    "unauthorized answer": 10
+   },
+   "allow->undecided": {
+    "unbound signature (sigw rule)": 7
+   },
+   "allow->block": {
+    "unauthorized effect": 1
+   },
+   "undecided->allow": {
+    "-": 5
+   }
+  },
+  "no_graph_old": 163,
+  "no_graph_new": 35,
+  "no_graph_new_that_had_a_graph": 0
+ },
+ "56": {
+  "chain": 56,
+  "codes": 7437,
+  "only_old": 0,
+  "only_new": 0,
+  "verdicts_old": {
+   "block": 5554,
+   "undecided": 1210,
+   "allow": 673
+  },
+  "verdicts_new": {
+   "block": 5557,
+   "allow": 642,
+   "undecided": 1238
+  },
+  "transitions": {
+   "allow->undecided": 28,
+   "undecided->block": 6,
+   "block->undecided": 6,
+   "allow->block": 3
+  },
+  "causes_in_new": {
+   "allow->undecided": {
+    "unbound signature (sigw rule)": 13,
+    "unresolved jump": 12,
+    "unresolved control flow": 2,
+    "effect": 1
+   },
+   "undecided->block": {
+    "unauthorized effect": 6
+   },
+   "block->undecided": {
+    "unresolved control flow": 6
+   },
+   "allow->block": {
+    "unauthorized effect": 3
+   }
+  },
+  "no_graph_old": 4,
+  "no_graph_new": 4,
+  "no_graph_new_that_had_a_graph": 0
+ }
+}

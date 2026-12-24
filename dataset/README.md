@@ -50,6 +50,11 @@ analysis. Of the 1,364 such delegates, 456 also appear as an authority or a tran
 | `rq3_ablation_v3.2.json` | ablation, per chain | v3.2 |
 | `perf_v3.2.json` | analysis time, decompilation time, and code size | v3.2 |
 
+`aggregates/client_v4/` holds the unified run of all 20,794 codes (`28043f1` plus the dead-end rule of
+`c02b54e`): verdict counts (`rq4_summary.json`), delegation pairs and accounts (`fig7g_pairs.json`), tuple counts,
+RQ1 cross-validation and family bootstrap, dynamic checks (`e2_real.json`), vendors, the effect of the dead-end
+rule, and the shifts from v3.3. The ablation, the analysis times, and `chart_data.json` of this run are not included yet.
+
 ## Versions
 
 Verdicts are those of client v3.3 (`e0dc7be`) for the codes that v3.2 allowed (1,768) and for the other codes

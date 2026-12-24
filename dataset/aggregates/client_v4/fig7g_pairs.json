@@ -1,0 +1,157 @@
+{
+ "10": {
+  "chain": 10,
+  "by_verdict": {
+   "allow": {
+    "pairs": 43622,
+    "accounts": 43611
+   },
+   "block": {
+    "pairs": 3219857,
+    "accounts": 2632020
+   },
+   "block_empty_code": {
+    "pairs": 1071689,
+    "accounts": 1049409
+   },
+   "undecided": {
+    "pairs": 95990,
+    "accounts": 95094
+   }
+  },
+  "pairs": 4431158,
+  "accounts": 2746450,
+  "accounts_block_with_empty_code": 2632100,
+  "accounts_by_number_of_verdict_classes": {
+   "1": 1680615,
+   "2": 1057987,
+   "3": 7847,
+   "4": 1
+  },
+  "note": "exact counts; revocations (delegate zero) and unrecoverable signers left out; an account counts once in every verdict class it delegated to and once in 'accounts'"
+ },
+ "42161": {
+  "chain": 42161,
+  "by_verdict": {
+   "allow": {
+    "pairs": 514142,
+    "accounts": 513252
+   },
+   "block": {
+    "pairs": 4914730,
+    "accounts": 2634970
+   },
+   "block_empty_code": {
+    "pairs": 3465,
+    "accounts": 3424
+   },
+   "undecided": {
+    "pairs": 1645137,
+    "accounts": 1621021
+   }
+  },
+  "pairs": 7077474,
+  "accounts": 4735141,
+  "accounts_block_with_empty_code": 2635042,
+  "accounts_by_number_of_verdict_classes": {
+   "1": 4698215,
+   "2": 36336,
+   "3": 580,
+   "4": 10
+  },
+  "note": "exact counts; revocations (delegate zero) and unrecoverable signers left out; an account counts once in every verdict class it delegated to and once in 'accounts'"
+ },
+ "8453": {
+  "chain": 8453,
+  "by_verdict": {
+   "allow": {
+    "pairs": 526943,
+    "accounts": 526495
+   },
+   "block": {
+    "pairs": 16124582,
+    "accounts": 8954647
+   },
+   "block_empty_code": {
+    "pairs": 130851,
+    "accounts": 128321
+   },
+   "undecided": {
+    "pairs": 3242595,
+    "accounts": 3230118
+   }
+  },
+  "pairs": 20024971,
+  "accounts": 12673090,
+  "accounts_block_with_empty_code": 8973108,
+  "accounts_by_number_of_verdict_classes": {
+   "1": 12513488,
+   "2": 152738,
+   "3": 6839,
+   "4": 25
+  },
+  "note": "exact counts; revocations (delegate zero) and unrecoverable signers left out; an account counts once in every verdict class it delegated to and once in 'accounts'"
+ },
+ "1": {
+  "chain": 1,
+  "by_verdict": {
+   "allow": {
+    "pairs": 381830,
+    "accounts": 380331
+   },
+   "block": {
+    "pairs": 7718727,
+    "accounts": 4698594
+   },
+   "block_empty_code": {
+    "pairs": 2621,
+    "accounts": 2435
+   },
+   "undecided": {
+    "pairs": 7723937,
+    "accounts": 7640619
+   }
+  },
+  "pairs": 15827115,
+  "accounts": 12533382,
+  "accounts_block_with_empty_code": 4699837,
+  "accounts_by_number_of_verdict_classes": {
+   "1": 12345217,
+   "2": 187739,
+   "3": 420,
+   "4": 6
+  },
+  "note": "exact counts; revocations (delegate zero) and unrecoverable signers left out; an account counts once in every verdict class it delegated to and once in 'accounts'"
+ },
+ "56": {
+  "chain": 56,
+  "by_verdict": {
+   "allow": {
+    "pairs": 3000410,
+    "accounts": 2997932
+   },
+   "block": {
+    "pairs": 17200964,
+    "accounts": 12232800
+   },
+   "block_empty_code": {
+    "pairs": 5079,
+    "accounts": 4367
+   },
+   "undecided": {
+    "pairs": 21165940,
+    "accounts": 20783614
+   }
+  },
+  "pairs": 41372393,
+  "accounts": 35610622,
+  "accounts_block_with_empty_code": 12233489,
+  "accounts_by_number_of_verdict_classes": {
+   "1": 35205794,
+   "2": 401682,
+   "3": 3029,
+   "4": 117
+  },
+  "note": "exact counts; revocations (delegate zero) and unrecoverable signers left out; an account counts once in every verdict class it delegated to and once in 'accounts'"
+ }
+}

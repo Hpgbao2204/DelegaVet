@@ -1,0 +1,27 @@
+{
+ "10": {
+  "rows": 17443361,
+  "distinct_block_tx_authindex": 17443361,
+  "duplicate_rows": 0
+ },
+ "42161": {
+  "rows": 13751433,
+  "distinct_block_tx_authindex": 13751433,
+  "duplicate_rows": 0
+ },
+ "8453": {
+  "rows": 44370144,
+  "distinct_block_tx_authindex": 44370144,
+  "duplicate_rows": 0
+ },
+ "1": {
+  "rows": 27711838,
+  "distinct_block_tx_authindex": 27711838,
+  "duplicate_rows": 0
+ },
+ "56": {
+  "rows": 93332102,
+  "distinct_block_tx_authindex": 93324174,
+  "duplicate_rows": 7928
+ }
+}

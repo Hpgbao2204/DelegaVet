@@ -1,0 +1,98 @@
+{
+ "commit": "28043f1",
+ "notes": "analysis before the dead-end rule of c02b54e",
+ "vendors": {
+  "Alchemy_MAv2_v1_1_0": {
+   "intersection": "block",
+   "path_sets": "block",
+   "reasons_path_sets": [
+    "unauthorized answer at 0x1a47B0x375 (ext)",
+    "unauthorized answer at 0x1c (ext)",
+    "unauthorized effect at 0x257f0x13b (ext)"
+   ]
+  },
+  "Alchemy_SMA7702_v1_0_0": {
+   "intersection": "block",
+   "path_sets": "block",
+   "reasons_path_sets": [
+    "unauthorized answer at 0x1c (ext)",
+    "unauthorized effect at 0x25800x13b (ext)",
+    "unauthorized effect at 0x25800x13b (self)"
+   ]
+  },
+  "Ambire_AmbireAccount7702": {
+   "intersection": "block",
+   "path_sets": "block",
+   "reasons_path_sets": [
+    "unauthorized answer at 0x10c1 (ext)"
+   ]
+  },
+  "Biconomy_Nexus": {
+   "intersection": "block",
+   "path_sets": "block",
+   "reasons_path_sets": [
+    "unauthorized effect at 0x12c1 (ext)",
+    "unauthorized effect at 0x12c1 (self)",
+    "unauthorized effect at 0x15a7 (ext)"
+   ]
+  },
+  "Coinbase_EIP7702Proxy": {
+   "intersection": "block",
+   "path_sets": "block",
+   "reasons_path_sets": [
+    "unauthorized answer at 0x409 (ext)",
+    "unauthorized answer at 0x44d (ext)"
+   ],
+   "resolved_unset_intersection": "block (slot not owner-bound -> undecided)",
+   "resolved_impl_intersection": "block (slot not owner-bound -> undecided)",
+   "resolved_unset_path_sets": "block (slot not owner-bound -> undecided)",
+   "resolved_impl_path_sets": "block (slot not owner-bound -> undecided)"
+  },
+  "Coinbase_impl": {
+   "intersection": "block",
+   "path_sets": "block",
+   "reasons_path_sets": [
+    "unauthorized effect at 0x16350x935B0x30f (ext)",
+    "unauthorized effect at 0x16350x935B0x30f (self)",
+    "unauthorized answer at 0x723B0x278 (ext)"
+   ]
+  },
+  "MetaMask_EIP7702StatelessDeleGator": {
+   "intersection": "block",
+   "path_sets": "undecided",
+   "reasons_path_sets": [
+    "effect at 0x18f6B0x1199B0x543 (ext) cst_contract_caller 0xdb9b..7db3",
+    "effect at 0x18f6B0xc4f9aB0x10d3B0x543 (ext) cst_contract_caller 0xdb9b..7db3",
+    "effect at 0x1c70B0x11dbB0x543 (ext) cst_contract_caller 0xdb9b..7db3"
+   ]
+  },
+  "Simple7702Account_v08": {
+   "intersection": "block",
+   "path_sets": "allow",
+   "reasons_path_sets": []
+  },
+  "Simple7702Account_v09": {
+   "intersection": "block",
+   "path_sets": "allow",
+   "reasons_path_sets": []
+  },
+  "Uniswap_Calibur": {
+   "intersection": "block",
+   "path_sets": "block",
+   "reasons_path_sets": [
+    "unauthorized answer at 0x1cef (ext)",
+    "unauthorized answer at 0x1da9 (ext)",
+    "unauthorized effect at 0x219a (ext)"
+   ]
+  },
+  "ZeroDev_Kernel_v3_3": {
+   "intersection": "block",
+   "path_sets": "block",
+   "reasons_path_sets": [
+    "unauthorized effect at 0x120e (ext)",
+    "unauthorized effect at 0x120e (self)",
+    "unauthorized effect at 0x13da (ext)"
+   ]
+  }
+ }
+}

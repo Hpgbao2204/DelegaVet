@@ -1,0 +1,62 @@
+{
+ "10": {
+  "chain": 10,
+  "tuples": 17443361,
+  "no_recoverable_signer": 103,
+  "chain_id_zero": 1753,
+  "chain_id_this_chain": 17441493,
+  "chain_id_other": 115,
+  "signer_and_chain_id_ok": 17443143,
+  "repeated_account_nonce": 651840,
+  "upper_bound_valid": 16791303,
+  "missing": "the authority's nonce and code just before the transaction (archive eth_getTransactionCount and eth_getCode, or a state diff); without them a nonce match at inclusion cannot be decided. An accepted tuple increments the nonce, so of tuples with the same account and nonce at most one is valid: repeated_account_nonce tuples are certainly rejected."
+ },
+ "42161": {
+  "chain": 42161,
+  "tuples": 13751433,
+  "no_recoverable_signer": 352,
+  "chain_id_zero": 3532,
+  "chain_id_this_chain": 13747789,
+  "chain_id_other": 112,
+  "signer_and_chain_id_ok": 13750973,
+  "repeated_account_nonce": 711852,
+  "upper_bound_valid": 13039121,
+  "missing": "the authority's nonce and code just before the transaction (archive eth_getTransactionCount and eth_getCode, or a state diff); without them a nonce match at inclusion cannot be decided. An accepted tuple increments the nonce, so of tuples with the same account and nonce at most one is valid: repeated_account_nonce tuples are certainly rejected."
+ },
+ "8453": {
+  "chain": 8453,
+  "tuples": 44370144,
+  "no_recoverable_signer": 3295,
+  "chain_id_zero": 16687,
+  "chain_id_this_chain": 44353101,
+  "chain_id_other": 356,
+  "signer_and_chain_id_ok": 44366493,
+  "repeated_account_nonce": 5523132,
+  "upper_bound_valid": 38843361,
+  "missing": "the authority's nonce and code just before the transaction (archive eth_getTransactionCount and eth_getCode, or a state diff); without them a nonce match at inclusion cannot be decided. An accepted tuple increments the nonce, so of tuples with the same account and nonce at most one is valid: repeated_account_nonce tuples are certainly rejected."
+ },
+ "1": {
+  "chain": 1,
+  "tuples": 27711838,
+  "no_recoverable_signer": 734,
+  "chain_id_zero": 3739,
+  "chain_id_this_chain": 27708017,
+  "chain_id_other": 82,
+  "signer_and_chain_id_ok": 27711022,
+  "repeated_account_nonce": 1073234,
+  "upper_bound_valid": 26637788,
+  "missing": "the authority's nonce and code just before the transaction (archive eth_getTransactionCount and eth_getCode, or a state diff); without them a nonce match at inclusion cannot be decided. An accepted tuple increments the nonce, so of tuples with the same account and nonce at most one is valid: repeated_account_nonce tuples are certainly rejected."
+ },
+ "56": {
+  "chain": 56,
+  "tuples": 93332102,
+  "no_recoverable_signer": 1368,
+  "chain_id_zero": 7624,
+  "chain_id_this_chain": 93324126,
+  "chain_id_other": 352,
+  "signer_and_chain_id_ok": 93330382,
+  "repeated_account_nonce": 1631819,
+  "upper_bound_valid": 91698563,
+  "missing": "the authority's nonce and code just before the transaction (archive eth_getTransactionCount and eth_getCode, or a state diff); without them a nonce match at inclusion cannot be decided. An accepted tuple increments the nonce, so of tuples with the same account and nonce at most one is valid: repeated_account_nonce tuples are certainly rejected."
+ }
+}

@@ -1,0 +1,422 @@
+{
+ "10": {
+  "chain": 10,
+  "distinct_codes_by_verdict": {
+   "block": 1109,
+   "undecided": 142,
+   "allow": 47
+  },
+  "with_empty_code": {
+   "units_by_verdict": {
+    "block": 1208,
+    "undecided": 142,
+    "allow": 47
+   },
+   "reject_pct": 96.64,
+   "block_only_pct": 86.47
+  },
+  "empty_code": {
+   "delegates": 99,
+   "authorizations": 1623421,
+   "accounts": 1049409,
+   "reason": "empty_code",
+   "with_code_on_other_chain": {
+    "1": 41,
+    "56": 38,
+    "8453": 52,
+    "42161": 50
+   },
+   "with_code_on_any_other_chain": 66,
+   "no_code_anywhere_checked": 33
+  },
+  "by_verdict": {
+   "undecided": {
+    "delegates": 167,
+    "authorizations": 138688,
+    "accounts": 95094
+   },
+   "revocation": {
+    "delegates": 1,
+    "authorizations": 202937,
+    "accounts": 101777
+   },
+   "allow": {
+    "delegates": 51,
+    "authorizations": 58753,
+    "accounts": 43611
+   },
+   "block": {
+    "delegates": 1208,
+    "authorizations": 15419562,
+    "accounts": 2632020
+   },
+   "block_empty_code": {
+    "delegates": 99,
+    "authorizations": 1623421,
+    "accounts": 1049409
+   }
+  },
+  "undecided_reasons": {
+   "sigw": 49,
+   "cst_contract_caller": 68,
+   "module": 1,
+   "dynamic": 3,
+   "StorSel": 2,
+   "module_validation": 9,
+   "top": 4,
+   "other": 6
+  },
+  "call_strings": {
+   "call_strings": 724,
+   "no_private_calls": 567,
+   "call_strings+shared": 6,
+   "safety_net": 1
+  },
+  "commits": [
+   "4c5825a"
+  ],
+  "reject_pct_codes": 96.38,
+  "block_only_pct_codes": 85.44,
+  "blocks": [
+   135604546,
+   157606713
+  ]
+ },
+ "42161": {
+  "chain": 42161,
+  "distinct_codes_by_verdict": {
+   "block": 1533,
+   "undecided": 309,
+   "allow": 131
+  },
+  "with_empty_code": {
+   "units_by_verdict": {
+    "block": 1659,
+    "undecided": 309,
+    "allow": 131
+   },
+   "reject_pct": 93.76,
+   "block_only_pct": 79.04
+  },
+  "empty_code": {
+   "delegates": 126,
+   "authorizations": 5792,
+   "accounts": 3424,
+   "reason": "empty_code",
+   "with_code_on_other_chain": {
+    "1": 40,
+    "10": 17,
+    "56": 29,
+    "8453": 33
+   },
+   "with_code_on_any_other_chain": 70,
+   "no_code_anywhere_checked": 56
+  },
+  "by_verdict": {
+   "undecided": {
+    "delegates": 373,
+    "authorizations": 1781100,
+    "accounts": 1621021
+   },
+   "allow": {
+    "delegates": 142,
+    "authorizations": 618594,
+    "accounts": 513252
+   },
+   "revocation": {
+    "delegates": 1,
+    "authorizations": 118170,
+    "accounts": 73027
+   },
+   "block": {
+    "delegates": 1708,
+    "authorizations": 11227777,
+    "accounts": 2634970
+   },
+   "block_empty_code": {
+    "delegates": 126,
+    "authorizations": 5792,
+    "accounts": 3424
+   }
+  },
+  "undecided_reasons": {
+   "cst_contract_caller": 151,
+   "StorSel": 6,
+   "sigw": 109,
+   "dynamic": 6,
+   "top": 11,
+   "other": 6,
+   "module_validation": 15,
+   "module": 5
+  },
+  "call_strings": {
+   "no_private_calls": 826,
+   "call_strings": 1132,
+   "safety_net": 9,
+   "call_strings+shared": 6
+  },
+  "commits": [
+   "4c5825a"
+  ],
+  "reject_pct_codes": 93.36,
+  "block_only_pct_codes": 77.7,
+  "blocks": [
+   348448913,
+   510496842
+  ]
+ },
+ "8453": {
+  "chain": 8453,
+  "distinct_codes_by_verdict": {
+   "undecided": 763,
+   "block": 2810,
+   "allow": 295
+  },
+  "with_empty_code": {
+   "units_by_verdict": {
+    "undecided": 763,
+    "block": 3137,
+    "allow": 295
+   },
+   "reject_pct": 92.97,
+   "block_only_pct": 74.78
+  },
+  "empty_code": {
+   "delegates": 327,
+   "authorizations": 200475,
+   "accounts": 128321,
+   "reason": "empty_code",
+   "with_code_on_other_chain": {
+    "1": 63,
+    "10": 29,
+    "56": 53,
+    "42161": 40
+   },
+   "with_code_on_any_other_chain": 111,
+   "no_code_anywhere_checked": 216
+  },
+  "by_verdict": {
+   "undecided": {
+    "delegates": 907,
+    "authorizations": 4408824,
+    "accounts": 3230118
+   },
+   "revocation": {
+    "delegates": 1,
+    "authorizations": 492979,
+    "accounts": 185930
+   },
+   "allow": {
+    "delegates": 348,
+    "authorizations": 612997,
+    "accounts": 526495
+   },
+   "block": {
+    "delegates": 3119,
+    "authorizations": 38654869,
+    "accounts": 8954647
+   },
+   "block_empty_code": {
+    "delegates": 327,
+    "authorizations": 200475,
+    "accounts": 128321
+   }
+  },
+  "undecided_reasons": {
+   "sigw": 267,
+   "cst_contract_caller": 327,
+   "other": 50,
+   "module": 26,
+   "module_validation": 21,
+   "dynamic": 12,
+   "top": 51,
+   "StorSel": 9
+  },
+  "call_strings": {
+   "no_private_calls": 1710,
+   "call_strings": 2117,
+   "safety_net": 25,
+   "call_strings+shared": 16
+  },
+  "commits": [
+   "4c5825a"
+  ],
+  "reject_pct_codes": 92.37,
+  "block_only_pct_codes": 72.65,
+  "blocks": [
+   30008870,
+   52011724
+  ]
+ },
+ "1": {
+  "chain": 1,
+  "distinct_codes_by_verdict": {
+   "block": 4533,
+   "undecided": 1247,
+   "allow": 438
+  },
+  "with_empty_code": {
+   "units_by_verdict": {
+    "block": 4922,
+    "undecided": 1247,
+    "allow": 438
+   },
+   "reject_pct": 93.37,
+   "block_only_pct": 74.5
+  },
+  "empty_code": {
+   "delegates": 389,
+   "authorizations": 7002,
+   "accounts": 2435,
+   "reason": "empty_code",
+   "with_code_on_other_chain": {
+    "10": 30,
+    "56": 82,
+    "8453": 71,
+    "42161": 55
+   },
+   "with_code_on_any_other_chain": 134,
+   "no_code_anywhere_checked": 255
+  },
+  "by_verdict": {
+   "undecided": {
+    "delegates": 1313,
+    "authorizations": 8342640,
+    "accounts": 7640619
+   },
+   "revocation": {
+    "delegates": 1,
+    "authorizations": 584989,
+    "accounts": 135481
+   },
+   "allow": {
+    "delegates": 472,
+    "authorizations": 458383,
+    "accounts": 380331
+   },
+   "block": {
+    "delegates": 5012,
+    "authorizations": 18318824,
+    "accounts": 4698594
+   },
+   "block_empty_code": {
+    "delegates": 389,
+    "authorizations": 7002,
+    "accounts": 2435
+   }
+  },
+  "undecided_reasons": {
+   "cst_contract_caller": 761,
+   "other": 44,
+   "sigw": 226,
+   "top": 70,
+   "StorSel": 25,
+   "module_validation": 25,
+   "resolution": 35,
+   "module": 53,
+   "dynamic": 8
+  },
+  "call_strings": {
+   "no_private_calls": 3079,
+   "call_strings": 3027,
+   "unknown": 35,
+   "call_strings+shared": 26,
+   "safety_net": 50,
+   "cap": 1
+  },
+  "commits": [
+   "4c5825a"
+  ],
+  "reject_pct_codes": 92.96,
+  "block_only_pct_codes": 72.9,
+  "blocks": [
+   22431086,
+   26093737
+  ]
+ },
+ "56": {
+  "chain": 56,
+  "distinct_codes_by_verdict": {
+   "block": 5557,
+   "allow": 642,
+   "undecided": 1238
+  },
+  "with_empty_code": {
+   "units_by_verdict": {
+    "block": 5980,
+    "allow": 642,
+    "undecided": 1238
+   },
+   "reject_pct": 91.83,
+   "block_only_pct": 76.08
+  },
+  "empty_code": {
+   "delegates": 423,
+   "authorizations": 12847,
+   "accounts": 4367,
+   "reason": "empty_code",
+   "with_code_on_other_chain": {
+    "1": 64,
+    "10": 38,
+    "8453": 57,
+    "42161": 45
+   },
+   "with_code_on_any_other_chain": 106,
+   "no_code_anywhere_checked": 317
+  },
+  "by_verdict": {
+   "block": {
+    "delegates": 6458,
+    "authorizations": 65670703,
+    "accounts": 12232800
+   },
+   "block_empty_code": {
+    "delegates": 423,
+    "authorizations": 12847,
+    "accounts": 4367
+   },
+   "undecided": {
+    "delegates": 1433,
+    "authorizations": 23093538,
+    "accounts": 20783614
+   },
+   "allow": {
+    "delegates": 713,
+    "authorizations": 3926957,
+    "accounts": 2997932
+   },
+   "revocation": {
+    "delegates": 1,
+    "authorizations": 628057,
+    "accounts": 245502
+   }
+  },
+  "undecided_reasons": {
+   "other": 23,
+   "cst_contract_caller": 662,
+   "sigw": 213,
+   "module_validation": 140,
+   "module": 91,
+   "top": 78,
+   "StorSel": 13,
+   "dynamic": 14,
+   "resolution": 4
+  },
+  "call_strings": {
+   "call_strings": 4218,
+   "no_private_calls": 3050,
+   "safety_net": 111,
+   "call_strings+shared": 54,
+   "unknown": 4
+  },
+  "commits": [
+   "4c5825a"
+  ],
+  "reject_pct_codes": 91.37,
+  "block_only_pct_codes": 74.72,
+  "blocks": [
+   47618315,
+   125000754
+  ]
+ }
+}

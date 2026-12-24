@@ -1,0 +1,250 @@
+{
+ "notes": "run before the dead-end rule and the client-error rerun; the 5 ALLOW codes that the rerun added on chain 1 were tested separately (20,000 calls each, 0 effects) and are not counted here",
+ "chains": {
+  "10": {
+   "chain": 10,
+   "commits": [
+    "28043f1"
+   ],
+   "allow_tested": 47,
+   "allow_refuted": 0,
+   "block_tested": 103,
+   "block_confirmed": 37,
+   "block_confirmed_guided": 30,
+   "block_confirmed_random": 7,
+   "block_confirmed_value_moved": 5,
+   "block_confirmed_at_flagged_block": 34,
+   "by_bucket": {
+    "const_operator": {
+     "tested": 5,
+     "confirmed": 1,
+     "value_moved": 0,
+     "flagged_pc": 1
+    },
+    "drainer": {
+     "tested": 53,
+     "confirmed": 25,
+     "value_moved": 4,
+     "flagged_pc": 22
+    },
+    "guarded_partial": {
+     "tested": 21,
+     "confirmed": 6,
+     "value_moved": 0,
+     "flagged_pc": 6
+    },
+    "origin_guarded": {
+     "tested": 5,
+     "confirmed": 1,
+     "value_moved": 1,
+     "flagged_pc": 1
+    },
+    "unguarded_bot": {
+     "tested": 19,
+     "confirmed": 4,
+     "value_moved": 0,
+     "flagged_pc": 4
+    }
+   },
+   "calls_allow": 20000,
+   "calls_block": 2000,
+   "seed": 1
+  },
+  "42161": {
+   "chain": 42161,
+   "commits": [
+    "28043f1"
+   ],
+   "allow_tested": 131,
+   "allow_refuted": 0,
+   "block_tested": 103,
+   "block_confirmed": 33,
+   "block_confirmed_guided": 23,
+   "block_confirmed_random": 10,
+   "block_confirmed_value_moved": 7,
+   "block_confirmed_at_flagged_block": 27,
+   "by_bucket": {
+    "const_operator": {
+     "tested": 5,
+     "confirmed": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "drainer": {
+     "tested": 55,
+     "confirmed": 24,
+     "value_moved": 7,
+     "flagged_pc": 19
+    },
+    "guarded_partial": {
+     "tested": 28,
+     "confirmed": 4,
+     "value_moved": 0,
+     "flagged_pc": 4
+    },
+    "origin_guarded": {
+     "tested": 5,
+     "confirmed": 2,
+     "value_moved": 0,
+     "flagged_pc": 2
+    },
+    "unguarded_bot": {
+     "tested": 10,
+     "confirmed": 3,
+     "value_moved": 0,
+     "flagged_pc": 2
+    }
+   },
+   "calls_allow": 20000,
+   "calls_block": 2000,
+   "seed": 1
+  },
+  "8453": {
+   "chain": 8453,
+   "commits": [
+    "28043f1"
+   ],
+   "allow_tested": 297,
+   "allow_refuted": 0,
+   "block_tested": 104,
+   "block_confirmed": 39,
+   "block_confirmed_guided": 31,
+   "block_confirmed_random": 8,
+   "block_confirmed_value_moved": 3,
+   "block_confirmed_at_flagged_block": 37,
+   "by_bucket": {
+    "const_operator": {
+     "tested": 8,
+     "confirmed": 1,
+     "value_moved": 0,
+     "flagged_pc": 1
+    },
+    "drainer": {
+     "tested": 50,
+     "confirmed": 25,
+     "value_moved": 3,
+     "flagged_pc": 23
+    },
+    "guarded_partial": {
+     "tested": 29,
+     "confirmed": 7,
+     "value_moved": 0,
+     "flagged_pc": 7
+    },
+    "origin_guarded": {
+     "tested": 5,
+     "confirmed": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "unguarded_bot": {
+     "tested": 12,
+     "confirmed": 6,
+     "value_moved": 0,
+     "flagged_pc": 6
+    }
+   },
+   "calls_allow": 20000,
+   "calls_block": 2000,
+   "seed": 1
+  },
+  "1": {
+   "chain": 1,
+   "commits": [
+    "28043f1"
+   ],
+   "allow_tested": 433,
+   "allow_refuted": 0,
+   "block_tested": 103,
+   "block_confirmed": 29,
+   "block_confirmed_guided": 24,
+   "block_confirmed_random": 5,
+   "block_confirmed_value_moved": 3,
+   "block_confirmed_at_flagged_block": 27,
+   "by_bucket": {
+    "const_operator": {
+     "tested": 10,
+     "confirmed": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "drainer": {
+     "tested": 54,
+     "confirmed": 22,
+     "value_moved": 3,
+     "flagged_pc": 21
+    },
+    "guarded_partial": {
+     "tested": 23,
+     "confirmed": 3,
+     "value_moved": 0,
+     "flagged_pc": 2
+    },
+    "origin_guarded": {
+     "tested": 5,
+     "confirmed": 1,
+     "value_moved": 0,
+     "flagged_pc": 1
+    },
+    "unguarded_bot": {
+     "tested": 11,
+     "confirmed": 3,
+     "value_moved": 0,
+     "flagged_pc": 3
+    }
+   },
+   "calls_allow": 20000,
+   "calls_block": 2000,
+   "seed": 1
+  },
+  "56": {
+   "chain": 56,
+   "commits": [
+    "28043f1"
+   ],
+   "allow_tested": 654,
+   "allow_refuted": 0,
+   "block_tested": 103,
+   "block_confirmed": 39,
+   "block_confirmed_guided": 34,
+   "block_confirmed_random": 5,
+   "block_confirmed_value_moved": 5,
+   "block_confirmed_at_flagged_block": 34,
+   "by_bucket": {
+    "const_operator": {
+     "tested": 5,
+     "confirmed": 0,
+     "value_moved": 0,
+     "flagged_pc": 0
+    },
+    "drainer": {
+     "tested": 55,
+     "confirmed": 29,
+     "value_moved": 4,
+     "flagged_pc": 25
+    },
+    "guarded_partial": {
+     "tested": 27,
+     "confirmed": 6,
+     "value_moved": 1,
+     "flagged_pc": 5
+    },
+    "origin_guarded": {
+     "tested": 5,
+     "confirmed": 1,
+     "value_moved": 0,
+     "flagged_pc": 1
+    },
+    "unguarded_bot": {
+     "tested": 11,
+     "confirmed": 3,
+     "value_moved": 0,
+     "flagged_pc": 3
+    }
+   },
+   "calls_allow": 20000,
+   "calls_block": 2000,
+   "seed": 1
+  }
+ }
+}

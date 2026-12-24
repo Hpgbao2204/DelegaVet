@@ -1,0 +1,121 @@
+{
+ "10": {
+  "codes": 1298,
+  "reanalysed": 1298,
+  "missing": 0,
+  "commits": [
+   "4c5825a"
+  ],
+  "verdicts_old": {
+   "block": 1109,
+   "allow": 47,
+   "undecided": 142
+  },
+  "verdicts_new": {
+   "block": 1109,
+   "allow": 47,
+   "undecided": 142
+  },
+  "transitions": {},
+  "transitions_without_dead_end": 0,
+  "transitions_on_labeled_codes": {},
+  "undecided_with_dead_end": 0,
+  "same_verdict_other_reasons": 0
+ },
+ "42161": {
+  "codes": 1973,
+  "reanalysed": 1973,
+  "missing": 0,
+  "commits": [
+   "4c5825a"
+  ],
+  "verdicts_old": {
+   "block": 1531,
+   "undecided": 311,
+   "allow": 131
+  },
+  "verdicts_new": {
+   "block": 1531,
+   "undecided": 311,
+   "allow": 131
+  },
+  "transitions": {},
+  "transitions_without_dead_end": 0,
+  "transitions_on_labeled_codes": {},
+  "undecided_with_dead_end": 0,
+  "same_verdict_other_reasons": 0
+ },
+ "8453": {
+  "codes": 3868,
+  "reanalysed": 3868,
+  "missing": 0,
+  "commits": [
+   "4c5825a"
+  ],
+  "verdicts_old": {
+   "undecided": 767,
+   "block": 2804,
+   "allow": 297
+  },
+  "verdicts_new": {
+   "undecided": 769,
+   "block": 2804,
+   "allow": 295
+  },
+  "transitions": {
+   "allow->undecided": 2
+  },
+  "transitions_without_dead_end": 0,
+  "transitions_on_labeled_codes": {},
+  "undecided_with_dead_end": 6,
+  "same_verdict_other_reasons": 4
+ },
+ "1": {
+  "codes": 6218,
+  "reanalysed": 6218,
+  "missing": 0,
+  "commits": [
+   "4c5825a"
+  ],
+  "verdicts_old": {
+   "block": 4528,
+   "undecided": 1257,
+   "allow": 433
+  },
+  "verdicts_new": {
+   "block": 4528,
+   "undecided": 1257,
+   "allow": 433
+  },
+  "transitions": {},
+  "transitions_without_dead_end": 0,
+  "transitions_on_labeled_codes": {},
+  "undecided_with_dead_end": 16,
+  "same_verdict_other_reasons": 16
+ },
+ "56": {
+  "codes": 7437,
+  "reanalysed": 7437,
+  "missing": 0,
+  "commits": [
+   "4c5825a"
+  ],
+  "verdicts_old": {
+   "block": 5546,
+   "allow": 654,
+   "undecided": 1237
+  },
+  "verdicts_new": {
+   "block": 5546,
+   "allow": 642,
+   "undecided": 1249
+  },
+  "transitions": {
+   "allow->undecided": 12
+  },
+  "transitions_without_dead_end": 0,
+  "transitions_on_labeled_codes": {},
+  "undecided_with_dead_end": 18,
+  "same_verdict_other_reasons": 6
+ }
+}

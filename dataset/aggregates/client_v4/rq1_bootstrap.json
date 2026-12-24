@@ -1,0 +1,352 @@
+{
+ "resampled_unit": "family",
+ "resamples": 10000,
+ "rng_seed": 1,
+ "codes": 570,
+ "malicious": 548,
+ "benign": 22,
+ "families": 271,
+ "families_with_benign": 9,
+ "note": "metrics are computed on all codes pooled over the test folds of a seed, then averaged over seeds; models are not retrained per resample; tnr is the pooled TNR",
+ "delegavet_verdicts": {
+  "malicious": {
+   "block": 517,
+   "undecided": 31
+  },
+  "benign": {
+   "allow": 2,
+   "block": 15,
+   "undecided": 5
+  }
+ },
+ "methods": {
+  "DelegaVet (reject = BLOCK or UNDECIDED)": {
+   "tpr": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "undefined_resamples": 0
+   },
+   "tnr": {
+    "estimate": 0.0909,
+    "ci95": [
+     0.0,
+     0.3571
+    ],
+    "undefined_resamples": 1
+   },
+   "balanced_accuracy": {
+    "estimate": 0.5455,
+    "ci95": [
+     0.5,
+     0.6786
+    ],
+    "undefined_resamples": 1
+   },
+   "mcc": {
+    "estimate": 0.2962,
+    "ci95": [
+     0.0,
+     0.5918
+    ],
+    "undefined_resamples": 1
+   },
+   "pooled_counts_over_seeds": {
+    "tn": 2,
+    "fp": 20,
+    "tp": 548,
+    "fn": 0,
+    "seeds": 1
+   }
+  },
+  "DelegaVet (BLOCK only)": {
+   "tpr": {
+    "estimate": 0.9434,
+    "ci95": [
+     0.9114,
+     0.9676
+    ],
+    "undefined_resamples": 0
+   },
+   "tnr": {
+    "estimate": 0.3182,
+    "ci95": [
+     0.0,
+     0.7647
+    ],
+    "undefined_resamples": 1
+   },
+   "balanced_accuracy": {
+    "estimate": 0.6308,
+    "ci95": [
+     0.4723,
+     0.8553
+    ],
+    "undefined_resamples": 1
+   },
+   "mcc": {
+    "estimate": 0.202,
+    "ci95": [
+     -0.0385,
+     0.484
+    ],
+    "undefined_resamples": 1
+   },
+   "pooled_counts_over_seeds": {
+    "tn": 7,
+    "fp": 15,
+    "tp": 517,
+    "fn": 31,
+    "seeds": 1
+   }
+  },
+  "B0": {
+   "tpr": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "undefined_resamples": 0
+   },
+   "tnr": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "undefined_resamples": 1
+   },
+   "balanced_accuracy": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "undefined_resamples": 1
+   },
+   "mcc": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "undefined_resamples": 1
+   },
+   "pooled_counts_over_seeds": {
+    "tn": 22,
+    "fp": 0,
+    "tp": 548,
+    "fn": 0,
+    "seeds": 1
+   }
+  },
+  "B1": {
+   "tpr": {
+    "estimate": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "undefined_resamples": 0
+   },
+   "tnr": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "undefined_resamples": 1
+   },
+   "balanced_accuracy": {
+    "estimate": 0.5,
+    "ci95": [
+     0.5,
+     0.5
+    ],
+    "undefined_resamples": 1
+   },
+   "mcc": {
+    "estimate": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "undefined_resamples": 1
+   },
+   "pooled_counts_over_seeds": {
+    "tn": 110,
+    "fp": 0,
+    "tp": 0,
+    "fn": 2740,
+    "seeds": 5
+   }
+  },
+  "B2": {
+   "tpr": {
+    "estimate": 0.8916,
+    "ci95": [
+     0.7297,
+     0.9892
+    ],
+    "undefined_resamples": 0
+   },
+   "tnr": {
+    "estimate": 0.7727,
+    "ci95": [
+     0.3545,
+     1.0
+    ],
+    "undefined_resamples": 1
+   },
+   "balanced_accuracy": {
+    "estimate": 0.8322,
+    "ci95": [
+     0.6103,
+     0.9932
+    ],
+    "undefined_resamples": 1
+   },
+   "mcc": {
+    "estimate": 0.3757,
+    "ci95": [
+     0.102,
+     0.8544
+    ],
+    "undefined_resamples": 1
+   },
+   "pooled_counts_over_seeds": {
+    "tn": 85,
+    "fp": 25,
+    "tp": 2443,
+    "fn": 297,
+    "seeds": 5
+   }
+  },
+  "B3": {
+   "tpr": {
+    "estimate": 0.9369,
+    "ci95": [
+     0.8739,
+     0.9817
+    ],
+    "undefined_resamples": 0
+   },
+   "tnr": {
+    "estimate": 0.9455,
+    "ci95": [
+     0.8583,
+     1.0
+    ],
+    "undefined_resamples": 1
+   },
+   "balanced_accuracy": {
+    "estimate": 0.9412,
+    "ci95": [
+     0.8888,
+     0.9859
+    ],
+    "undefined_resamples": 1
+   },
+   "mcc": {
+    "estimate": 0.6181,
+    "ci95": [
+     0.4063,
+     0.8266
+    ],
+    "undefined_resamples": 1
+   },
+   "pooled_counts_over_seeds": {
+    "tn": 104,
+    "fp": 6,
+    "tp": 2567,
+    "fn": 173,
+    "seeds": 5
+   }
+  },
+  "B5 (code name; untuned LLM)": {
+   "tpr": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "undefined_resamples": 0
+   },
+   "tnr": {
+    "estimate": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "undefined_resamples": 1
+   },
+   "balanced_accuracy": {
+    "estimate": 0.5,
+    "ci95": [
+     0.5,
+     0.5
+    ],
+    "undefined_resamples": 1
+   },
+   "mcc": {
+    "estimate": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "undefined_resamples": 1
+   },
+   "pooled_counts_over_seeds": {
+    "tn": 0,
+    "fp": 22,
+    "tp": 548,
+    "fn": 0,
+    "seeds": 1
+   }
+  },
+  "B6 (code name; tuned LLM)": {
+   "tpr": {
+    "estimate": 0.6595,
+    "ci95": [
+     0.5928,
+     0.7176
+    ],
+    "undefined_resamples": 0
+   },
+   "tnr": {
+    "estimate": 0.4727,
+    "ci95": [
+     0.1241,
+     0.95
+    ],
+    "undefined_resamples": 1
+   },
+   "balanced_accuracy": {
+    "estimate": 0.5661,
+    "ci95": [
+     0.3857,
+     0.8067
+    ],
+    "undefined_resamples": 1
+   },
+   "mcc": {
+    "estimate": 0.0536,
+    "ci95": [
+     -0.0919,
+     0.213
+    ],
+    "undefined_resamples": 1
+   },
+   "pooled_counts_over_seeds": {
+    "tn": 52,
+    "fp": 58,
+    "tp": 1807,
+    "fn": 933,
+    "seeds": 5
+   }
+  }
+ }
+}
