@@ -1,7 +1,6 @@
 """Figures 6 and 7 of the DelegaVet paper (fig_rq2.pdf, fig_rq4.pdf) from aggregate numbers only.
-Usage: python plots/plot_eval.py plots/chart_data_norm.json outdir
-chart_data_norm.json is dataset/aggregates/chart_data.json (v3.3) in the schema that this script
-reads, with the analysis-time panels taken from dataset/aggregates/perf_v3.2.json as in the paper.
+Usage: python plots/norm_v4.py dataset/aggregates/client_v4 norm.json
+       python plots/plot_eval.py norm.json outdir
 Needs matplotlib and numpy; uses the STIX Two Text font if it is installed, else DejaVu Serif.
 """
 import json, sys, os, glob
@@ -96,7 +95,7 @@ ax.set_xticks(xc); ax.set_xticklabels([SHORT[c] for c in CH])
 letter(ax, k, "Verdict per code"); k += 1
 # (g) accounts by verdict (incl. empty code as BLOCK)
 ax = axs[1, 1]
-acc = {v: np.array([C[c]["by_verdict"][v][2] for c in CH], float)
+acc = {v: np.array([C[c]["pairs_by_verdict"][v] for c in CH], float)
        for v in ["block", "block_empty_code", "undecided", "allow"]}
 tot = sum(acc.values())
 b0 = np.zeros(len(CH))
@@ -122,7 +121,7 @@ for (r, lab), g in zip(reasons, greys):
     for c in CH:
         u = C[c]["undecided_reasons"]
         if r == "other":
-            vals.append(sum(v for kk, v in u.items() if kk not in {x for x, _ in reasons}))
+            vals.append(C[c]["verdict_codes"]["undecided"] - sum(u.get(x, 0) for x, _ in reasons if x != "other"))
         else:
             vals.append(u.get(r, 0))
     vals = np.array(vals, float) / vu * 100
@@ -253,7 +252,6 @@ vm = np.array([C[c]["e2_real"]["block"]["value_moved"] for c in E2], float)
 ax.bar(x, g, 0.65, color="C0", lw=0, label="effect, guided")
 ax.bar(x, r, 0.65, bottom=g, color="C1", lw=0, label="effect, random")
 sd = np.array([C[c]["e2_real"]["block"].get("mode_seeded", 0) for c in E2], float)
-ax.bar(x, sd, 0.65, bottom=g + r, color="C2", lw=0, label="effect, seeded")
 r = r + sd
 ax.bar(x, t - g - r, 0.65, bottom=g + r, color="#e8e8e8", edgecolor="#999999", lw=0.4, label="no effect")
 ax.scatter(x, vm, marker="v", color="C3", s=9, zorder=3, label="value moved")
@@ -273,20 +271,18 @@ ax.set_xticks(x); ax.set_xticklabels([SHORT[c] for c in E2]); ax.set_ylabel("ALL
 ax.set_ylim(0, ta.max() * 1.18)
 letter(ax, 1, "Executed ALLOW codes")
 ax = axs[2]
-tr = C["op"]["triage"]
-labels = ["calldata", "caller", "storage", "ext. state", "hash", "other", "not dispatched", "reverted"]
-sb = tr["stopped_before_guard_features"]
-vals = [sb["calldata"], sb["caller"], sb["storage"], sb["external_state"], sb["hash"], sb["other"],
-        tr["classes"]["dispatcher_miss"], tr["classes"]["reached_effect_reverted"]]
-cols = ["C0"] * 6 + ["C1", "C2"]
-yy = np.arange(len(vals))
-ax.barh(yy, vals, 0.7, color=cols, lw=0)
-for i, v in enumerate(vals):
-    ax.text(v + 0.6, yy[i], str(v), va="center", fontsize=5)
-ax.set_yticks(yy); ax.set_yticklabels(labels, fontsize=5.0); ax.invert_yaxis()
-ax.set_xlabel("unconfirmed BLOCK codes (OP)"); ax.set_xlim(0, 40)
-letter(ax, 2, "Why no effect was reached")
-ax.text(0.98, 0.42, "stopped before\na guard on", transform=ax.transAxes, ha="right", fontsize=5, color="#444")
+cls = [("drainer", "drainer"), ("unguarded_bot", "unguarded bot"), ("guarded_partial", "partly guarded"), ("origin_guarded", "origin guard"), ("const_operator", "constant operator")]
+tt = np.array([sum(C[c]["e2_buckets"][k_]["tested"] for c in E2) for k_, _ in cls], float)
+cc = np.array([sum(C[c]["e2_buckets"][k_]["confirmed"] for c in E2) for k_, _ in cls], float)
+yy = np.arange(len(cls))
+ax.barh(yy, tt, 0.7, color="#e8e8e8", edgecolor="#999999", lw=0.4, label="sampled")
+ax.barh(yy, cc, 0.7, color="C0", lw=0, label="effect reached")
+for i in range(len(cls)):
+    ax.text(tt[i] + 4, yy[i], f"{int(cc[i])}/{int(tt[i])}", va="center", fontsize=5)
+ax.set_yticks(yy); ax.set_yticklabels([l for _, l in cls], fontsize=5.0); ax.invert_yaxis()
+ax.set_xlabel("sampled BLOCK codes, all chains"); ax.set_xlim(0, tt.max() * 1.35)
+ax.legend(loc="lower right", frameon=False, fontsize=4.8, handlelength=0.9)
+letter(ax, 2, "Confirmation by class")
 ax = axs[3]
 order = ["<=1", "<=2", "<=5", "<=10", "<=20", "<=50", "<=100", "<=200", "<=500", "<=1000", "<=2000", "<=5000", "<=10000", "<=20000"]
 tot = np.zeros(len(order))
